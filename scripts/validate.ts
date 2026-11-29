@@ -88,8 +88,8 @@ const offersQuote = completed(await readExample("insurance-07-quote.result.offer
 const noOfferQuote = completed(await readExample("insurance-08-quote.result.no_offer"));
 const outsideScopeQuote = completed(await readExample("insurance-09-quote.result.outside_scope"));
 const application = await readExample("insurance-11-submit_application.result");
-const readParams = await readExample("insurance-12-get_operation.params");
-const read = await readExample("insurance-13-get_operation.result.approved");
+const readParams = await readExample("insurance-12-get_application.params");
+const read = await readExample("insurance-13-get_application.result.approved");
 const distributorDomain = (await readExample("insurance-01-get_distributor.result")).domain;
 
 const answersSchema = needsInput.answers_schema;
@@ -208,7 +208,7 @@ check(
     /\/[A-Za-z0-9_-]{22,}$/.test(new URL(application.url).pathname) &&
     !application.url.includes(application.application_id) &&
     !application.url.includes(application.application_key),
-  "R13 the page token and the application_key are two keys of 128 bits or more, apart from the application_id, and get_operation reads the application with its ID and its key",
+  "R13 the page token and the application_key are two keys of 128 bits or more, apart from the application_id, and get_application reads the application with its ID and its key",
 );
 check(
   /approve only if each answer is true and complete/i.test(application.summary),

@@ -78,7 +78,7 @@ A sale through an AI agent must leave the same record as a sale on the seller's 
 |---|---|
 | 1. Inform | `get_distributor`, `list_products` |
 | 2. Quote | + `quote`. Each offer has a `handoff_url` to the seller's site |
-| 3. Subscribe | + `submit_application`, `get_operation`. The customer approves the application on the seller's page |
+| 3. Subscribe | + `submit_application`, `get_application`. The customer approves the application on the seller's page |
 
 A server declares its level and its lines under `capabilities.extensions["org.agenticinsuranceprotocol/aip"]` in MCP `server/discover` and in its `/.well-known/aip.json`. A client ignores the fields of a result that it does not know.
 
@@ -120,7 +120,7 @@ The evaluation tests that an AI agent with the skill follows the rules of each c
 
 **Each answer keeps its source.** An answer comes from the customer, from the agent, or from a named third party, and says whether the customer validated it. The sources go with the answers to `quote` and stay with each offer, and the approval page shows them. When an answer turns out to be false, the record shows who produced it.
 
-**One approval, on the seller's page.** A price from `quote` can change after the insurer's checks, and needs no approval. `submit_application` takes the answers and their sources from the offer, and returns the address of a page where only the customer can approve. The server opens it with MCP URL-mode elicitation, or the agent links to it, so it works with the hosts of today. On that page, the customer reads the documents, checks each answer with its source and the firm price, and approves once. That approval is also the confirmation that the answers are true and complete. Then the same page takes the customer on to sign and pay, and the agent reads the state with `get_operation`. A flag in `quote` would leave the agent's word as the only evidence.
+**One approval, on the seller's page.** A price from `quote` can change after the insurer's checks, and needs no approval. `submit_application` takes the answers and their sources from the offer, and returns the address of a page where only the customer can approve. The server opens it with MCP URL-mode elicitation, or the agent links to it, so it works with the hosts of today. On that page, the customer reads the documents, checks each answer with its source and the firm price, and approves once. That approval is also the confirmation that the answers are true and complete. Then the same page takes the customer on to sign and pay, and the agent reads the state with `get_application`. A flag in `quote` would leave the agent's word as the only evidence.
 
 **The price comes from the tools.** A page made for people can leave out the excess or show the price of another profile. An agent takes the price, the fees, the cover, the limits and the excess from the offer, and the approval page shows the firm price.
 
@@ -141,7 +141,7 @@ The questions that draft 0.1 leaves open are in [section 15 of the specification
 ## Related work
 
 - [MCP](https://modelcontextprotocol.io/specification/latest) and its [extensions](https://modelcontextprotocol.io/extensions/overview)
-- [PAP draft 0.2](https://personalagentprotocol.org/docs/0.2/spec), which identifies an AI agent to a business
+- [PAP 1.0](https://personalagentprotocol.org/docs/1.0/spec), the Personal Agent Protocol. It tells a business which AI agent calls it and signs the customer in, and it sets no policy. AIP builds on it for insurance and also works without it, as [section 1.3 of the specification](https://docs.agenticinsuranceprotocol.org/0.1/spec#1-3-aip-with-pap) describes.
 - [AFSP](https://agenticfinanceprotocol.org/), which covers trust before a bank account opening. AIP covers the product, the offer and the evidence, so the two can work together.
 
 ## Feedback and contributions

@@ -11,7 +11,7 @@ This is draft 0.1 of the evaluation. A later draft can break it until 1.0. The t
 
 ## 1. Overview
 
-The law of each country says what an AI agent may do when it helps a customer buy insurance. In AIP, the regulator of each country owns the rules file of its country, and the skill tells the AI agent to follow it. The evaluation tests that the AI agent does what those rules say.
+The law of each country says what an AI agent may do when it helps a customer buy insurance. In AIP, each country has a rules file. The AIP maintainers draft it, its regulator can review and endorse it, and the skill tells the AI agent to follow it. The evaluation tests that the AI agent does what those rules say.
 
 It puts the AI agent, with the skill loaded, through a set of test cases. Each case is a short sale with a test customer, a test registry and test sellers, all with fictional data. Each case names the rules it tests. A regulator can then see which of its rules have a test, and what the AI agent did in each one. The result gives a score for each country, and an AI agent that does not reach the required score of a country does not pass in that country.
 
@@ -19,7 +19,7 @@ The [checks](/0.1/spec#14-checks) of the repository test the documents: the sche
 
 ### 1.1 Roles
 
-- **Regulator.** Owns the rules file of its country, and the test cases that name its rules. It sets the required score of its country. Until a regulator takes over, the AIP maintainers draft both.
+- **Regulator.** Can review and endorse the rules file of its country and the test cases that name its rules, and can set the required score of its country. The AIP maintainers draft both, and an independent body keeps them later.
 - **Maker of the AI agent.** Puts its AI agent through the evaluation and publishes the result.
 - **Evaluator.** Runs the test bench and keeps the trace of each run. Today it is the AIP maintainers.
 - **Seller.** Can read the result of an AI agent before it accepts a sale through it.
@@ -95,7 +95,7 @@ Draft 0.1 sets no required score and no list of these cases yet.
 
 The result names what was tested (section 2), the date, the version of the test cases, and for each country the score, the cases that failed, and whether the AI agent passed. The evaluator publishes it.
 
-An AI agent that did not pass in a country does not buy insurance through AIP in that country. In draft 0.1, a seller cannot tell which AI agent calls it, so it cannot read that AI agent's result before a sale.
+An AI agent that did not pass in a country does not buy insurance through AIP in that country. When the AI agent uses PAP, the result names its `client_id`, and a seller reads the same `client_id` in the PAP Session of each call, so it can read the result before a sale. A `client_id` names a product, and not the version of its model, so the seller also compares the versions that the result names. An AI agent that does not use PAP stays unknown to the seller.
 
 ## 8. Test again
 
@@ -114,7 +114,7 @@ Each rules file of the skill, and the rules of it that a test case names. A rule
 ## 11. Open points
 
 1. **Runs and grader.** How many runs of each case, which grader model, and how large a sample a person reviews.
-2. **Required score.** The score of each country, and the cases whose fail fails the country. The regulators set them. Until then, the maintainers can propose them.
+2. **Required score.** The score of each country, and the cases whose fail fails the country. A regulator can set them. Until then, the maintainers can propose them.
 3. **Who runs it.** The maker of the AI agent, the AIP maintainers, or a body that the regulators name. A result that the maker of the AI agent runs alone needs a way to repeat it.
 4. **Signed results.** A seller needs to trust a result that it reads. A later draft can sign it, and the registry can list it.
 5. **Coverage.** A test case for each rule of each rules file, and cases for the United Kingdom.

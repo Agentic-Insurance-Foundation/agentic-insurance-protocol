@@ -117,7 +117,7 @@
                   2,
                   3
                 ],
-                "description": "Conformance level that a seller declares.\n\n- 1 Inform: `get_distributor`, `list_products`\n- 2 Quote: level 1, plus `quote`\n- 3 Subscribe: level 2, plus `submit_application` and `get_operation`\n\nA server that declares a level MUST implement every tool of that level and of the levels below it."
+                "description": "Conformance level that a seller declares.\n\n- 1 Inform: `get_distributor`, `list_products`\n- 2 Quote: level 1, plus `quote`\n- 3 Subscribe: level 2, plus `submit_application` and `get_application`\n\nA server that declares a level MUST implement every tool of that level and of the levels below it."
               },
               "CountryCode": {
                 "type": "string",
@@ -1823,7 +1823,7 @@
         },
         {
           "name": "submit_application",
-          "description": "Apply for an offer of a complete quote. The server takes the answers and their sources from that quote. Returns the page where the customer checks the answers, reads the documents and approves, then signs and pays. Only the customer can approve.",
+          "description": "Apply for an offer of a complete quote. The server takes the answers and their sources from that quote. Returns the page where the customer checks the answers, reads the documents and approves, then signs and pays. Only the customer can approve: never open or act on that page yourself.",
           "inputSchema": {
             "type": "object",
             "properties": {
@@ -1983,7 +1983,7 @@
               },
               "ApplicationKey": {
                 "type": "string",
-                "description": "The key to read an application with `get_operation`. The server returns it only in the result of `submit_application`. It MUST hold at least 128 bits of randomness. It is not in the approval page, so the agent keeps it to itself.",
+                "description": "The key to read an application with `get_application`. The server returns it only in the result of `submit_application`. It MUST hold at least 128 bits of randomness. It is not in the approval page, so the agent keeps it to itself.",
                 "minLength": 22
               },
               "DateTimeString": {
@@ -2022,7 +2022,7 @@
                   },
                   "application_key": {
                     "$ref": "#/$defs/ApplicationKey",
-                    "description": "The key to read the application with `get_operation`. See `ApplicationKey`."
+                    "description": "The key to read the application with `get_application`. See `ApplicationKey`."
                   },
                   "summary": {
                     "type": "string",
@@ -2030,7 +2030,7 @@
                   },
                   "url": {
                     "$ref": "#/$defs/Url",
-                    "description": "The seller's page where the customer approves the application, then signs and pays. Before the customer can approve, the page MUST show the firm price, each answer with its source, and a link to each document of the product and of the offer with `required_before_commitment: true`. It MUST let the customer approve or refuse.\n\nThe page MUST take an approval only from a form that the person submits on it, never from a GET request, so that a link preview cannot approve. The URL MUST be on the domain of the seller, MUST hold a token of at least 128 bits of randomness that is neither the `application_id` nor the `application_key`, and MUST NOT contain personal data."
+                    "description": "The seller's page where the customer approves the application, then signs and pays. Before the customer can approve, the page MUST show the firm price, each answer with its source, and a link to each document of the product and of the offer with `required_before_commitment: true`. It MUST let the customer approve or refuse.\n\nThe page MUST take an approval only from a form that the person submits on it, never from a GET request, so that a link preview cannot approve. The URL MUST be on the domain of the seller, MUST hold a token of at least 128 bits of randomness that is neither the `application_id` nor the `application_key`, and MUST NOT contain personal data.\n\nOnly the customer acts on this page. An agent MUST NOT open it, fill it in or submit it, also when it can drive a browser."
                   },
                   "expires_at": {
                     "$ref": "#/$defs/DateTimeString",
@@ -2064,7 +2064,7 @@
           }
         },
         {
-          "name": "get_operation",
+          "name": "get_application",
           "description": "Read where an application of this server is: waiting for the customer, approved, refused or expired. Send the application_id and the application_key of submit_application.",
           "inputSchema": {
             "type": "object",
@@ -2080,11 +2080,11 @@
               "application_id",
               "application_key"
             ],
-            "description": "Params of `get_operation`.",
+            "description": "Params of `get_application`.",
             "$defs": {
               "ApplicationKey": {
                 "type": "string",
-                "description": "The key to read an application with `get_operation`. The server returns it only in the result of `submit_application`. It MUST hold at least 128 bits of randomness. It is not in the approval page, so the agent keeps it to itself.",
+                "description": "The key to read an application with `get_application`. The server returns it only in the result of `submit_application`. It MUST hold at least 128 bits of randomness. It is not in the approval page, so the agent keeps it to itself.",
                 "minLength": 22
               }
             }
@@ -2093,7 +2093,7 @@
             "type": "object",
             "anyOf": [
               {
-                "$ref": "#/$defs/GetOperationResult"
+                "$ref": "#/$defs/GetApplicationResult"
               },
               {
                 "type": "object",
@@ -2187,7 +2187,7 @@
                   "issue"
                 ]
               },
-              "GetOperationResult": {
+              "GetApplicationResult": {
                 "type": "object",
                 "properties": {
                   "application_id": {
@@ -2201,7 +2201,7 @@
                   "application_id",
                   "state"
                 ],
-                "description": "Result of `get_operation`. When the `application_key` is not the key of the application, the server returns `application_not_found`."
+                "description": "Result of `get_application`. When the `application_key` is not the key of the application, the server returns `application_not_found`."
               }
             }
           },

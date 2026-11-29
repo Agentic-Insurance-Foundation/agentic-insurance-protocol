@@ -15,7 +15,7 @@ Conformance level that a seller declares.
 
 - 1 Inform: `get_distributor`, `list_products`
 - 2 Quote: level 1, plus `quote`
-- 3 Subscribe: level 2, plus `submit_application` and `get_operation`
+- 3 Subscribe: level 2, plus `submit_application` and `get_application`
 
 A server that declares a level MUST implement every tool of that level and of the levels below it.
 
@@ -557,14 +557,14 @@ The seller MUST keep what the customer approved, with the answers and their sour
 | Field | Type | Required | Description |
 |---|---|---|---|
 | `application_id` | string | Yes |  |
-| `application_key` | [`ApplicationKey`](#applicationkey) | Yes | The key to read the application with `get_operation`. See [`ApplicationKey`](#applicationkey). |
+| `application_key` | [`ApplicationKey`](#applicationkey) | Yes | The key to read the application with `get_application`. See [`ApplicationKey`](#applicationkey). |
 | `summary` | string | Yes | The application in plain words, so that the customer can decide from it alone: the product, the tier, the insurer and the price. It MUST give each answer and its source, and MUST ask the customer to approve only when each answer is true and complete, so that the approval is also the customer's confirmation of the answers. |
-| `url` | [`Url`](#url) | Yes | The seller's page where the customer approves the application, then signs and pays. Before the customer can approve, the page MUST show the firm price, each answer with its source, and a link to each document of the product and of the offer with `required_before_commitment: true`. It MUST let the customer approve or refuse. The page MUST take an approval only from a form that the person submits on it, never from a GET request, so that a link preview cannot approve. The URL MUST be on the domain of the seller, MUST hold a token of at least 128 bits of randomness that is neither the `application_id` nor the `application_key`, and MUST NOT contain personal data. |
+| `url` | [`Url`](#url) | Yes | The seller's page where the customer approves the application, then signs and pays. Before the customer can approve, the page MUST show the firm price, each answer with its source, and a link to each document of the product and of the offer with `required_before_commitment: true`. It MUST let the customer approve or refuse. The page MUST take an approval only from a form that the person submits on it, never from a GET request, so that a link preview cannot approve. The URL MUST be on the domain of the seller, MUST hold a token of at least 128 bits of randomness that is neither the `application_id` nor the `application_key`, and MUST NOT contain personal data. Only the customer acts on this page. An agent MUST NOT open it, fill it in or submit it, also when it can drive a browser. |
 | `expires_at` | [`DateTimeString`](#datetimestring) | Yes | Last moment the customer can approve. After it, the application is `expired`. |
 
 ### `ApplicationKey`
 
-The key to read an application with `get_operation`. The server returns it only in the result of `submit_application`. It MUST hold at least 128 bits of randomness. It is not in the approval page, so the agent keeps it to itself.
+The key to read an application with `get_application`. The server returns it only in the result of `submit_application`. It MUST hold at least 128 bits of randomness. It is not in the approval page, so the agent keeps it to itself.
 
 Type: string.
 
@@ -574,18 +574,18 @@ Where an application is.
 
 Type: one of `waiting`, `approved`, `refused`, `expired`.
 
-### `GetOperationParams`
+### `GetApplicationParams`
 
-Params of `get_operation`.
+Params of `get_application`.
 
 | Field | Type | Required | Description |
 |---|---|---|---|
 | `application_id` | string | Yes |  |
 | `application_key` | [`ApplicationKey`](#applicationkey) | Yes |  |
 
-### `GetOperationResult`
+### `GetApplicationResult`
 
-Result of `get_operation`. When the `application_key` is not the key of the application, the server returns `application_not_found`.
+Result of `get_application`. When the `application_key` is not the key of the application, the server returns `application_not_found`.
 
 | Field | Type | Required | Description |
 |---|---|---|---|
@@ -614,7 +614,7 @@ Error returned in an MCP tool result with `isError: true`, in `structuredContent
 
 ### `ToolName`
 
-Type: one of `get_distributor`, `list_products`, `quote`, `submit_application`, `get_operation`.
+Type: one of `get_distributor`, `list_products`, `quote`, `submit_application`, `get_application`.
 
 ### `ToolSignatures`
 
@@ -626,7 +626,7 @@ Params and result type of each tool.
 | `list_products` | object with `params`, `result` | Yes |  |
 | `quote` | object with `params`, `result` | Yes |  |
 | `submit_application` | object with `params`, `result` | Yes |  |
-| `get_operation` | object with `params`, `result` | Yes |  |
+| `get_application` | object with `params`, `result` | Yes |  |
 
 ## R1. Common types
 

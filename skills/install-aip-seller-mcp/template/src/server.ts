@@ -94,7 +94,7 @@ function createServer(): McpServer {
     "submit_application",
     {
       description:
-        "Apply for an offer of a complete quote. The server takes the answers and their sources from that quote. Returns the page where the customer checks the answers, reads the documents and approves, then signs and pays. Only the customer can approve.",
+        "Apply for an offer of a complete quote. The server takes the answers and their sources from that quote. Returns the page where the customer checks the answers, reads the documents and approves, then signs and pays. Only the customer can approve: never open or act on that page yourself.",
       inputSchema: z.object({
         offer_id: z.string(),
         parties: z.array(z.record(z.string(), z.unknown())),
@@ -108,7 +108,7 @@ function createServer(): McpServer {
   );
 
   server.registerTool(
-    "get_operation",
+    "get_application",
     {
       description:
         "Read where an application of this server is: waiting for the customer, approved, refused or expired. Send the application_id and the application_key of submit_application.",

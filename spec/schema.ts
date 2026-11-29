@@ -37,6 +37,14 @@
  */
 export const EXTENSION_ID = "org.agenticinsuranceprotocol/aip";
 
+/**
+ * Name of AIP as an extension of PAP, the Personal Agent Protocol, in the
+ * `extensions` of a seller's `poppy.json`. PAP asks a third party to start the
+ * name of an extension with a domain that it controls, and MCP asks for the
+ * reverse domain, so AIP has one name for each. AIP works without PAP.
+ */
+export const PAP_EXTENSION_NAME = "agenticinsuranceprotocol.org/aip";
+
 /** Version of this draft. */
 export const PROTOCOL_VERSION = "0.1";
 
@@ -45,7 +53,7 @@ export const PROTOCOL_VERSION = "0.1";
  *
  * - 1 Inform: `get_distributor`, `list_products`
  * - 2 Quote: level 1, plus `quote`
- * - 3 Subscribe: level 2, plus `submit_application` and `get_operation`
+ * - 3 Subscribe: level 2, plus `submit_application` and `get_application`
  *
  * A server that declares a level MUST implement every tool of that level and
  * of the levels below it.
@@ -749,7 +757,7 @@ export interface SubmitApplicationParams {
  */
 export interface SubmitApplicationResult {
   application_id: string;
-  /** The key to read the application with `get_operation`. See `ApplicationKey`. */
+  /** The key to read the application with `get_application`. See `ApplicationKey`. */
   application_key: ApplicationKey;
   /**
    * The application in plain words, so that the customer can decide from it
@@ -771,6 +779,9 @@ export interface SubmitApplicationResult {
    * URL MUST be on the domain of the seller, MUST hold a token of at least 128
    * bits of randomness that is neither the `application_id` nor the
    * `application_key`, and MUST NOT contain personal data.
+   *
+   * Only the customer acts on this page. An agent MUST NOT open it, fill it in
+   * or submit it, also when it can drive a browser.
    */
   url: Url;
   /** Last moment the customer can approve. After it, the application is `expired`. */
@@ -778,7 +789,7 @@ export interface SubmitApplicationResult {
 }
 
 /**
- * The key to read an application with `get_operation`. The server returns it
+ * The key to read an application with `get_application`. The server returns it
  * only in the result of `submit_application`. It MUST hold at least 128 bits
  * of randomness. It is not in the approval page, so the agent keeps it to
  * itself.
@@ -797,17 +808,17 @@ export type ApplicationState =
   /** The customer did not approve before `expires_at`. */
   | "expired";
 
-/** Params of `get_operation`. */
-export interface GetOperationParams {
+/** Params of `get_application`. */
+export interface GetApplicationParams {
   application_id: string;
   application_key: ApplicationKey;
 }
 
 /**
- * Result of `get_operation`. When the `application_key` is not the key of the
+ * Result of `get_application`. When the `application_key` is not the key of the
  * application, the server returns `application_not_found`.
  */
-export interface GetOperationResult {
+export interface GetApplicationResult {
   application_id: string;
   state: ApplicationState;
 }
@@ -861,7 +872,7 @@ export const TOOL_NAMES = {
   list_products: "list_products",
   quote: "quote",
   submit_application: "submit_application",
-  get_operation: "get_operation",
+  get_application: "get_application",
 } as const;
 
 export type ToolName = keyof typeof TOOL_NAMES;
@@ -900,9 +911,9 @@ export const TOOLS: {
     level: 3,
     readOnlyHint: false,
     description:
-      "Apply for an offer of a complete quote. The server takes the answers and their sources from that quote. Returns the page where the customer checks the answers, reads the documents and approves, then signs and pays. Only the customer can approve.",
+      "Apply for an offer of a complete quote. The server takes the answers and their sources from that quote. Returns the page where the customer checks the answers, reads the documents and approves, then signs and pays. Only the customer can approve: never open or act on that page yourself.",
   },
-  get_operation: {
+  get_application: {
     level: 3,
     readOnlyHint: true,
     description:
@@ -919,7 +930,7 @@ export const TOOL_ERRORS: { [K in ToolName]: AipErrorCode[] } = {
   list_products: [],
   quote: ["product_not_found", "not_licensed", "answers_invalid"],
   submit_application: ["offer_not_found", "offer_expired", "not_licensed"],
-  get_operation: ["application_not_found"],
+  get_application: ["application_not_found"],
 };
 
 /** Params and result type of each tool. */
@@ -928,5 +939,5 @@ export interface ToolSignatures {
   list_products: { params: ListProductsParams; result: ListProductsResult };
   quote: { params: QuoteParams; result: QuoteResult };
   submit_application: { params: SubmitApplicationParams; result: SubmitApplicationResult };
-  get_operation: { params: GetOperationParams; result: GetOperationResult };
+  get_application: { params: GetApplicationParams; result: GetApplicationResult };
 }

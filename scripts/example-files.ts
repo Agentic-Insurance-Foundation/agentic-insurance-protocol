@@ -1,8 +1,8 @@
 import { join } from "node:path";
 import type {
   GetDistributorResult,
-  GetOperationParams,
-  GetOperationResult,
+  GetApplicationParams,
+  GetApplicationResult,
   ListProductsParams,
   ListProductsResult,
   QuoteParams,
@@ -34,8 +34,8 @@ export interface Examples {
   "insurance-09-quote.result.outside_scope": QuoteResult;
   "insurance-10-submit_application.params": SubmitApplicationParams;
   "insurance-11-submit_application.result": SubmitApplicationResult;
-  "insurance-12-get_operation.params": GetOperationParams;
-  "insurance-13-get_operation.result.approved": GetOperationResult;
+  "insurance-12-get_application.params": GetApplicationParams;
+  "insurance-13-get_application.result.approved": GetApplicationResult;
   "registry-01-get_country_rules.params": GetCountryRulesParams;
   "registry-02-get_country_rules.result": GetCountryRulesResult;
   "registry-03-search_distributors.params": SearchDistributorsParams;
@@ -67,8 +67,8 @@ export const EXAMPLE_DEFINITIONS: { [K in ExampleName]: string } = {
   "insurance-09-quote.result.outside_scope": "QuoteResult",
   "insurance-10-submit_application.params": "SubmitApplicationParams",
   "insurance-11-submit_application.result": "SubmitApplicationResult",
-  "insurance-12-get_operation.params": "GetOperationParams",
-  "insurance-13-get_operation.result.approved": "GetOperationResult",
+  "insurance-12-get_application.params": "GetApplicationParams",
+  "insurance-13-get_application.result.approved": "GetApplicationResult",
   "registry-01-get_country_rules.params": "GetCountryRulesParams",
   "registry-02-get_country_rules.result": "GetCountryRulesResult",
   "registry-03-search_distributors.params": "SearchDistributorsParams",
