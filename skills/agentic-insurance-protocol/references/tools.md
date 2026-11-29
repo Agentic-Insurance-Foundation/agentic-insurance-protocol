@@ -6,7 +6,7 @@ This file gives each tool of the registry and of the seller: when to call it, wh
 
 - Order of the calls
 - Registry: `get_country_rules`, `search_distributors`, `verify_licence`
-- Seller: `get_distributor`, `list_products`, `quote`, `submit_application` and `get_operation`
+- Seller: `get_distributor`, `list_products`, `quote`, `submit_application` and `get_application`
 - Errors of the seller
 
 ## Order of the calls
@@ -18,7 +18,7 @@ seller    list_products          products that fit, with their scope, tiers, ins
 registry  verify_licence         the insurer, capacity "provider", when it is not the seller
 seller    quote                  the open questions (needs_input), then the offers
 seller    submit_application     the page where the customer approves, signs and pays
-seller    get_operation          where the application is
+seller    get_application          where the application is
 ```
 
 For a seller that the customer names, or that you find outside the registry, call `get_distributor` and `verify_licence` with the capacity "distributor" before `list_products`.
@@ -61,7 +61,7 @@ Call it for a seller that does not come from a search, before you send any answe
 
 ## Seller
 
-The seller declares AIP under `capabilities.extensions["org.agenticinsuranceprotocol/aip"]` in its MCP `server/discover` response. The value gives its `conformance_level`, its lines and its countries. Level 1 has `get_distributor` and `list_products`. Level 2 adds `quote`. Level 3 adds `submit_application` and `get_operation`. A tool above the level of the server returns `not_supported`.
+The seller declares AIP under `capabilities.extensions["org.agenticinsuranceprotocol/aip"]` in its MCP `server/discover` response. The value gives its `conformance_level`, its lines and its countries. Level 1 has `get_distributor` and `list_products`. Level 2 adds `quote`. Level 3 adds `submit_application` and `get_application`. A tool above the level of the server returns `not_supported`.
 
 ### get_distributor
 
@@ -121,9 +121,9 @@ The seller declares AIP under `capabilities.extensions["org.agenticinsuranceprot
   2. Get the approval of the person who will be the subscriber. When your host opens the page through MCP URL-mode elicitation, let it. Otherwise give them the `url`. On the seller's page, they read the documents, check each answer and its source, see the firm price, and approve or refuse. Then they sign and pay on the same site.
   3. Their approval confirms that the answers are true and complete. Do not ask again.
   4. When they find a wrong answer, they refuse. Correct the answer and its source, call `quote` again, and apply for an offer of the new quote.
-  5. When they say they approved, call `get_operation`.
+  5. When they say they approved, call `get_application`.
 
-### get_operation
+### get_application
 
 - **When:** after the customer says that they approved the application, or when you need its state again.
 - **Params:** `application_id` and `application_key`, from the result of `submit_application`.

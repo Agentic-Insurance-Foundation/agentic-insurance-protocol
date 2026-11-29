@@ -318,8 +318,8 @@ await write("insurance-11-submit_application.result", {
 /* Alice approves on Example Pets' page, and the assistant reads the
    application with its ID and its key. */
 
-await write("insurance-12-get_operation.params", { application_id: applicationId, application_key: applicationKey });
-await write("insurance-13-get_operation.result.approved", { application_id: applicationId, state: "approved" });
+await write("insurance-12-get_application.params", { application_id: applicationId, application_key: applicationKey });
+await write("insurance-13-get_application.result.approved", { application_id: applicationId, state: "approved" });
 
 /* Registry: load the rules of France, find Example Pets with its licence check, check three sellers, check the insurer */
 

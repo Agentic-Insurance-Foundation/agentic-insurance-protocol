@@ -14,7 +14,7 @@ After a sale, the customer, the seller or a regulator can ask what happened: who
 | The need | The customer's statement and its time | The conversation |
 | The answers | Each answer and its source, as you sent them in each call | `quote` |
 | The offers you showed | `offer_id`, `pricing`, `provider` and `valid_until` | `quote` |
-| The application | `application_id`, `summary`, `expires_at`, and each state that you read | `submit_application` and `get_operation` |
+| The application | `application_id`, `summary`, `expires_at`, and each state that you read | `submit_application` and `get_application` |
 
 Keep each item when you get it, and not only at the end. A customer who stops halfway still gets what you kept up to that point.
 

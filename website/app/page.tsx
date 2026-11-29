@@ -158,7 +158,7 @@ const SALE: Record<string, Omit<SaleStep, "title">> = {
     chat: [
       act("approves the terms and pays on Acme Pets' page", "She checks each answer and its source, reads the documents, and approves the price, the start date, the insurer and the withdrawal period. Then she pays on the same page. The AI agent never sees the payment."),
       say("Done, I've paid."),
-      quietly(call("agent", "seller", "get_operation", "Approved by Alice")),
+      quietly(call("agent", "seller", "get_application", "Approved by Alice")),
       answer("Great. Acme Pets will email you the policy, and I've saved a copy of everything."),
     ],
     owner: "Alice approves, and the seller sells",
@@ -384,7 +384,7 @@ const PARTS = [
     name: "The MCP standard",
     who: "For the MCP server of any seller",
     text: "Any MCP server can speak AIP. To be AIP certified, it has the standard tools of one of three levels: the products with their underwriting scope and their documents, the quote with its questions, and the application that the customer approves. The registry checks the tools before it lists the seller.",
-    tools: ["get_distributor", "list_products", "quote", "submit_application", "get_operation"],
+    tools: ["get_distributor", "list_products", "quote", "submit_application", "get_application"],
     href: SPEC_HREF,
     link: "Read the spec",
   },

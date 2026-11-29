@@ -15,8 +15,8 @@ import Insurance08 from "/snippets/examples/insurance-08-quote.result.no_offer.m
 import Insurance09 from "/snippets/examples/insurance-09-quote.result.outside_scope.mdx";
 import Insurance10 from "/snippets/examples/insurance-10-submit_application.params.mdx";
 import Insurance11 from "/snippets/examples/insurance-11-submit_application.result.mdx";
-import Insurance12 from "/snippets/examples/insurance-12-get_operation.params.mdx";
-import Insurance13 from "/snippets/examples/insurance-13-get_operation.result.approved.mdx";
+import Insurance12 from "/snippets/examples/insurance-12-get_application.params.mdx";
+import Insurance13 from "/snippets/examples/insurance-13-get_application.result.approved.mdx";
 
 A broker, Example Pets, sells the pet insurance of an insurer, Example Mutual, in France. An agent finds the product, quotes a cat called Miso for Alice, and applies for the first offer. Alice approves the application once, on Example Pets' page, where she also signs and pays. All companies, people and prices are fictional. The repository writes these files with [`scripts/examples.ts`](https://github.com/Agentic-Insurance-Foundation/agentic-insurance-protocol/blob/main/scripts/examples.ts) and checks them against the [schema](/0.1/reference) and the rules on every push.
 
@@ -110,7 +110,7 @@ Nothing is committed yet. The summary gives the price and each answer with its s
 
 ## 12. Approve on the seller's page
 
-*get_operation, params*
+*get_application, params*
 
 On Example Pets' page, Alice reads the documents, checks the answers and the firm price, and approves. Then she signs and pays on the same page. The agent reads the application with its ID and its key.
 
@@ -118,7 +118,7 @@ On Example Pets' page, Alice reads the documents, checks the answers and the fir
 
 ## 13. Learn the outcome
 
-*get_operation, result*
+*get_application, result*
 
 Alice approved. Example Pets keeps what she approved, with the answers and their sources, for the period that the law requires.
 
