@@ -17,7 +17,7 @@ import {
   type VerifyLicenceParams,
   type VerifyLicenceResult,
 } from "@spec/registry";
-import { TOOL_NAMES, type AnswerSources, type Answers, type ListProductsParams, type Product, type QuoteResult } from "@spec/schema";
+import { TOOL_NAMES, type ListProductsParams, type Product, type QuoteResult } from "@spec/schema";
 import { EXAMPLE_DEFINITIONS, readExample, type ExampleName } from "./example-files";
 
 const schema = await Bun.file(join(import.meta.dir, "..", "spec", "schema.json")).json();
@@ -52,8 +52,11 @@ function needingInput(result: QuoteResult): Extract<QuoteResult, { status: "need
   return result;
 }
 
-function sameKeys(answers: Answers, sources: AnswerSources): boolean {
-  return isDeepStrictEqual(Object.keys(answers).sort(), Object.keys(sources).sort());
+/** Whether a text for the customer names each answer of the complete quote. A date or a code of two letters can read differently in words, so it is left out. */
+function namesEachAnswer(text: string): boolean {
+  return Object.values(completeParams.answers).every(
+    (value) => typeof value !== "string" || value.length < 3 || /^\d{4}-\d{2}-\d{2}$/.test(value) || text.includes(value),
+  );
 }
 
 function matchesFilters(product: Product, filters: ListProductsParams): boolean {
@@ -84,6 +87,7 @@ const products = (await readExample("insurance-03-list_products.result")).produc
 const firstParams = await readExample("insurance-04-quote.params.first");
 const needsInput = needingInput(await readExample("insurance-05-quote.result.needs_input"));
 const completeParams = await readExample("insurance-06-quote.params.complete");
+const confirmation = await readExample("insurance-06-quote.confirmation");
 const offersQuote = completed(await readExample("insurance-07-quote.result.offers"));
 const noOfferQuote = completed(await readExample("insurance-08-quote.result.no_offer"));
 const outsideScopeQuote = completed(await readExample("insurance-09-quote.result.outside_scope"));
@@ -163,8 +167,8 @@ check(
   "R9 a risk outside the structured scope gets no offer, and the reason outside_underwriting_scope",
 );
 check(
-  [firstParams, completeParams].every((params) => sameKeys(params.answers, params.answer_sources)),
-  "R10 every answer has one source, and every source has an answer",
+  confirmation.message.includes("true and complete") && namesEachAnswer(confirmation.message),
+  "R10 the confirmation names each answer of the complete quote, and asks to confirm only true and complete answers",
 );
 const covers = [
   ...products.flatMap((product) => product.tiers.map((tier) => tier.cover)),
@@ -187,6 +191,8 @@ const pascal = (tool: string) => tool.replace(/(^|_)([a-z])/g, (_, __, letter: s
 const toolMismatches: string[] = [];
 for (const name of Object.keys(EXAMPLE_DEFINITIONS) as ExampleName[]) {
   const definition = EXAMPLE_DEFINITIONS[name];
+  // The confirmation is an MCP elicitation inside the result of quote, not the params or the result of a tool.
+  if (!/(Params|Result)$/.test(definition)) continue;
   const tool = toolDefinitions.find((candidate) => [`${pascal(candidate.name)}Params`, `${pascal(candidate.name)}Result`].includes(definition));
   if (!tool) {
     toolMismatches.push(`${name}: no tool`);
@@ -211,8 +217,8 @@ check(
   "R13 the page token and the application_key are two keys of 128 bits or more, apart from the application_id, and get_application reads the application with its ID and its key",
 );
 check(
-  /approve only if each answer is true and complete/i.test(application.summary),
-  "R14 the summary of an application asks the customer to approve only answers that are true and complete, so that the approval confirms the answers",
+  namesEachAnswer(application.summary),
+  "R14 the summary of an application gives each answer that the customer confirmed",
 );
 check(
   covers.some((cover) => (cover.waiting_periods ?? []).length > 0) &&
@@ -232,23 +238,19 @@ check(
 
 /* Registry rules RG1 to RG10 */
 
-const providerRole = schema.definitions.ProviderRole as { const?: string; enum?: string[] };
-const providerRoles = providerRole.enum ?? (providerRole.const ? [providerRole.const] : []);
 const NOT_LICENSED_REASONS: NotLicensedReason[] = [
   "no_entry",
   "subdivision_not_covered",
   "line_not_covered",
-  "role_not_covered",
   "licence_not_active",
 ];
 
-/** How many of the five tests of `VerifyLicenceResult` an entry passes, in order. 5 means that it covers the question. */
+/** How many of the four tests of `VerifyLicenceResult` an entry passes, in order. 4 means that it covers the question. */
 function testsPassed(entry: LicenceCheck, params: VerifyLicenceParams): number {
   const tests = [
     entry.status !== "not_found" && (entry.country === params.country || (entry.passports ?? []).includes(params.country)),
     entry.subdivisions === undefined || (params.subdivision !== undefined && entry.subdivisions.includes(params.subdivision)),
     entry.lines === undefined || params.line === undefined || entry.lines.includes(params.line),
-    params.capacity !== "provider" || (entry.role !== undefined && providerRoles.includes(entry.role)),
     entry.status === "active",
   ];
   const failed = tests.indexOf(false);
@@ -263,8 +265,8 @@ function verdictFromEntries(result: VerifyLicenceResult): { verdict: "licensed" 
     const passed = testsPassed(entry, result.params);
     if (passed > best) [best, bestEntry] = [passed, entry];
   }
-  if (best === 5) return { verdict: "licensed" };
-  if (best === 4 && bestEntry?.status === "name_mismatch") return { verdict: "not_licensed", reason: "name_mismatch" };
+  if (best === 4) return { verdict: "licensed" };
+  if (best === 3 && bestEntry?.status === "name_mismatch") return { verdict: "not_licensed", reason: "name_mismatch" };
   return { verdict: "not_licensed", reason: NOT_LICENSED_REASONS[Math.max(best, 0)] ?? "no_entry" };
 }
 
@@ -273,7 +275,6 @@ const verifications = [
   ["registry-05-verify_licence.params.licensed", "registry-06-verify_licence.result.licensed"],
   ["registry-07-verify_licence.params.no_licence", "registry-08-verify_licence.result.no_licence"],
   ["registry-09-verify_licence.params.lapsed", "registry-10-verify_licence.result.lapsed"],
-  ["registry-11-verify_licence.params.provider", "registry-12-verify_licence.result.provider"],
 ] as const;
 
 for (const [paramsName, resultName] of verifications) {
@@ -405,7 +406,6 @@ const MARKET_AND_COMPANY_FIELDS = new Set([
   "identifier_type",
   "register",
   "legal_name",
-  "capacity",
 ]);
 
 interface SchemaNode {

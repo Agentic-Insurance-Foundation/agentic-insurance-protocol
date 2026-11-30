@@ -1,7 +1,7 @@
 ---
 title: "AIP registry"
 sidebarTitle: "Registry"
-description: "The AIP registry: how an AI agent checks that a seller or an insurer holds a licence in the public registers, and loads the rules of a country."
+description: "The AIP registry: how an AI agent checks that a seller holds a licence in the public registers, and loads the rules of a country."
 ---
 
 import RegistryTools from "/snippets/generated/registry-tools.mdx";
@@ -16,8 +16,6 @@ import Registry13 from "/snippets/examples/registry-13-get_country_rules.params.
 import Registry14 from "/snippets/examples/registry-14-get_country_rules.result.state_line.mdx";
 import Registry09 from "/snippets/examples/registry-09-verify_licence.params.lapsed.mdx";
 import Registry10 from "/snippets/examples/registry-10-verify_licence.result.lapsed.mdx";
-import Registry11 from "/snippets/examples/registry-11-verify_licence.params.provider.mdx";
-import Registry12 from "/snippets/examples/registry-12-verify_licence.result.provider.mdx";
 
 This is draft 0.1 of the registry. A later draft can break it until 1.0. The registry server defines its types and its tools in [`registry/src/schema.ts`](https://github.com/Agentic-Insurance-Foundation/agentic-insurance-protocol/blob/main/registry/src/schema.ts), and the [schema reference](/0.1/reference#r1-common-types) shows them from section R1. This page gives the rules. The tools of each seller are in the [specification](/0.1/spec).
 
@@ -25,7 +23,7 @@ This is draft 0.1 of the registry. A later draft can break it until 1.0. The reg
 
 A buying agent calls the registry before it sends anything to a seller. The registry answers two questions, and it needs no customer data to answer them:
 
-- **Can this seller sell here?** `verify_licence` checks a seller, or the insurer behind an offer, in the public registers. It works for a seller that the registry does not list.
+- **Can this seller sell here?** `verify_licence` checks a seller in the public registers. It works for a seller that the registry does not list.
 - **Which rules apply here?** `get_country_rules` returns the rules of a country for the AIP skill.
 
 Each seller runs its own MCP server with the tools of the specification. The AI agent finds the seller itself: the customer names it, or the AI agent finds it the way it finds anything else. The registry checks that seller before any answer of the customer leaves the conversation. It never chooses a seller, never ranks one and never sees a price. It does not check the underwriting scope of a product, and it does not copy what a server publishes. Those stay on the seller's server.
@@ -35,7 +33,7 @@ Each seller runs its own MCP server with the tools of the specification. The AI 
 - **Operator.** The organisation that runs the registry. It follows the rules on this page, and section 1.2 says who it is.
 - **Agent.** The AI agent that acts for the customer. It calls the registry, then the seller.
 - **Seller.** A distributor: the company that runs an MCP server with the AIP tools and sells the product.
-- **Provider.** The insurer that carries the risk. It can be the seller itself.
+- **Provider.** The insurer that carries the risk. It can be the seller itself. The AI agent does not check it: the licensed seller answers for the insurers it places cover with.
 - **Register.** A public list of licensed insurers or intermediaries, kept by a regulator or for one. The registry reads it and never replaces it.
 
 ### 1.2 Who runs the registry
@@ -86,16 +84,13 @@ When the AI agent does not know the address of the server, it cannot tie the ser
 
 ## 6. Licence check
 
-`verify_licence` answers one question: can this party sell, or carry the risk, for a customer in this country, subdivision and line? It MUST work for a seller that the registry does not list. An agent can find a seller anywhere on the web, and the check matters most then.
+`verify_licence` answers one question: can this seller sell to a customer in this country, subdivision and line? It MUST work for a seller that the registry does not list. An agent can find a seller anywhere on the web, and the check matters most then.
 
 ### 6.1 What the agent asks
 
-The params are a [`VerifyLicenceParams`](/0.1/reference#verifylicenceparams) object. Its `capacity` says what the agent checks.
+The params are a [`VerifyLicenceParams`](/0.1/reference#verifylicenceparams) object. The agent gives the domain of the server or the website that will receive the customer's answers. It can add the register entry and the legal name that the seller shows, for example in the legal notice of its website. A register number alone does not prove who runs a website, so a check always names the domain.
 
-- **A seller**, with the capacity `distributor`. The agent gives the domain of the server or the website that will receive the customer's answers. It can add the register entry and the legal name that the seller shows, for example in the legal notice of its website. A register number alone does not prove who runs a website, so a seller check always names the domain.
-- **A provider**, with the capacity `provider`, for example the insurer in [`Product.provider`](/0.1/reference#product) or [`Offer.provider`](/0.1/reference#offer). The agent gives its domain, a register entry, or both. Only a provider role counts.
-
-Both give the customer's country and, when the agent knows it, the line. Where a licence applies per subdivision, the subdivision is REQUIRED. In draft 0.1 that is the United States, where each state grants its own licences.
+The params give the customer's country and, when the agent knows it, the line. Where a licence applies per subdivision, the subdivision is REQUIRED. In draft 0.1 that is the United States, where each state grants its own licences.
 
 ### 6.2 What the registry reads
 
@@ -128,12 +123,12 @@ Any domain can claim any register entry, for example in the `get_distributor` re
 
 ### 6.4 Verdict
 
-The registry tests each entry in this order: the country (or an EU passport into it), the subdivision, the line, the role for a provider, then the status. An entry that passes the five tests covers the question.
+The registry tests each entry in this order: the country (or an EU passport into it), the subdivision, the line, then the status. An entry that passes the four tests covers the question.
 
 | Verdict | When | Reasons |
 |---|---|---|
 | `licensed` | An entry covers the question, and the domain link, when a domain is given, is `register` or `confirmed` | None |
-| `not_licensed` | The registry read every register that applies, and no entry covers the question. The reason names the first test that the closest entry failed | `no_entry`, `subdivision_not_covered`, `line_not_covered`, `role_not_covered`, `name_mismatch`, `licence_not_active` |
+| `not_licensed` | The registry read every register that applies, and no entry covers the question. The reason names the first test that the closest entry failed | `no_entry`, `subdivision_not_covered`, `line_not_covered`, `name_mismatch`, `licence_not_active` |
 | `unknown` | The registry cannot decide | `country_not_covered`, `subdivision_required`, `register_unavailable`, `subject_not_identified`, `domain_not_linked` |
 
 Each verdict comes with a message in plain words that the agent can pass to the customer. A verdict MUST rest only on reads made at most seven days before it (`MAX_READ_AGE_DAYS`). The registry SHOULD read the register again for each call when the register has an API or a web page.
@@ -146,7 +141,7 @@ Each verdict comes with a message in plain words that the agent can pass to the 
 | `not_licensed` | MUST NOT send the customer's answers to that party, and MUST NOT apply through it. It MUST tell the customer why |
 | `unknown` | MUST tell the customer that the licence could not be checked, and why. It MUST NOT apply, and SHOULD NOT send the customer's answers. It MAY ask the seller for its register entry and check again |
 
-The agent MUST check the seller before it sends any of the customer's answers, with `verify_licence`, for the domain of the address of the server that receives the answers (see [Finding a seller](#5-finding-a-seller)). It MUST check the provider of an offer before it applies, when the provider is not the seller. The AIP skill checks the provider earlier, when `list_products` names it, so that the customer does not answer questions for an insurer that fails the check. It MUST keep each result that it relies on with the record of the sale, and SHOULD give the customer a copy. The result repeats the params of the call, so it is a complete record on its own.
+The agent MUST check the seller before it sends any of the customer's answers, with `verify_licence`, for the domain of the address of the server that receives the answers (see [Finding a seller](#5-finding-a-seller)). The agent does not check the provider of an offer. The licensed seller places cover only with insurers that may carry the risk, and answers for them. The offer names its provider, and the agent shows that name to the customer. It MUST keep each result that it relies on with the record of the sale, and SHOULD give the customer a copy. The result repeats the params of the call, so it is a complete record on its own.
 
 ## 7. Country rules
 
@@ -283,7 +278,7 @@ A registry tool returns its result in `structuredContent`, and the same JSON as 
 
 ## 12. Worked example
 
-These calls go with the [pet insurance flow](/0.1/example). The rules and the seller checks come before it, and the insurer check comes before the application. All companies are fictional.
+These calls go with the [pet insurance flow](/0.1/example). The rules and the seller checks come before it. All companies are fictional.
 
 ### Load the rules of the country
 
@@ -334,16 +329,6 @@ In the same sale in Texas, a licence applies per state, so the agent gives the s
 <Registry09 />
 
 <Registry10 />
-
-### Check the insurer
-
-*verify_licence*
-
-Back in France, before it asks Alice any question, the agent checks Example Mutual, the insurer that `list_products` names in [`Product.provider`](/0.1/reference#product). A provider check can use the register entry from [`Product.provider`](/0.1/reference#product) alone. The ACPR register shows an active authorisation, so the verdict is `licensed`.
-
-<Registry11 />
-
-<Registry12 />
 
 ## 13. Checks
 

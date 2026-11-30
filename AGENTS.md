@@ -34,7 +34,7 @@ The docs are public, at docs.agenticinsuranceprotocol.org. Mintlify builds them 
 
 ## Sandbox seller
 
-`sandbox/seller/` serves the five tools with the data of the worked example, its `aip.json`, and an approval page that follows section 10.1. It keeps its data in memory. It follows the rules of the registry: Node 24, no Bun APIs in `src/`, and no import from outside its folder. Its tool descriptions come from `tools.json`, so they stay the same as in `spec/schema.ts`. Keep the seller template a shell: the sandbox seller is a separate example, not a starting point for a seller.
+`sandbox/seller/` serves the five tools with the data of the worked example, its `aip.json`, and an approval page that follows section 10.1. Its `quote` asks the customer to confirm the answers with an MCP form before it prices (section 9.1), as an `input_required` result of MCP 2026-07-28, so the e2e script speaks MCP 2026-07-28 to it. It ties each confirmation to its answers with an HMAC: set `CONFIRMATION_SECRET` the same on every instance that serves it. It keeps its data in memory. It follows the rules of the registry: Node 24, no Bun APIs in `src/`, and no import from outside its folder. Its tool descriptions come from `tools.json`, so they stay the same as in `spec/schema.ts`. Keep the seller template a shell: the sandbox seller is a separate example, not a starting point for a seller.
 
 ## Imports
 

@@ -71,7 +71,8 @@
                   "not_supported",
                   "not_licensed",
                   "product_not_found",
-                  "answers_invalid",
+                  "confirmation_unavailable",
+                  "answers_not_confirmed",
                   "offer_not_found",
                   "offer_expired",
                   "application_not_found"
@@ -447,7 +448,8 @@
                   "not_supported",
                   "not_licensed",
                   "product_not_found",
-                  "answers_invalid",
+                  "confirmation_unavailable",
+                  "answers_not_confirmed",
                   "offer_not_found",
                   "offer_expired",
                   "application_not_found"
@@ -807,7 +809,7 @@
                   },
                   "provider": {
                     "$ref": "#/$defs/ProviderRef",
-                    "description": "Provider of the product, when it is not the seller."
+                    "description": "Provider of the product, when it is not the seller. A seller MAY leave it out, for example a marketplace whose offers name the insurer."
                   },
                   "underwriting_scope": {
                     "$ref": "#/$defs/UnderwritingScope",
@@ -921,7 +923,7 @@
                   },
                   "domain": {
                     "type": "string",
-                    "description": "Domain the provider controls, so that an agent can find it in the registry."
+                    "description": "Domain the provider controls."
                   },
                   "lei": {
                     "$ref": "#/$defs/Lei",
@@ -932,16 +934,14 @@
                     "items": {
                       "$ref": "#/$defs/Licence"
                     },
-                    "description": "The register entries that allow the provider to carry the risk, for example its authorisation as an insurer. At least one.",
-                    "minItems": 1
+                    "description": "The register entries that allow the provider to carry the risk, for example its authorisation as an insurer."
                   }
                 },
                 "required": [
                   "name",
-                  "role",
-                  "licences"
+                  "role"
                 ],
-                "description": "The party that carries the risk."
+                "description": "The party that carries the risk. The licensed seller answers for the insurers it places cover with, so an agent does not check their licences. The customer still has to know who insures them before they commit."
               },
               "ProviderRole": {
                 "type": "string",
@@ -1032,7 +1032,7 @@
         },
         {
           "name": "quote",
-          "description": "Price a product. Send all the answers you have, each with its source, even none. When answers are missing, the result gives the questions as a JSON Schema and the missing answers. Otherwise it gives the offers, or the reason for no offer. The price of an offer can change after the insurer's checks.",
+          "description": "Price a product. Send all the answers you have, even none. When answers are missing, the result gives the questions as a JSON Schema and the missing answers. When all answers are in, the customer confirms them in a form that the host shows, and only then the result gives the offers, or the reason for no offer. The price of an offer can change after the insurer's checks.",
           "inputSchema": {
             "type": "object",
             "properties": {
@@ -1042,10 +1042,6 @@
               "answers": {
                 "$ref": "#/$defs/Answers",
                 "description": "The answers that the agent has. Empty in a first call that has none."
-              },
-              "answer_sources": {
-                "$ref": "#/$defs/AnswerSources",
-                "description": "Where each answer comes from, keyed like `answers`."
               },
               "options": {
                 "type": "array",
@@ -1060,77 +1056,10 @@
             },
             "required": [
               "product_id",
-              "answers",
-              "answer_sources"
+              "answers"
             ],
-            "description": "Params of `quote`.\n\nThe agent sends the answers that it has, even none. When answers are missing, the server returns `needs_input` with the questions of the product and the missing fields. The agent asks the customer, and calls `quote` again with all the answers. This one loop replaces the tools that give the questions, and the multi-step flow tools (`action`, `stateUpdates`, `sessionId`) that most servers use.\n\nThe server keeps the answers and their sources with each offer, until its `valid_until`. `submit_application` takes them from the offer, so the agent does not send them again.",
+            "description": "Params of `quote`.\n\nThe agent sends the answers that it has, even none. When answers are missing, the server returns `needs_input` with the questions of the product and the missing fields. The agent asks the customer, and calls `quote` again with all the answers. This one loop replaces the tools that give the questions, and the multi-step flow tools (`action`, `stateUpdates`, `sessionId`) that most servers use.\n\nWhen the answers are complete and valid, the server asks the customer to confirm them before it prices (see `AnswersConfirmation`). The server keeps the confirmed answers with each offer, until its `valid_until`. `submit_application` takes them from the offer, so the agent does not send them again.",
             "$defs": {
-              "AnswerSource": {
-                "anyOf": [
-                  {
-                    "type": "object",
-                    "properties": {
-                      "origin": {
-                        "type": "string",
-                        "const": "customer"
-                      },
-                      "validated_by_customer": {
-                        "type": "boolean",
-                        "const": true
-                      }
-                    },
-                    "required": [
-                      "origin",
-                      "validated_by_customer"
-                    ]
-                  },
-                  {
-                    "type": "object",
-                    "properties": {
-                      "origin": {
-                        "type": "string",
-                        "const": "agent"
-                      },
-                      "validated_by_customer": {
-                        "type": "boolean"
-                      }
-                    },
-                    "required": [
-                      "origin",
-                      "validated_by_customer"
-                    ]
-                  },
-                  {
-                    "type": "object",
-                    "properties": {
-                      "origin": {
-                        "type": "string",
-                        "const": "third_party"
-                      },
-                      "validated_by_customer": {
-                        "type": "boolean"
-                      },
-                      "source_name": {
-                        "type": "string",
-                        "description": "The third party, by its kind and country, for example \"vehicle register (FR)\"."
-                      }
-                    },
-                    "required": [
-                      "origin",
-                      "validated_by_customer",
-                      "source_name"
-                    ]
-                  }
-                ],
-                "description": "Where one answer comes from. `validated_by_customer` is true when the customer confirmed this value before the agent sent it. It is always true when the customer gave the value. An agent MUST NOT set `validated_by_customer` to true when the customer did not validate that answer."
-              },
-              "AnswerSources": {
-                "type": "object",
-                "additionalProperties": {
-                  "$ref": "#/$defs/AnswerSource"
-                },
-                "description": "The source of each answer, keyed like `answers`. An agent MUST give a source for each answer, and no source for a key that has no answer. Otherwise the server returns `answers_invalid`."
-              },
               "Answers": {
                 "type": "object",
                 "additionalProperties": {},
@@ -1202,7 +1131,8 @@
                   "not_supported",
                   "not_licensed",
                   "product_not_found",
-                  "answers_invalid",
+                  "confirmation_unavailable",
+                  "answers_not_confirmed",
                   "offer_not_found",
                   "offer_expired",
                   "application_not_found"
@@ -1548,7 +1478,8 @@
                     "description": "The `key` of the tier of the product that this offer prices. The cover of its pricing is the cover of that tier for this customer."
                   },
                   "provider": {
-                    "$ref": "#/$defs/ProviderRef"
+                    "$ref": "#/$defs/ProviderRef",
+                    "description": "The insurer of this offer. The agent shows its name with the offer, because the customer must know it before they commit."
                   },
                   "pricing": {
                     "$ref": "#/$defs/Pricing",
@@ -1681,7 +1612,7 @@
                   },
                   "domain": {
                     "type": "string",
-                    "description": "Domain the provider controls, so that an agent can find it in the registry."
+                    "description": "Domain the provider controls."
                   },
                   "lei": {
                     "$ref": "#/$defs/Lei",
@@ -1692,16 +1623,14 @@
                     "items": {
                       "$ref": "#/$defs/Licence"
                     },
-                    "description": "The register entries that allow the provider to carry the risk, for example its authorisation as an insurer. At least one.",
-                    "minItems": 1
+                    "description": "The register entries that allow the provider to carry the risk, for example its authorisation as an insurer."
                   }
                 },
                 "required": [
                   "name",
-                  "role",
-                  "licences"
+                  "role"
                 ],
-                "description": "The party that carries the risk."
+                "description": "The party that carries the risk. The licensed seller answers for the insurers it places cover with, so an agent does not check their licences. The customer still has to know who insures them before they commit."
               },
               "ProviderRole": {
                 "type": "string",
@@ -1823,7 +1752,7 @@
         },
         {
           "name": "submit_application",
-          "description": "Apply for an offer of a complete quote. The server takes the answers and their sources from that quote. Returns the page where the customer checks the answers, reads the documents and approves, then signs and pays. Only the customer can approve: never open or act on that page yourself.",
+          "description": "Apply for an offer of a complete quote. The server takes the confirmed answers from that quote. Returns the page where the customer reads the documents and approves, then signs and pays. Only the customer can approve: never open or act on that page yourself.",
           "inputSchema": {
             "type": "object",
             "properties": {
@@ -1845,7 +1774,7 @@
               "offer_id",
               "parties"
             ],
-            "description": "Params of `submit_application`. The offer comes from a complete quote. The server takes the answers, their sources and the options from that quote, so the agent does not send them again. When the customer wants to change an answer, the agent calls `quote` again, and applies for an offer of the new quote.",
+            "description": "Params of `submit_application`. The offer comes from a complete quote. The server takes the confirmed answers and the options from that quote, so the agent does not send them again. When the customer wants to change an answer, the agent calls `quote` again, and applies for an offer of the new quote.",
             "$defs": {
               "CountryCode": {
                 "type": "string",
@@ -1975,7 +1904,8 @@
                   "not_supported",
                   "not_licensed",
                   "product_not_found",
-                  "answers_invalid",
+                  "confirmation_unavailable",
+                  "answers_not_confirmed",
                   "offer_not_found",
                   "offer_expired",
                   "application_not_found"
@@ -2026,11 +1956,11 @@
                   },
                   "summary": {
                     "type": "string",
-                    "description": "The application in plain words, so that the customer can decide from it alone: the product, the tier, the insurer and the price. It MUST give each answer and its source, and MUST ask the customer to approve only when each answer is true and complete, so that the approval is also the customer's confirmation of the answers."
+                    "description": "The application in plain words, so that the customer can decide from it alone: the product, the tier, the insurer, the price and each answer that the customer confirmed in `quote`."
                   },
                   "url": {
                     "$ref": "#/$defs/Url",
-                    "description": "The seller's page where the customer approves the application, then signs and pays. Before the customer can approve, the page MUST show the firm price, each answer with its source, and a link to each document of the product and of the offer with `required_before_commitment: true`. It MUST let the customer approve or refuse.\n\nThe page MUST take an approval only from a form that the person submits on it, never from a GET request, so that a link preview cannot approve. The URL MUST be on the domain of the seller, MUST hold a token of at least 128 bits of randomness that is neither the `application_id` nor the `application_key`, and MUST NOT contain personal data.\n\nOnly the customer acts on this page. An agent MUST NOT open it, fill it in or submit it, also when it can drive a browser."
+                    "description": "The seller's page where the customer approves the application, then signs and pays. Before the customer can approve, the page MUST show the firm price, each confirmed answer, and a link to each document of the product and of the offer with `required_before_commitment: true`. It MUST let the customer approve or refuse.\n\nThe page MUST take an approval only from a form that the person submits on it, never from a GET request, so that a link preview cannot approve. The URL MUST be on the domain of the seller, MUST hold a token of at least 128 bits of randomness that is neither the `application_id` nor the `application_key`, and MUST NOT contain personal data.\n\nOnly the customer acts on this page. An agent MUST NOT open it, fill it in or submit it, also when it can drive a browser."
                   },
                   "expires_at": {
                     "$ref": "#/$defs/DateTimeString",
@@ -2044,7 +1974,7 @@
                   "url",
                   "expires_at"
                 ],
-                "description": "An application that waits for the customer. `submit_application` commits nothing. The customer approves the application on the seller's page at `url`, then signs and pays on the same site. When the client declares MCP URL-mode elicitation, the server SHOULD open the page with a URL-mode elicitation of `url`. Otherwise the agent gives the customer `url`.\n\nThe seller MUST keep what the customer approved, with the answers and their sources, the price and the documents, for the period that the law requires."
+                "description": "An application that waits for the customer. `submit_application` commits nothing. The customer approves the application on the seller's page at `url`, then signs and pays on the same site. When the client declares MCP URL-mode elicitation, the server SHOULD open the page with a URL-mode elicitation of `url`. Otherwise the agent gives the customer `url`.\n\nThe seller MUST keep what the customer approved, with the confirmed answers, the price and the documents, for the period that the law requires."
               },
               "Url": {
                 "type": "string",
@@ -2148,7 +2078,8 @@
                   "not_supported",
                   "not_licensed",
                   "product_not_found",
-                  "answers_invalid",
+                  "confirmation_unavailable",
+                  "answers_not_confirmed",
                   "offer_not_found",
                   "offer_expired",
                   "application_not_found"
@@ -2227,21 +2158,13 @@
             "type": "object",
             "$schema": "https://json-schema.org/draft/2020-12/schema",
             "properties": {
-              "capacity": {
-                "type": "string",
-                "enum": [
-                  "distributor",
-                  "provider"
-                ],
-                "description": "\"distributor\" for a seller, \"provider\" for the party that carries the risk, for example the insurer in `Offer.provider`."
-              },
               "subject": {
                 "type": "object",
                 "properties": {
                   "domain": {
-                    "description": "Domain of the MCP server or the website that receives the customer's answers. REQUIRED for a seller.",
                     "type": "string",
-                    "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$"
+                    "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$",
+                    "description": "Domain of the MCP server or the website of the seller, which receives the customer's answers."
                   },
                   "identifier": {
                     "description": "Register entry that the party shows, for example in the legal notice of its website.",
@@ -2285,6 +2208,9 @@
                     "type": "string"
                   }
                 },
+                "required": [
+                  "domain"
+                ],
                 "additionalProperties": false
               },
               "country": {
@@ -2304,7 +2230,6 @@
               }
             },
             "required": [
-              "capacity",
               "subject",
               "country"
             ],
@@ -2321,21 +2246,13 @@
               "params": {
                 "type": "object",
                 "properties": {
-                  "capacity": {
-                    "type": "string",
-                    "enum": [
-                      "distributor",
-                      "provider"
-                    ],
-                    "description": "\"distributor\" for a seller, \"provider\" for the party that carries the risk, for example the insurer in `Offer.provider`."
-                  },
                   "subject": {
                     "type": "object",
                     "properties": {
                       "domain": {
-                        "description": "Domain of the MCP server or the website that receives the customer's answers. REQUIRED for a seller.",
                         "type": "string",
-                        "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$"
+                        "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$",
+                        "description": "Domain of the MCP server or the website of the seller, which receives the customer's answers."
                       },
                       "identifier": {
                         "description": "Register entry that the party shows, for example in the legal notice of its website.",
@@ -2379,6 +2296,9 @@
                         "type": "string"
                       }
                     },
+                    "required": [
+                      "domain"
+                    ],
                     "additionalProperties": false
                   },
                   "country": {
@@ -2398,7 +2318,6 @@
                   }
                 },
                 "required": [
-                  "capacity",
                   "subject",
                   "country"
                 ],
@@ -2637,7 +2556,6 @@
                           "no_entry",
                           "licence_not_active",
                           "name_mismatch",
-                          "role_not_covered",
                           "subdivision_not_covered",
                           "line_not_covered"
                         ]

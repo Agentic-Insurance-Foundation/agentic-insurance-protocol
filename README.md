@@ -1,6 +1,6 @@
 # Agentic Insurance Protocol (AIP)
 
-AIP defines how an AI agent finds, prices and applies for an insurance product with any seller. The seller keeps the source of each answer, and the customer approves each application on the seller's own page, so that a sale through an AI agent meets the same rules as a sale on the seller's site.
+AIP defines how an AI agent finds, prices and applies for an insurance product with any seller. The customer confirms every answer before any price, in a form that their AI app shows, and approves each application on the seller's own page, so that a sale through an AI agent meets the same rules as a sale on the seller's site.
 
 Draft 0.1 covers the sale only. Servicing after the sale comes in a later draft.
 
@@ -18,7 +18,7 @@ One AI agent serves people in every country, and it can reach a seller's website
 
 MCP does not cover what insurance regulation asks for:
 
-- **Right to sell.** Who holds a licence, from which regulator, in which role. This covers the insurer that carries the risk too.
+- **Right to sell.** Who holds a licence, from which regulator, in which role. The licensed seller answers for the insurer that carries the risk.
 - **Underwriting scope.** Which risks a product can cover, published before any question, so that an agent does not buy cover that cannot apply to the customer.
 - **Pre-contract information.** The IPID and the general conditions must reach the customer before they commit.
 - **Demands and needs.** The seller records them before the contract (IDD art. 20 in France, ICOBS 5.2 in the United Kingdom) and says if it gave advice.
@@ -68,7 +68,7 @@ A sale through an AI agent must leave the same record as a sale on the seller's 
 | Pre-contract documents | IPID, general conditions, each marked when the law requires it before commitment |
 | Demands and needs | On the seller's page, before the customer approves |
 | Underwriting scope | Geography, insured types, conditions in plain words |
-| Declaration | Answers, the source of each answer, the customer's approval |
+| Declaration | Answers, and the customer's confirmation of them before the price |
 | Pricing | Premium, taxes included or not, fees, cover, limits, excess and its basis |
 | Application | The customer approves once on the seller's page, then signs and pays there. The seller keeps what they approved |
 
@@ -84,7 +84,7 @@ A server declares its level and its lines under `capabilities.extensions["org.ag
 
 ## Registry
 
-One central MCP server helps a buying agent before it sends anything to a seller. It never chooses a seller and never sees a price: the customer names the seller, or the AI agent finds it. `verify_licence` checks that seller, or the insurer behind an offer, in the public registers, and gives a verdict: `licensed`, `not_licensed` or `unknown`. `get_country_rules` returns the rules of a country for the AIP skill. The registry needs no customer data and no session. `verify_licence` works for any seller, listed or not, because an agent can find a seller anywhere on the web.
+One central MCP server helps a buying agent before it sends anything to a seller. It never chooses a seller and never sees a price: the customer names the seller, or the AI agent finds it. `verify_licence` checks that seller in the public registers, and gives a verdict: `licensed`, `not_licensed` or `unknown`. `get_country_rules` returns the rules of a country for the AIP skill. The registry needs no customer data and no session. `verify_licence` works for any seller, listed or not, because an agent can find a seller anywhere on the web.
 
 Listing confirms that a domain belongs to the holder of a licence, because most registers do not give domains. It puts no seller in a list that an AI agent reads. The registry lists a server only when the server proves its domain with `/.well-known/aip.json`, holds an active licence in a public register, and has every tool of its level. A seller asks at the `listing_url` of the registry, the form of the [`/submit`](https://agenticinsuranceprotocol.org/submit) page for now, with its website and its MCP server or `aip.json`. The operator checks each step, and answers listed, on hold or refused, with each step that did not pass. The operator reads the registers and adds no judgement of its own, and the regulators can take it over country by country. [`docs/0.1/registry.mdx`](docs/0.1/registry.mdx) gives the rules and the public registers of the United States, the United Kingdom and France. Checks RG1 to RG10 cover its rules.
 
@@ -92,7 +92,7 @@ At launch, with no data agreement, a registry can check the insurers of France a
 
 ## The skill
 
-The AIP skill, `agentic-insurance-protocol` in [`skills/`](skills/), tells a buying agent how to use the registry and the seller's tools, in order. It is in the [Agent Skills format](https://agentskills.io/specification), so any assistant that loads skills can install it. SKILL.md stays under 30 lines: where to start, and the three countries. `guidelines.md` holds the checklist and the steps, and each country has a folder of rules. The procedure has six steps, and the customer acts in three of them. Before it sends any answer, the agent checks the seller and the insurer. It keeps only the products whose underwriting scope fits the customer. Each answer gets a source. The agent shows the full offer in the seller's words, and the customer approves the application once, on the seller's page, with the answers, their sources, the firm price and the documents. The agent keeps the evidence at every step. The skill holds every rule for the agent of the specification and of the registry, and `skills/rules-map.md` gives the source of each one.
+The AIP skill, `agentic-insurance-protocol` in [`skills/`](skills/), tells a buying agent how to use the registry and the seller's tools, in order. It is in the [Agent Skills format](https://agentskills.io/specification), so any assistant that loads skills can install it. SKILL.md stays under 30 lines: where to start, and the three countries. `guidelines.md` holds the checklist and the steps, and each country has a folder of rules. The procedure has six steps, and the customer acts in three of them. Before it sends any answer, the agent checks the seller. It keeps only the products whose underwriting scope fits the customer. The customer confirms every answer in a form that their host shows, before any price. The agent shows the full offer in the seller's words, and the customer approves the application once, on the seller's page, with the firm price and the documents. The agent keeps the evidence at every step. The skill holds every rule for the agent of the specification and of the registry, and `skills/rules-map.md` gives the source of each one.
 
 To install the skill in Claude Code, Codex, Cursor or another AI agent, run:
 
@@ -110,7 +110,7 @@ The evaluation tests that an AI agent with the skill follows the rules of each c
 
 ## Design choices
 
-**One `quote` loop.** Most of the servers we looked at use a tool that gives the questions, then multi-step flow tools (`action`, `stateUpdates`, `sessionId`). `quote` accepts the answers that the agent has, even none, and returns `needs_input` with the questions as a JSON Schema and the missing fields. Some of those servers already work this way. MCP form elicitation could ask the customer instead, but the agent often has the answer already, from the conversation or a photo, and form elicitation takes only flat fields. The loop lets the agent answer, with a source for each answer.
+**One `quote` loop.** Most of the servers we looked at use a tool that gives the questions, then multi-step flow tools (`action`, `stateUpdates`, `sessionId`). `quote` accepts the answers that the agent has, even none, and returns `needs_input` with the questions as a JSON Schema and the missing fields. Some of those servers already work this way. The AI agent often has an answer already, from the conversation or a photo, so it asks only what is missing.
 
 **Tiers before the price.** A product lists its tiers, for example Bronze, Silver and Gold, each with its cover, as the seller's own site does. `list_products` gives no price, because the price depends on the customer's answers.
 
@@ -118,9 +118,9 @@ The evaluation tests that an AI agent with the skill follows the rules of each c
 
 **The underwriting scope comes before the questions.** Each product publishes the countries and subdivisions it covers, what it insures (a family such as `pet` or `dwelling`, and its kinds), and the other conditions in plain words. The geography and the insured types are mandatory and structured, so an agent drops a product that cannot cover the customer before it asks a question, and `quote` refuses a risk outside them with `outside_underwriting_scope`. Conditions such as "Not for people over 70" stay in plain words, because a fixed list cannot hold them all. The agent checks them with the customer. The scope lives on the insurer's server. A registry does not copy it.
 
-**Each answer keeps its source.** An answer comes from the customer, from the agent, or from a named third party, and says whether the customer validated it. The sources go with the answers to `quote` and stay with each offer, and the approval page shows them. When an answer turns out to be false, the record shows who produced it.
+**The customer confirms the answers before the price.** The AI agent writes the chat, so a "yes" in the chat could come from the model. When the answers are complete, `quote` returns an MCP form-mode elicitation (`elicitation/create`) that lists each answer in plain words. The host draws the form, the person confirms, and the host calls `quote` again with the response. Only then does the seller price. The model never answers the form, and the price is always built on answers that the customer confirmed, at level 2 as at level 3. A host that shows no form gets `confirmation_unavailable`, and no price. An earlier draft had the AI agent label the source of each answer, but that label was only the AI agent's word.
 
-**One approval, on the seller's page.** A price from `quote` can change after the insurer's checks, and needs no approval. `submit_application` takes the answers and their sources from the offer, and returns the address of a page where only the customer can approve. The server opens it with MCP URL-mode elicitation, or the agent links to it, so it works with the hosts of today. On that page, the customer reads the documents, checks each answer with its source and the firm price, and approves once. That approval is also the confirmation that the answers are true and complete. Then the same page takes the customer on to sign and pay, and the agent reads the state with `get_application`. A flag in `quote` would leave the agent's word as the only evidence.
+**One approval, on the seller's page.** A price from `quote` can change after the insurer's checks, and needs no approval. `submit_application` takes the confirmed answers from the offer, and returns the address of a page where only the customer can approve. The server opens it with MCP URL-mode elicitation, or the AI agent links to it, so it works with the hosts of today. On that page, the customer reads the documents, sees the firm price and the answers they confirmed, and approves once. Then the same page takes the customer on to sign and pay, and the AI agent reads the state with `get_application`.
 
 **The price comes from the tools.** A page made for people can leave out the excess or show the price of another profile. An agent takes the price, the fees, the cover, the limits and the excess from the offer, and the approval page shows the firm price.
 
@@ -128,7 +128,7 @@ The evaluation tests that an AI agent with the skill follows the rules of each c
 
 **Open results.** A client ignores the fields of a result that it does not know, and `schema.json` leaves result objects open, so that a server can add a field without breaking a client. The params of the registry tools stay closed, because a field that the draft does not define could carry customer data.
 
-**The seller keeps the record.** The seller keeps what the customer approved on its page: the price, the answers and their sources, and the documents, for the period that the law requires. The AI agent keeps a copy for the customer. Draft 0.1 leaves the form of that record to the seller.
+**The seller keeps the record.** The seller keeps what the customer approved on its page: the price, the confirmed answers with the confirmation message and its time, and the documents, for the period that the law requires. The AI agent keeps a copy for the customer. Draft 0.1 leaves the form of that record to the seller.
 
 ## Rules the checks cover
 

@@ -1,7 +1,7 @@
 // The pages that a person sees on Example Pets: the approval page of section
 // 10.1, a fictional document and the complaints page. Every text and price is
 // fictional.
-import { display, label, sourceText, type Application, type ApplicationState } from "./sale.js";
+import { display, label, type Application, type ApplicationState } from "./sale.js";
 
 function escape(text: string): string {
   return text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
@@ -42,12 +42,11 @@ const STATE_TEXT: Record<Exclude<ApplicationState, "waiting">, string> = {
 };
 
 /** The approval page of section 10.1. Only a form that the person submits approves, never a GET. */
-export function approvalPage(application: Application, state: ApplicationState, unchecked: string[], missing: string[] = [], confirmed: string[] = []): string {
+export function approvalPage(application: Application, state: ApplicationState): string {
   if (state !== "waiting") return layout("Your application", `<h1>Your application</h1><p>${escape(STATE_TEXT[state])}</p>`);
 
-  const { offer, answers, sources } = application;
+  const { offer, answers, confirmation } = application;
   const { premium, cover, fees } = offer.pricing;
-  const checked = Object.keys(answers).filter((key) => !unchecked.includes(key));
   const documents = offer.documents.filter((document) => document.required_before_commitment);
   const limits = cover.limits.map((limit) => `<li>${escape(limit.label)}: ${escape(limit.limit.amount)} ${escape(limit.limit.currency)}, paid back at ${Math.round(limit.reimbursement_rate * 100)}%</li>`);
   const waits = cover.waiting_periods.map((wait) => `<li>${escape(wait.applies_to)}: ${wait.days === 0 ? "covered at once" : `after ${wait.days} days`}</li>`);
@@ -63,27 +62,15 @@ export function approvalPage(application: Application, state: ApplicationState, 
 <section><h2>Waiting periods</h2><ul>${waits.join("")}</ul></section>
 <section><h2>Main exclusions</h2><ul>${cover.main_exclusions.map((item) => `<li>${escape(item)}</li>`).join("")}</ul></section>
 <section><h2>Read these documents before you approve</h2><ul>${documents.map((document) => `<li><a href="${escape(document.url)}">${escape(document.title)}</a></li>`).join("")}</ul></section>
-<section><h2>Your answers</h2><table>${checked.map((key) => `<tr><td>${escape(label(key))}: ${escape(display(answers[key]))}</td><td>${escape(sourceText(sources[key]))}</td></tr>`).join("")}</table></section>
+<section><h2>Your answers</h2><p class="note">You confirmed these answers before you got the price, at ${escape(confirmation.at.toISOString())}.</p><table>${Object.keys(answers).map((key) => `<tr><td>${escape(label(key))}</td><td>${escape(display(answers[key]))}</td></tr>`).join("")}</table></section>
 <form method="post" class="band">
-  ${
-    unchecked.length
-      ? `<h2>Check these answers</h2><p class="note">You did not give these answers yourself. Confirm each one, or refuse and ask your assistant to correct it.</p>
-  ${unchecked
-    .map(
-      (key) =>
-        `<label><input type="checkbox" name="confirm" value="${escape(key)}"${confirmed.includes(key) ? " checked" : ""}><span>${escape(label(key))}: <strong>${escape(display(answers[key]))}</strong><br><span class="note">${escape(sourceText(sources[key]))}</span></span></label>`,
-    )
-    .join("")}`
-      : ""
-  }
-  ${missing.length ? `<p class="error">Confirm each answer above before you approve, or refuse.</p>` : ""}
-  <p class="note">Your answers bind the contract. Approve only if each answer is true and complete.</p>
+  <p class="note">If an answer is wrong, refuse, and ask your assistant to correct it and quote again.</p>
   <div class="actions">
     <button class="primary" type="submit" name="action" value="approve">Approve</button>
     <button type="submit" name="action" value="refuse">Refuse</button>
   </div>
 </form>
-<p class="note">This page follows section 10.1 of AIP draft 0.1. It asks you to confirm each answer that you did not give, as open point 17 proposes. Expires at ${escape(application.expiresAt.toISOString())}.</p>`;
+<p class="note">This page follows section 10.1 of AIP draft 0.1. Expires at ${escape(application.expiresAt.toISOString())}.</p>`;
   return layout("Approve your application", body);
 }
 

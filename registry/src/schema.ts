@@ -124,21 +124,14 @@ export const PER_SUBDIVISION_COUNTRIES: CountryCode[] = ["US"];
 
 export const VerifyLicenceParams = z
   .strictObject({
-    capacity: z
-      .enum(["distributor", "provider"])
-      .describe('"distributor" for a seller, "provider" for the party that carries the risk, for example the insurer in `Offer.provider`.'),
     subject: z.strictObject({
-      domain: DomainName.optional().describe("Domain of the MCP server or the website that receives the customer's answers. REQUIRED for a seller."),
+      domain: DomainName.describe("Domain of the MCP server or the website of the seller, which receives the customer's answers."),
       identifier: RegisterIdentifier.optional().describe("Register entry that the party shows, for example in the legal notice of its website."),
       legal_name: z.string().optional().describe("Legal name that the party shows."),
     }),
     country: CountryCode.describe("Country where the customer buys."),
     subdivision: SubdivisionCode.optional().describe("Subdivision where the customer buys. REQUIRED in the United States."),
     line: ProductLine.optional(),
-  })
-  .refine((params) => params.subject.domain !== undefined || (params.capacity === "provider" && params.subject.identifier !== undefined), {
-    message: "Give the domain that receives the customer's answers. A provider check can give a register entry instead.",
-    path: ["subject"],
   })
   .describe("Params of `verify_licence`. They name a company and a market, never a person.");
 export type VerifyLicenceParams = z.infer<typeof VerifyLicenceParams>;
@@ -181,7 +174,6 @@ export const NotLicensedReason = z.enum([
   "no_entry",
   "licence_not_active",
   "name_mismatch",
-  "role_not_covered",
   "subdivision_not_covered",
   "line_not_covered",
 ]);

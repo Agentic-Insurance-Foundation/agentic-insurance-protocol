@@ -14,9 +14,8 @@ This file gives each tool of the registry and of the seller: when to call it, wh
 ```
 registry  get_country_rules      rules of the country
 seller    get_distributor        who sells, and its licences (a claim)
-registry  verify_licence         the seller, capacity "distributor", before any answer
-seller    list_products          products that fit, with their scope, tiers, insurer and documents
-registry  verify_licence         the insurer, capacity "provider", when it is not the seller
+registry  verify_licence         the seller, before any answer
+seller    list_products          products that fit, with their scope, tiers and documents
 seller    quote                  the open questions (needs_input), then the offers
 seller    submit_application     the page where the customer approves, signs and pays
 seller    get_application          where the application is
@@ -40,17 +39,16 @@ Call it first, as soon as you know the country.
 
 ### verify_licence
 
-Call it for every seller, before you send any answer, and for the insurer when `list_products` names it and it is not the seller. It works for a seller that the registry does not list.
+Call it for every seller, before you send any answer. It works for a seller that the registry does not list. You do not check the insurer: the licensed seller answers for the insurers it places cover with.
 
-- **Params for a seller:** `capacity: "distributor"`, `subject` with the `domain` of the server or the website that will receive the answers, from its address as you know it, and the `identifier` of its licence in the customer's country and the `legal_name` that `get_distributor` gives, or that the seller shows on its website. Then `country`, `subdivision` (required in the United States) and `line`.
-- **Params for an insurer:** `capacity: "provider"`, `subject` with an `identifier` from the `licences` of `Product.provider` or `Offer.provider`, or its `domain`, or both. Then `country`, `subdivision` and `line`.
+- **Params:** `subject` with the `domain` of the server or the website that will receive the answers, from its address as you know it, and the `identifier` of its licence in the customer's country and the `legal_name` that `get_distributor` gives, or that the seller shows on its website. Then `country`, `subdivision` (required in the United States) and `line`.
 - **Result:** a `VerifyLicenceResult` with `check_id`, the `params` of your call, the `subject` (with `domain_link` and `listed`), every register entry the registry read in `licences`, the `outcome` and `checked_at`.
 - **Do:** act on `outcome.verdict`:
 
 | Verdict | Reasons | What you do |
 |---|---|---|
 | `licensed` | None | Go on. Keep the whole result |
-| `not_licensed` | `no_entry`, `licence_not_active`, `name_mismatch`, `role_not_covered`, `subdivision_not_covered`, `line_not_covered` | Send no answers to this party, and do not apply through it. Tell the customer why, with `outcome.message` |
+| `not_licensed` | `no_entry`, `licence_not_active`, `name_mismatch`, `subdivision_not_covered`, `line_not_covered` | Send no answers to this party, and do not apply through it. Tell the customer why, with `outcome.message` |
 | `unknown` | `country_not_covered`, `subdivision_required`, `register_unavailable`, `subject_not_identified`, `domain_not_linked` | Tell the customer that the licence could not be checked, and why. Send no answers, and do not apply. For `subject_not_identified` or `domain_not_linked`, you can ask the seller for its register number and check again. For `subdivision_required`, call again with the subdivision |
 
 ## Seller
@@ -66,7 +64,7 @@ The seller declares AIP under `capabilities.extensions["org.agenticinsuranceprot
 ### list_products
 
 - **Params:** `country`, `subdivision`, `line`, `insured_family`, `insured_kind` (for example `cat`, with `insured_family`), `language` and `cursor`. Each one is optional, and the server returns only the products that match every filter you give. With the country, the subdivision, the family and the kind, the filters cover the whole structured part of the scope.
-- **Result:** `products`, a list of `Product`. Each one has a `product_id`, a `line`, a `provider` when the insurer is not the seller, an `underwriting_scope`, a `summary`, `tiers`, `options` and `documents`. Each tier, for example Bronze, Silver or Gold, has a `key`, a `name` and its `cover`. A product gives no price. Each document has a `type` (for example `ipid` or `general_conditions`), a `title`, a `url` and `required_before_commitment`.
+- **Result:** `products`, a list of `Product`. Each one has a `product_id`, a `line`, a `provider`, the insurer, when the seller names it, an `underwriting_scope`, a `summary`, `tiers`, `options` and `documents`. Each tier, for example Bronze, Silver or Gold, has a `key`, a `name` and its `cover`. A product gives no price. Each document has a `type` (for example `ipid` or `general_conditions`), a `title`, a `url` and `required_before_commitment`.
 - **Do:** check the scope of each product before you ask any question. The server filters on points 1 to 3, and you check them again:
   1. `geography.countries` contains the customer's country.
   2. When `geography.subdivisions` has an entry for that country, it contains the customer's subdivision.
@@ -81,18 +79,14 @@ The seller declares AIP under `capabilities.extensions["org.agenticinsuranceprot
 
 ### quote
 
-- **Params:** `product_id`, `answers` and `answer_sources`. Also `options` (option keys) and `language`. In the first call, send the answers that the customer already gave. You can send no answers at all: `answers` and `answer_sources` are then empty objects. In the next calls, send all the answers again.
-- **Answer sources:** one `AnswerSource` for each answer, under the same key, and no source for a key with no answer.
-
-| `origin` | When | `validated_by_customer` | Other field |
-|---|---|---|---|
-| `customer` | The customer gave the value | true | None |
-| `agent` | You produced the value, for example from a photo or from earlier messages | true only when the customer confirmed this value | None |
-| `third_party` | A third party gave the value | true only when the customer confirmed this value | `source_name`, by kind and country, for example "vehicle register (FR)" |
+- **Params:** `product_id` and `answers`. Also `options` (option keys) and `language`. In the first call, send the answers that the customer already gave. You can send no answers at all: `answers` is then an empty object. In the next calls, send all the answers again. When you read a value in a photo, a file or earlier messages, say it to the customer before you send it.
 
 - **Result `needs_input`:** `answers_schema` is a JSON Schema. Each property is one question, and `required` lists the questions you must answer. `missing_fields` lists each question that is `missing`, `invalid` or `not_accepted`, with a `message`. Ask only these questions, in plain words, from the `description` of the property when it has one. Check each value against its property (`enum`, `format`, `pattern`) before you send it. Then call `quote` again with all the answers.
   - Never ask for an identity number, a bank account or card number, a tax number, health data of a person or a password, even when a question asks for one. Tell the customer that they give it on the seller's page.
-- **Result `complete`:** `offers`, or `no_offer` with a `reason_code` and a `message`. The common reasons for no offer are `outside_underwriting_scope`, `risk_not_accepted`, `age_not_accepted`, `breed_not_accepted` and `claims_history_not_accepted`. Give the customer the `message`.
+- **The confirmation:** when all the answers are in and valid, the seller does not price yet. On MCP 2026-07-28, its result is `input_required`, with a form-mode `elicitation/create`: a message that lists each answer in plain words, and one box, `answers_true`. Your host shows this form to the customer, and calls `quote` again with their response. You never answer it. Tell the customer that a form will ask them to check their answers, and that the price comes after it.
+  - When they decline it, the seller returns `answers_not_confirmed`. Ask which answer is wrong, correct it, and call `quote` again. The form comes back with the new answers.
+  - When your host shows no form, the seller returns `confirmation_unavailable`, and gives no price. Tell the customer, and give them the seller's own site.
+- **Result `complete`:** it comes only after the customer confirmed the answers. It gives `offers`, or `no_offer` with a `reason_code` and a `message`. The common reasons for no offer are `outside_underwriting_scope`, `risk_not_accepted`, `age_not_accepted`, `breed_not_accepted` and `claims_history_not_accepted`. Give the customer the `message`.
 - **Do:** show each `Offer` from its own fields only:
   - the name of the tier of the product that `tier` gives, and the insurer in `provider`;
   - `pricing.premium`: the amount, the `period`, and `taxes_included`;
@@ -106,16 +100,15 @@ The seller declares AIP under `capabilities.extensions["org.agenticinsuranceprot
 
 ### submit_application
 
-- **When:** the customer chose an offer, the seller declares level 3, and you checked its insurer. A seller at level 2 takes no application: give the customer the `handoff_url` of the offer instead.
-- **Params:** `offer_id`, `parties` and `language`. Do not send the answers, their sources or the options: the seller takes them from the offer.
+- **When:** the customer chose an offer, and the seller declares level 3. A seller at level 2 takes no application: give the customer the `handoff_url` of the offer instead.
+- **Params:** `offer_id`, `parties` and `language`. Do not send the answers or the options: the seller takes them from the offer.
   - `parties`: one `Party` for each person in the application, with its `roles` (`subscriber`, `insured`, `payer`, `beneficiary`). Give only what the product needs. Never give an identity number.
-- **Result:** the `application_id`, the `application_key`, a `summary`, the `url` of the approval page and `expires_at`. The `summary` gives the price and each answer with its source in plain words, and asks the customer to approve only when each answer is true and complete. Keep the `application_key` to yourself, and never show it to the customer.
+- **Result:** the `application_id`, the `application_key`, a `summary`, the `url` of the approval page and `expires_at`. The `summary` gives the price and the answers that the customer confirmed, in plain words. Keep the `application_key` to yourself, and never show it to the customer.
 - **Do:**
   1. Check that the `summary` gives the price of the offer, and that the `url` is on the seller's domain.
-  2. Get the approval of the person who will be the subscriber. When your host opens the page through MCP URL-mode elicitation, let it. Otherwise give them the `url`. On the seller's page, they read the documents, check each answer and its source, see the firm price, and approve or refuse. Then they sign and pay on the same site.
-  3. Their approval confirms that the answers are true and complete. Do not ask again.
-  4. When they find a wrong answer, they refuse. Correct the answer and its source, call `quote` again, and apply for an offer of the new quote.
-  5. When they say they approved, call `get_application`.
+  2. Get the approval of the person who will be the subscriber. When your host opens the page through MCP URL-mode elicitation, let it. Otherwise give them the `url`. On the seller's page, they read the documents, see the firm price and the answers that they confirmed, and approve or refuse. Then they sign and pay on the same site.
+  3. When they find a wrong answer, they refuse. Correct the answer, call `quote` again, and apply for an offer of the new quote. The customer confirms the answers again in the form.
+  4. When they say they approved, call `get_application`.
 
 ### get_application
 
@@ -136,6 +129,7 @@ The seller declares AIP under `capabilities.extensions["org.agenticinsuranceprot
 | `not_licensed` | The seller holds no licence for this country, subdivision or line. Stop with this seller, and tell the customer |
 | `product_not_found` | Call `list_products` again |
 | `offer_not_found`, `offer_expired` | Call `quote` again, and tell the customer that the price can change |
-| `answers_invalid` | Read `fields`. Add a source for each answer, or remove each source with no answer |
+| `answers_not_confirmed` | The customer declined the confirmation form. Ask which answer is wrong, correct it, and call `quote` again |
+| `confirmation_unavailable` | Your host cannot show the confirmation form, so the seller gives no price. Tell the customer, and give them the seller's own site |
 | `application_not_found` | Check the `application_id` and the `application_key` |
 | `not_supported` | The tool is above the level of the server. Use the `handoff_url` of the offer, or another seller |

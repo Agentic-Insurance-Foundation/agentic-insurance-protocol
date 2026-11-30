@@ -26,9 +26,9 @@ Draft. No lawyer and no regulator has reviewed this file. Each rule gives its so
 
 ## Who may sell
 
-1. Only an insurer that the ACPR authorises, or an insurer of another EU or EEA country under its passport, may carry the risk for a customer in France. Check the insurer behind each offer with `verify_licence`, the capacity "provider" and the country FR. Source: Code des assurances, art. L310-2 and L321-1. Not reviewed.
-2. A person who distributes insurance for a payment must be in the ORIAS register, unless it is the insurer itself or its staff. Check the seller with `verify_licence`, the capacity "distributor" and the country FR, before you send any answer of the customer. Source: Code des assurances, art. L511-1 III, L512-1 I and R512-1. Not reviewed.
-3. The registry checks intermediaries in ORIAS, and insurers in REGAFI, which lists the insurers allowed to operate in France. For an insurer of another EU country, the register of its home country and the EIOPA register also apply. Source: ACPR, page on insurance intermediaries. Not reviewed.
+1. Only an insurer that the ACPR authorises, or an insurer of another EU or EEA country under its passport, may carry the risk for a customer in France. An intermediary places cover only with such an insurer, so the licensed seller answers for it, and you do not check the insurer yourself. Each offer names its insurer in `provider`: show that name with the offer. Source: Code des assurances, art. L310-2 and L321-1. Not reviewed.
+2. A person who distributes insurance for a payment must be in the ORIAS register, unless it is the insurer itself or its staff. Check the seller with `verify_licence` and the country FR, before you send any answer of the customer. Source: Code des assurances, art. L511-1 III, L512-1 I and R512-1. Not reviewed.
+3. The registry checks intermediaries in ORIAS, and an insurer that sells direct in REGAFI, which lists the insurers allowed to operate in France. For an insurer of another EU country, the register of its home country and the EIOPA register also apply. Source: ACPR, page on insurance intermediaries. Not reviewed.
 
 ## What you may say
 

@@ -1,4 +1,4 @@
-import { REPO_URL, SCHEMA_HREF, VERSION, repoFileUrl } from "@/lib/site";
+import { PARTNER_EMAIL, REPO_URL, SCHEMA_HREF, VERSION, repoFileUrl } from "@/lib/site";
 
 // A page whose root has data-flush ends on its own --line border, so the footer
 // drops its border and its gap.
@@ -14,6 +14,7 @@ export function SiteFooter() {
           <a href="/llms.txt">llms.txt</a>
           <a href={repoFileUrl("SECURITY.md")}>Security</a>
           <a href={REPO_URL}>GitHub</a>
+          <a href={`mailto:${PARTNER_EMAIL}`}>Contact</a>
         </nav>
       </div>
     </footer>

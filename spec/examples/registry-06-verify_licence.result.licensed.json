@@ -1,7 +1,6 @@
 {
   "check_id": "chk-4d1e",
   "params": {
-    "capacity": "distributor",
     "subject": {
       "domain": "pets.example.com"
     },

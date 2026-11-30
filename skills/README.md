@@ -8,7 +8,7 @@ The docs give the install steps, who the skill is for, and how a regulator takes
 
 ## What the agent does
 
-Before it sends any of the customer's answers, the agent checks the seller's licence in the public register of the country, through the registry. It reads the underwriting scope of each product and drops the products that cannot cover the customer. It asks the questions of the seller, and it gives a source for each answer: the customer, the agent, or a named third party. The agent shows the full offer in the seller's words, with the cover, the limits and the excess, and checks the insurer before it applies. The customer approves the application on the seller's page: they read the pre-contract documents, check each answer and its source, and approve, then sign and pay there. The agent never approves for them, and it keeps the evidence.
+Before it sends any of the customer's answers, the agent checks the seller's licence in the public register of the country, through the registry. It reads the underwriting scope of each product and drops the products that cannot cover the customer. It asks the questions of the seller. When every answer is in, the seller sends a form that the host shows, where the customer confirms each answer, and only then gives the offers. The agent shows the full offer in the seller's words, with the cover, the limits and the excess, with the insurer that the offer names. The customer approves the application on the seller's page: they read the pre-contract documents and approve, then sign and pay there. The agent never approves for them, and it keeps the evidence.
 
 The full procedure is in [agentic-insurance-protocol/guidelines.md](agentic-insurance-protocol/guidelines.md).
 

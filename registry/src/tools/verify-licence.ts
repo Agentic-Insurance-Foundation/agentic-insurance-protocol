@@ -36,13 +36,12 @@ function sameName(shown: string | undefined, inRegister: string | undefined): bo
   return a.includes(b) || b.includes(a);
 }
 
-/** The five tests of `VerifyLicenceResult` in schema.ts, in order. */
+/** The four tests of `VerifyLicenceResult` in schema.ts, in order. */
 function tests(params: VerifyLicenceParams): [NotLicensedReason, (entry: LicenceCheck) => boolean][] {
   return [
     ["no_entry", (entry) => entry.status !== "not_found" && (entry.country === params.country || (entry.passports ?? []).includes(params.country))],
     ["subdivision_not_covered", (entry) => !entry.subdivisions || !params.subdivision || entry.subdivisions.includes(params.subdivision)],
     ["line_not_covered", (entry) => !entry.lines || !params.line || entry.lines.includes(params.line)],
-    ["role_not_covered", (entry) => params.capacity !== "provider" || entry.role === "insurer"],
     ["licence_not_active", (entry) => entry.status === "active"],
   ];
 }
@@ -131,7 +130,7 @@ export function checkLicence(params: VerifyLicenceParams): VerifyLicenceResult {
   for (const row of rows) {
     const failed = tests(params).findIndex(([, test]) => !test(row.check));
     if (failed === -1) continue;
-    const reason = row.check.status === "name_mismatch" && failed === 4 ? "name_mismatch" : (tests(params)[failed]?.[0] ?? "no_entry");
+    const reason = row.check.status === "name_mismatch" && failed === 3 ? "name_mismatch" : (tests(params)[failed]?.[0] ?? "no_entry");
     if (!best || failed > best.passed) best = { passed: failed, reason, row };
   }
 
@@ -148,7 +147,7 @@ export function checkLicence(params: VerifyLicenceParams): VerifyLicenceResult {
   let outcome: LicenceVerdict;
   if (licensed) {
     const entry = licensed.check;
-    const what = params.capacity === "provider" ? "an insurer" : `an insurance ${entry.role}`;
+    const what = `an insurance ${entry.role}`;
     const categories = entry.categories?.length ? ` (${entry.categories.join(", ")})` : "";
     outcome = {
       verdict: "licensed",
@@ -169,7 +168,6 @@ export function checkLicence(params: VerifyLicenceParams): VerifyLicenceResult {
       no_entry: `${entry?.register} has no entry with the number ${entry?.identifier}${legalName ? `, and no entry in the name of ${legalName}` : ""}. This seller is not registered to sell insurance in ${where}.`,
       licence_not_active: `${holder} holds no active licence for this. Its entry in ${entry?.register} is ${entry?.status}${entry?.valid_until ? ` since ${entry.valid_until}` : ""}.`,
       name_mismatch: `The entry ${entry?.identifier} in ${entry?.register} is in the name of ${entry?.name_in_register}, not ${legalName}.`,
-      role_not_covered: `${holder} is in ${entry?.register} as ${entry?.role}, which cannot carry the risk.`,
       subdivision_not_covered: `${holder} holds an active licence in ${entry?.subdivisions?.join(", ")}, but not in ${params.subdivision}.`,
       line_not_covered: `${holder} holds an active licence, but its categories do not cover ${params.line}.`,
     };
