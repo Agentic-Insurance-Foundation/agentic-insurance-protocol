@@ -13,8 +13,6 @@ import type {
 import type {
   GetCountryRulesParams,
   GetCountryRulesResult,
-  SearchDistributorsParams,
-  SearchDistributorsResult,
   VerifyLicenceParams,
   VerifyLicenceResult,
 } from "@spec/registry";
@@ -38,8 +36,6 @@ export interface Examples {
   "insurance-13-get_application.result.approved": GetApplicationResult;
   "registry-01-get_country_rules.params": GetCountryRulesParams;
   "registry-02-get_country_rules.result": GetCountryRulesResult;
-  "registry-03-search_distributors.params": SearchDistributorsParams;
-  "registry-04-search_distributors.result": SearchDistributorsResult;
   "registry-05-verify_licence.params.licensed": VerifyLicenceParams;
   "registry-06-verify_licence.result.licensed": VerifyLicenceResult;
   "registry-07-verify_licence.params.no_licence": VerifyLicenceParams;
@@ -71,8 +67,6 @@ export const EXAMPLE_DEFINITIONS: { [K in ExampleName]: string } = {
   "insurance-13-get_application.result.approved": "GetApplicationResult",
   "registry-01-get_country_rules.params": "GetCountryRulesParams",
   "registry-02-get_country_rules.result": "GetCountryRulesResult",
-  "registry-03-search_distributors.params": "SearchDistributorsParams",
-  "registry-04-search_distributors.result": "SearchDistributorsResult",
   "registry-05-verify_licence.params.licensed": "VerifyLicenceParams",
   "registry-06-verify_licence.result.licensed": "VerifyLicenceResult",
   "registry-07-verify_licence.params.no_licence": "VerifyLicenceParams",

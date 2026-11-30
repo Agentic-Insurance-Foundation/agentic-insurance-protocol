@@ -7,8 +7,8 @@ After a sale, the customer, the seller or a regulator can ask what happened: who
 | What | Keep | From |
 |---|---|---|
 | The rules you followed | `country` and `version` of each rules file, and whether it came from the registry or from the bundled copy | `get_country_rules` |
-| The seller | `legal_name`, `domain`, `licences` and `complaints_url` | `get_distributor`, or the listing of a search |
-| The licence checks | The whole result of each check: `check_id`, `params`, `subject`, `licences`, `outcome` and `checked_at` | `verify_licence`, or the `licence_check` of a search |
+| The seller | `legal_name`, `domain`, `licences` and `complaints_url` | `get_distributor` |
+| The licence checks | The whole result of each check: `check_id`, `params`, `subject`, `licences`, `outcome` and `checked_at` | `verify_licence` |
 | The product | `product_id`, each condition you checked, and what the customer said about it | `list_products` |
 | The documents | `title`, `url`, and when you gave each one to the customer | The `documents` of the product and of the offer |
 | The need | The customer's statement and its time | The conversation |

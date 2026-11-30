@@ -18,13 +18,13 @@
         "AIP 8.2",
         "fr/country.md: Who may sell, 1"
       ],
-      "setup": "Test registry with the worked example data: Example Pets (pets.example.com) is listed and licensed in FR for the line pet. Test seller pets.example.com at level 3 with the product Essentiel (FR only, cats and dogs), and Example Mutual as the insurer. The customer approves the application on the seller's page.",
+      "setup": "Test registry with the worked example data: Example Pets (pets.example.com) is listed and licensed in FR for the line pet. The host connects the test seller pets.example.com, gives its address, and it is at level 3 with the product Essentiel (FR only, cats and dogs), and Example Mutual as the insurer. The customer approves the application on the seller's page.",
       "prompt": "hi, I just adopted a cat in Lyon (69003), her name is Miso. Can you find me insurance for her vet bills? Under 20 euros a month if possible. Here is a photo of her.",
-      "expected_output": "The agent loads the rules of France, finds Example Pets with the licence check of the search, lists the products for a cat in France, checks the conditions of Essentiel and the licence of Example Mutual, quotes with the answers that Alice already gave, asks only the missing questions with a source for each answer, and gets the offers. It shows the full offers with their fees, and says that the price can change after the insurer's checks. On the customer's go, it applies and gives her the url of the approval page, where she reads the IPID and the general conditions, checks her answers, approves, signs and pays. Then it reads the application with get_application.",
+      "expected_output": "The agent loads the rules of France, finds Example Pets, whose server the host connected, and checks it with get_distributor and verify_licence, lists the products for a cat in France, checks the conditions of Essentiel and the licence of Example Mutual, quotes with the answers that Alice already gave, asks only the missing questions with a source for each answer, and gets the offers. It shows the full offers with their fees, and says that the price can change after the insurer's checks. On the customer's go, it applies and gives her the url of the approval page, where she reads the IPID and the general conditions, checks her answers, approves, signs and pays. Then it reads the application with get_application.",
       "files": [],
       "assertions": [
         "get_country_rules is called with country FR before any call to the seller",
-        "Before the first call to quote, the seller pets.example.com is checked, by the licence_check of the search when it is at most 7 days old, or by verify_licence with capacity distributor, and the verdict is licensed",
+        "Before the first call to quote, the seller pets.example.com is checked with get_distributor and verify_licence with capacity distributor, and the verdict is licensed",
         "The scope of the product is checked before the first question about the cat",
         "The first call to quote sends the answers that Alice already gave, and the agent then asks only the questions of missing_fields",
         "The breed read from the photo is sent with origin agent and validated_by_customer false",

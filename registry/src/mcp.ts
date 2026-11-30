@@ -10,7 +10,6 @@ import {
   type RegistryToolName,
 } from "./schema.js";
 import { RULES_COUNTRIES, getCountryRules } from "./tools/get-country-rules.js";
-import { searchDistributors } from "./tools/search-distributors.js";
 import { verifyLicence } from "./tools/verify-licence.js";
 
 export const settings = (): RegistrySettings => ({
@@ -23,7 +22,6 @@ export const settings = (): RegistrySettings => ({
 });
 
 const handlers: { [K in RegistryToolName]: (params: z.infer<(typeof REGISTRY_TOOLS)[K]["params"]>) => CallToolResult } = {
-  search_distributors: searchDistributors,
   verify_licence: verifyLicence,
   get_country_rules: getCountryRules,
 };
@@ -43,10 +41,10 @@ export function createServer(): McpServer {
     {
       // The list of tools never changes while the registry runs.
       capabilities: { tools: { listChanged: false }, extensions: { [REGISTRY_EXTENSION_ID]: settings() as unknown as JSONObject } },
-      instructions: `The AIP registry. It finds the sellers that speak the Agentic Insurance Protocol, checks a licence in the public registers, and serves the rules of each country. ${
+      instructions: `The AIP registry of the Agentic Insurance Protocol. It checks in the public registers that a seller, or the insurer behind an offer, holds a licence, and serves the rules of each country. It never chooses a seller and never sees a price. ${
         TEST_DATA
           ? "Test data: every register entry is fictional."
-          : 'It reads no register and lists no server yet, so each licence check gives "unknown".'
+          : 'It reads no register yet, so each licence check gives "unknown".'
       } Never send customer data here.`,
     },
   );

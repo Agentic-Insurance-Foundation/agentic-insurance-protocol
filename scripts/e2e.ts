@@ -1,5 +1,5 @@
 // Runs one whole sale on this machine, as an AI agent with the skill would: the
-// registry with its test data, and Example Pets, the sandbox seller. It calls
+// registry with its test data, and Example Pets, the sandbox seller that the customer names. It calls
 // each tool in the order of section 1.2 of the spec, checks each result against
 // schema.json, and approves on the approval page as the customer. On the way it
 // checks rules of a live server that the examples cannot show (open point 10).
@@ -119,21 +119,26 @@ try {
   const rules = await registry.call("get_country_rules", { country: "FR", line: "pet" });
   check("get_country_rules gives the rules of France", !rules.isError && matches("GetCountryRulesResult", rules.data));
 
-  // 2. The sellers of pet insurance in France, each with its licence check.
-  const search = await registry.call("search_distributors", { country: "FR", line: "pet", min_conformance_level: 2 });
-  const listed = (search.data.distributors as { trading_name?: string; mcp_url: string; domain: string; licence_check?: { outcome?: { verdict?: string } } }[] | undefined) ?? [];
-  const pets = listed.find((item) => item.trading_name === "Example Pets");
-  check("search_distributors finds Example Pets", !search.isError && matches("SearchDistributorsResult", search.data) && pets !== undefined);
-  check("its licence check is licensed", pets?.licence_check?.outcome?.verdict === "licensed", JSON.stringify(pets?.licence_check?.outcome));
-  if (!pets) throw new Error("Example Pets is not listed, so the sale stops here");
-
-  // The AI agent connects to the address that the registry gave, whose domain the licence check covers.
-  check("the address of the server is on the checked domain", new URL(pets.mcp_url).hostname === pets.domain, pets.mcp_url);
+  // 2. The customer names Example Pets. The registry gives no list of sellers, so the AI agent
+  // finds the server from the seller's domain, then asks the registry to check that domain.
+  const domain = `pets.example.localhost`;
+  const document = (await (await fetch(`http://${domain}:${SELLER_PORT}/.well-known/aip.json`)).json()) as { domain: string; mcp_url: string };
+  check("the aip.json of the domain gives its MCP server, on that domain", document.domain === domain && new URL(document.mcp_url).hostname === domain, document.mcp_url);
+  const pets = { domain, mcp_url: document.mcp_url };
   const seller = new Mcp(pets.mcp_url);
   await seller.open();
 
   const distributor = await seller.call("get_distributor", {});
   check("get_distributor gives the domain of the server", matches("GetDistributorResult", distributor.data) && distributor.data.domain === pets.domain);
+
+  const sellerCheck = await registry.call("verify_licence", { capacity: "distributor", subject: { domain }, country: "FR", line: "pet" });
+  const sellerOutcome = (sellerCheck.data as { outcome?: { verdict?: string }; subject?: { listed?: boolean; mcp_url?: string } });
+  check(
+    "verify_licence of the seller is licensed, before any answer",
+    matches("VerifyLicenceResult", sellerCheck.data) && sellerOutcome.outcome?.verdict === "licensed",
+    JSON.stringify(sellerOutcome.outcome),
+  );
+  check("the registry confirms the listed server of the domain", sellerOutcome.subject?.listed === true && sellerOutcome.subject.mcp_url === pets.mcp_url);
 
   // 3. The products for a cat in France.
   const products = await seller.call("list_products", { country: "FR", line: "pet", insured_family: "pet", insured_kind: "cat" });
