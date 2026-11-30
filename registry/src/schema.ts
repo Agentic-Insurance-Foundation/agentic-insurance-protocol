@@ -214,7 +214,7 @@ export const VerifyLicenceResult = z
       lei: Lei.optional(),
       domain: DomainName.optional(),
       domain_link: DomainLink.optional(),
-      listed: z.boolean().describe("True when the registry lists the MCP server of the domain."),
+      listed: z.boolean().describe("True when the registry listed the MCP server of the domain: it confirmed that the domain belongs to the holder of the licence."),
       mcp_url: Url.optional().describe("MCP endpoint of the listed server."),
     }),
     licences: z.array(LicenceCheck).describe("Every entry the registry read for the party."),
@@ -225,54 +225,7 @@ export const VerifyLicenceResult = z
 export type VerifyLicenceResult = z.infer<typeof VerifyLicenceResult>;
 
 /* ========================================================================== */
-/* 3. Search                                                                  */
-/* ========================================================================== */
-
-/** Days between two checks of a listed server, at most. */
-export const RECHECK_DAYS = 7;
-
-export const ListedDistributor = z
-  .object({
-    legal_name: z.string(),
-    trading_name: z.string().optional(),
-    lei: Lei.optional(),
-    domain: DomainName,
-    mcp_url: Url.describe("MCP endpoint of the server."),
-    roles: z.array(DistributorRole),
-    conformance_level: ConformanceLevel,
-    lines: z.array(ProductLine),
-    countries: z.array(CountryCode),
-    subdivisions: z.array(SubdivisionCode).optional().describe("Subdivisions where the server holds a licence. Omit when its licence covers the whole country."),
-    insured_families: z.array(InsuredFamily).optional(),
-    complaints_url: Url.optional(),
-    licence_check: VerifyLicenceResult.describe("The licence check of the server for the market of the search. Its verdict is \"licensed\"."),
-    listed_since: DateString,
-  })
-  .describe("A server that the registry lists.");
-export type ListedDistributor = z.infer<typeof ListedDistributor>;
-
-export const SearchDistributorsParams = z
-  .strictObject({
-    country: CountryCode.describe("Country where the customer buys."),
-    subdivision: SubdivisionCode.optional().describe("Subdivision where the customer buys, for example a US state."),
-    line: ProductLine.optional(),
-    insured_family: InsuredFamily.optional(),
-    min_conformance_level: ConformanceLevel.optional().describe("Return only servers of this level or above."),
-    cursor: z.string().optional(),
-  })
-  .describe("Params of `search_distributors`. They describe a market, never a person.");
-export type SearchDistributorsParams = z.infer<typeof SearchDistributorsParams>;
-
-export const SearchDistributorsResult = z
-  .object({
-    distributors: z.array(ListedDistributor),
-    next_cursor: z.string().optional(),
-  })
-  .describe("Result of `search_distributors`. The order carries no meaning: never show it as a ranking.");
-export type SearchDistributorsResult = z.infer<typeof SearchDistributorsResult>;
-
-/* ========================================================================== */
-/* 4. Country rules                                                           */
+/* 3. Country rules                                                           */
 /* ========================================================================== */
 
 export const GetCountryRulesParams = z
@@ -309,12 +262,12 @@ export const GetCountryRulesResult = z
 export type GetCountryRulesResult = z.infer<typeof GetCountryRulesResult>;
 
 /* ========================================================================== */
-/* 5. Errors                                                                  */
+/* 4. Errors                                                                  */
 /* ========================================================================== */
 
 /** What each error code means. */
 export const REGISTRY_ERRORS = {
-  country_not_covered: "The registry lists no server in this country, or has no rules file for it.",
+  country_not_covered: "The registry has no rules file for this country.",
 };
 
 export const RegistryErrorCode = z.enum(["country_not_covered"]);
@@ -326,7 +279,7 @@ export const RegistryError = z
 export type RegistryError = z.infer<typeof RegistryError>;
 
 /* ========================================================================== */
-/* 6. Registry server                                                         */
+/* 5. Registry server                                                         */
 /* ========================================================================== */
 
 /** Identifier of the registry extension in MCP `capabilities.extensions`. */
@@ -335,11 +288,11 @@ export const REGISTRY_EXTENSION_ID = "org.agenticinsuranceprotocol/registry";
 export const RegistrySettings = z
   .object({
     version: z.string(),
-    countries: z.array(CountryCode).describe("Countries where the registry checks licences and lists servers."),
+    countries: z.array(CountryCode).describe("Countries where the registry checks licences."),
     rules_countries: z.array(CountryCode).describe("Countries that have a rules file."),
     sources: z.array(RegisterSource),
-    policy_url: Url.describe("Page where the operator publishes how it lists servers and checks licences."),
-    listing_url: Url.describe("Page where a distributor asks to be listed."),
+    policy_url: Url.describe("Page where the operator publishes how it confirms domains and checks licences."),
+    listing_url: Url.describe("Page where a seller asks the registry to confirm that its domain belongs to the holder of its licence."),
   })
   .describe("Settings of the registry extension, in its MCP `server/discover` response.");
 export type RegistrySettings = z.infer<typeof RegistrySettings>;
@@ -348,12 +301,6 @@ export type RegistrySettings = z.infer<typeof RegistrySettings>;
 export const REGISTRY_TOOL_ANNOTATIONS = { readOnlyHint: true, destructiveHint: false, idempotentHint: true };
 
 export const REGISTRY_TOOLS = {
-  search_distributors: {
-    description:
-      "The sellers that speak AIP in a market, each with a licence check for that market. Send a market, never a person. The order is random, so never show it as a ranking.",
-    params: SearchDistributorsParams,
-    result: SearchDistributorsResult,
-  },
   verify_licence: {
     description:
       "Check in the public registers that a seller, or the insurer behind an offer, holds an active licence for a market. Send a company and a market, never a person.",

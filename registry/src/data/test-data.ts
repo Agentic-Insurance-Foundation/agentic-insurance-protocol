@@ -1,4 +1,4 @@
-import type { DomainLink, LicenceCheck, ListedDistributor, RegisterIdentifier, RegisterSource } from "../schema.js";
+import type { DomainLink, LicenceCheck, RegisterIdentifier, RegisterSource } from "../schema.js";
 import { fictionalDomain, fictionalUrl } from "../config.js";
 
 /** An entry of a public register, as the registry reads it, with the domains tied to it. */
@@ -72,22 +72,24 @@ export const SOURCES: RegisterSource[] = [
   { country: "US", register: "NIPR Producer Database", regulator: "State insurance departments", covers: ["intermediaries"], identifier_type: "npn", access: "api", url: "https://nipr.com/" },
 ];
 
-/** A listed server, before the licence check that each search adds for its market. */
-export type Listing = Omit<ListedDistributor, "licence_check">;
+/**
+ * A server that the registry listed: it confirmed that the domain belongs to
+ * the holder of the licence, and that the server has the tools of its level.
+ * `verify_licence` gives its `mcp_url` with each check of its domain.
+ */
+export interface Listing {
+  legal_name: string;
+  domain: string;
+  mcp_url: string;
+  listed_since: string;
+}
 
 /** The servers that the registry lists. */
 export const LISTED: Listing[] = [
   {
     legal_name: "Example Pets SAS",
-    trading_name: "Example Pets",
     domain: fictionalDomain("pets"),
     mcp_url: fictionalUrl("pets", "/mcp"),
-    roles: ["broker"],
-    conformance_level: 3,
-    lines: ["pet"],
-    countries: ["FR"],
-    insured_families: ["pet"],
-    complaints_url: fictionalUrl("pets", "/complaints"),
     listed_since: "2026-10-24",
   },
 ];

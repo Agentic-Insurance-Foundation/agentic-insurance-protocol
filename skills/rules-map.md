@@ -8,15 +8,14 @@ Each test case of the evaluation, in [evals/evals.json](agentic-insurance-protoc
 
 | Rule | Source | Step of the guidelines |
 |---|---|---|
-| Check the seller before you send any answer, with `verify_licence` or with the licence check of a search, for the domain that receives the answers | Registry 5, 6.5 | 2 |
-| Rely on the licence check of a search only when it is at most 7 days old, and send the answers to the `mcp_url` of the listing | Registry 5 | 2 |
-| Rely on a listing or a `verify_licence` result only when you know the address of the server that receives the answers, and it is on that domain. Otherwise treat the licence as `unknown`, and send no answers | Registry 5 | 2 |
+| Check the seller with `verify_licence` before you send any answer, for the domain that receives the answers | Registry 5, 6.5 | 2 |
+| Rely on a `verify_licence` result only when you know the address of the server that receives the answers, and it is on that domain. Otherwise treat the licence as `unknown`, and send no answers | Registry 5 | 2 |
 | Give the country, the subdivision where licences apply per subdivision, and the line | Registry 6.5 | 2, 3 |
 | On `not_licensed`, send no answers, do not apply, and tell the customer why | Registry 6.5 | 2, 3 |
 | On `unknown`, tell the customer, do not apply, and do not send the answers | Registry 6.5 | 2, 3 |
 | Check the insurer before you apply, when it is not the seller | Registry 6.5 | 3 |
 | Keep each licence check you rely on, and give the customer a copy | Registry 6.5 | Every step |
-| Never show the order of a search as a ranking | Registry 5 | 2 |
+| Never present the order in which you found or asked sellers as a ranking | Registry 5 | 2 |
 | Follow the rules of the country where the customer lives, and of the country where the insured good is, whatever the seller's country | AIP 1 | 1 |
 | In a country with no rules file, tell the customer that AIP does not support that country yet | AIP 1 | 1 |
 | Follow every rules file. When the registry does not answer, use the bundled copy and tell the customer the version | Registry 7 | 1 |

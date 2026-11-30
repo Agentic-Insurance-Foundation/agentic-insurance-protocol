@@ -16,8 +16,9 @@ import { actions, column, columns, Hero, heroTitle, lede, Section, SectionHead }
 import { readRepoJson } from "@/lib/repo-files";
 import { EVALUATION_HREF, JOIN_HREF, REGISTRY_HREF, REPO_URL, SKILL_HREF, SPEC_HREF, TAGLINE } from "@/lib/site";
 import { skillSteps, type SkillStep } from "@/lib/skill-content";
+import type { GetDistributorResult } from "@spec/schema";
 import { button, label } from "@/lib/ui";
-import { RECHECK_DAYS, type RegistryToolName, type SearchDistributorsResult, type VerifyLicenceResult } from "@spec/registry";
+import { type RegistryToolName, type VerifyLicenceResult } from "@spec/registry";
 import type { ToolName } from "@spec/schema";
 
 // Each step of a sale through an agent, the party that owns it, and the
@@ -70,13 +71,13 @@ const offers = (...list: SaleOffer[]): SaleOffers => ({ kind: "offers", offers: 
 const LISTING: SaleStep = {
   kicker: "Before the sale",
   title: "Acme Pets registers",
-  text: "Weeks before any sale, Acme Pets asks to join the AIP registry. The registry lists a seller only after it validates the seller's licence in the country where it sells, here Texas.",
+  text: "Weeks before any sale, Acme Pets asks the AIP registry to confirm that its domain belongs to the holder of its licence in Texas. The registry puts it in no list that an AI agent reads: it only checks it, sale after sale.",
   checks: [
     "Acme Pets publishes `/.well-known/aip.json`, which proves that it controls its domain.",
     "The registry calls `get_distributor` on its server, and reads the licence that it claims.",
     "It checks the licence in the public register of Texas, and the holder of the licence confirms the domain.",
     "It checks that the server has every tool of its level.",
-    `It lists Acme Pets, and checks it again at least every ${RECHECK_DAYS} days.`,
+    "It lists Acme Pets, so that a check of its domain gives `licensed`, and checks it again at least every 7 days.",
   ],
   chat: [],
   owner: "The registry, run by the AIP maintainers",
@@ -94,10 +95,11 @@ const SALE: Record<string, Omit<SaleStep, "title">> = {
     owner: "Alice and her AI agent",
     proof: "The version of the rules file",
   },
-  "Find a licensed seller": {
-    text: "The registry gives the sellers that hold a licence for pet insurance in Texas, each with its MCP server and a recent licence check. For a seller found anywhere else, the AI agent asks the registry to check its licence.",
+  "Find a seller, and check it": {
+    text: "The AI agent finds Acme Pets, a pet insurer that sells in Texas, the way it finds anything else. Before it shares anything, it asks the registry to check that Acme Pets holds a licence for pet insurance in Texas.",
     chat: [
-      call("agent", "registry", "search_distributors", "Acme Pets, with its MCP server and a licence check for Texas"),
+      call("agent", "seller", "get_distributor", "Acme Pets, with its licence in Texas"),
+      call("agent", "registry", "verify_licence", "`licensed` in Texas, with the register and the time of the read"),
       answer("Found one. Acme Pets sells pet insurance in Texas, and they're licensed there."),
     ],
     owner: "The AI agent, through the registry",
@@ -188,10 +190,10 @@ const COMPARISON: SaleStep[] = [
     proof: "The version of the rules file",
   },
   {
-    title: "Find the licensed sellers",
-    text: "The registry gives two sellers that the FCA authorises for home insurance, each with a licence check. The order of the list is random, so the AI agent shows no ranking.",
+    title: "Check the sellers",
+    text: "The AI agent finds two sellers of home insurance in Leeds, and asks the registry to check each one in the FCA register before it shares anything. It shows no ranking of the two.",
     chat: [
-      call("agent", "registry", "search_distributors", "Two sellers, each with a licence check, in a random order"),
+      call("agent", "registry", "verify_licence", "Example Home and Example Cover, each authorised by the FCA"),
       answer("Example Home and Example Cover both insure flats in Leeds. I'm asking each of them for a quote."),
     ],
     owner: "The AI agent, through the registry",
@@ -238,10 +240,10 @@ const COMPARISON: SaleStep[] = [
 // worked example, so that the page and the spec cannot disagree.
 function licenceStop(): SaleStep[] {
   const check = readRepoJson<VerifyLicenceResult>("spec/examples/registry-08-verify_licence.result.no_licence.json");
-  const { distributors } = readRepoJson<SearchDistributorsResult>("spec/examples/registry-04-search_distributors.result.json");
+  const listed = readRepoJson<GetDistributorResult>("spec/examples/insurance-01-get_distributor.result.json");
+  const named = readRepoJson<VerifyLicenceResult>("spec/examples/registry-06-verify_licence.result.licensed.json");
   const { params, outcome } = check;
-  const listed = distributors[0];
-  if (params.capacity !== "distributor" || !params.subject.legal_name || !params.subject.identifier || outcome.verdict !== "not_licensed" || !listed) {
+  if (params.capacity !== "distributor" || !params.subject.legal_name || !params.subject.identifier || outcome.verdict !== "not_licensed" || named.outcome.verdict !== "licensed") {
     throw new Error("app/page.tsx: the licence check of the example no longer gives not_licensed for a named seller");
   }
   const { domain, legal_name: name, identifier } = params.subject;
@@ -284,11 +286,11 @@ function licenceStop(): SaleStep[] {
       seller,
     },
     {
-      title: "Find a licensed seller",
-      text: `The registry lists ${found}, a ${role} in ORIAS, with a recent licence check. From here, the sale goes on as in Texas.`,
+      title: "Check another seller",
+      text: `Camille names another seller, ${found}. The registry finds it in ORIAS as a ${role}, with an active entry. From here, the sale goes on as in Texas.`,
       chat: [
-        say("Who can I use instead?"),
-        call("agent", "registry", "search_distributors", `${found}, with a licence check for France`),
+        say(`What about ${found}? A friend uses them.`),
+        call("agent", "registry", "verify_licence", `\`${named.outcome.verdict}\`, a ${role} in ORIAS`),
         answer(`${found} is a registered ${role} and sells pet insurance in France. Want me to get you a quote?`),
         say("Yes, please."),
       ],
@@ -375,8 +377,8 @@ const PARTS = [
   {
     name: "The registry",
     who: "One, run by the AIP maintainers",
-    text: "Finds the sellers that speak AIP in a country, checks a licence in the public registers of the customer's country, and serves the rules of each country. It never gets customer data. Tomorrow, the regulators can own and control it directly.",
-    tools: ["search_distributors", "verify_licence", "get_country_rules"],
+    text: "Checks in the public registers of the customer's country that a seller, or the insurer behind an offer, holds a licence, and serves the rules of each country. It never chooses a seller, never sees a price and never gets customer data. Tomorrow, the regulators can own and control it directly.",
+    tools: ["verify_licence", "get_country_rules"],
     href: REGISTRY_HREF,
     link: "Read the registry spec",
   },
