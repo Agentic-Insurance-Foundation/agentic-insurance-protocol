@@ -5,7 +5,7 @@ This file gives each tool of the registry and of the seller: when to call it, wh
 ## Contents
 
 - Order of the calls
-- Registry: `get_country_rules`, `search_distributors`, `verify_licence`
+- Registry: `get_country_rules`, `verify_licence`
 - Seller: `get_distributor`, `list_products`, `quote`, `submit_application` and `get_application`
 - Errors of the seller
 
@@ -13,7 +13,8 @@ This file gives each tool of the registry and of the seller: when to call it, wh
 
 ```
 registry  get_country_rules      rules of the country
-registry  search_distributors    sellers in the market, each with its licence check
+seller    get_distributor        who sells, and its licences (a claim)
+registry  verify_licence         the seller, capacity "distributor", before any answer
 seller    list_products          products that fit, with their scope, tiers, insurer and documents
 registry  verify_licence         the insurer, capacity "provider", when it is not the seller
 seller    quote                  the open questions (needs_input), then the offers
@@ -21,7 +22,7 @@ seller    submit_application     the page where the customer approves, signs and
 seller    get_application          where the application is
 ```
 
-For a seller that the customer names, or that you find outside the registry, call `get_distributor` and `verify_licence` with the capacity "distributor" before `list_products`.
+The registry gives no list of sellers. The customer names the seller, or you find it yourself. Check it before you send any answer of the customer.
 
 ## Registry
 
@@ -37,16 +38,9 @@ Call it first, as soon as you know the country.
 - **Error `country_not_covered`:** no rules file exists for this country. Tell the customer.
 - **No answer:** read the bundled files in `references/countries/<code>/`, and tell the customer which version you used.
 
-### search_distributors
-
-- **Params:** `country`, and `subdivision`, `line`, `insured_family` (for example `pet` or `dwelling`) and `min_conformance_level`. Ask for level 2 to get prices, and level 3 to apply through the AI agent.
-- **Result:** `distributors`, a list of `ListedDistributor`: the names, the `domain`, the `mcp_url` of the seller's server, the `roles`, the `conformance_level`, the lines, the countries, the `complaints_url`, and `licence_check`, a whole `verify_licence` result for this market. When `next_cursor` is present, call again with `cursor` to get the next page. The registry returns every seller that matches, across the pages.
-- **Do:** the order is random, so never show it as a ranking. When the `checked_at` of a `licence_check` is at most 7 days old, it is your check of that seller, as long as you send the answers to its `mcp_url`. You know where the answers go only when you called the `mcp_url` yourself, or when your host gives you the address of the server that it connected, on the domain of the listing. When you do not know the address of the server, treat the licence as `unknown`, and send it no answers. Keep the check. Otherwise, check the seller with `verify_licence`.
-- **Error `country_not_covered`:** the registry lists no seller in this country. Some sellers can still exist.
-
 ### verify_licence
 
-Call it for a seller that does not come from a search, before you send any answer, and for the insurer when `list_products` names it and it is not the seller. It works for a seller that the registry does not list.
+Call it for every seller, before you send any answer, and for the insurer when `list_products` names it and it is not the seller. It works for a seller that the registry does not list.
 
 - **Params for a seller:** `capacity: "distributor"`, `subject` with the `domain` of the server or the website that will receive the answers, from its address as you know it, and the `identifier` of its licence in the customer's country and the `legal_name` that `get_distributor` gives, or that the seller shows on its website. Then `country`, `subdivision` (required in the United States) and `line`.
 - **Params for an insurer:** `capacity: "provider"`, `subject` with an `identifier` from the `licences` of `Product.provider` or `Offer.provider`, or its `domain`, or both. Then `country`, `subdivision` and `line`.

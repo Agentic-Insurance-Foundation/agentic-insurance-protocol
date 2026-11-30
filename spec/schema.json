@@ -956,83 +956,6 @@
         "products"
       ]
     },
-    "ListedDistributor": {
-      "type": "object",
-      "properties": {
-        "legal_name": {
-          "type": "string"
-        },
-        "trading_name": {
-          "type": "string"
-        },
-        "lei": {
-          "$ref": "#/definitions/Lei"
-        },
-        "domain": {
-          "$ref": "#/definitions/DomainName"
-        },
-        "mcp_url": {
-          "description": "MCP endpoint of the server.",
-          "$ref": "#/definitions/Url"
-        },
-        "roles": {
-          "type": "array",
-          "items": {
-            "$ref": "#/definitions/DistributorRole"
-          }
-        },
-        "conformance_level": {
-          "$ref": "#/definitions/ConformanceLevel"
-        },
-        "lines": {
-          "type": "array",
-          "items": {
-            "$ref": "#/definitions/ProductLine"
-          }
-        },
-        "countries": {
-          "type": "array",
-          "items": {
-            "$ref": "#/definitions/CountryCode"
-          }
-        },
-        "subdivisions": {
-          "description": "Subdivisions where the server holds a licence. Omit when its licence covers the whole country.",
-          "type": "array",
-          "items": {
-            "$ref": "#/definitions/SubdivisionCode"
-          }
-        },
-        "insured_families": {
-          "type": "array",
-          "items": {
-            "$ref": "#/definitions/InsuredFamily"
-          }
-        },
-        "complaints_url": {
-          "$ref": "#/definitions/Url"
-        },
-        "licence_check": {
-          "description": "The licence check of the server for the market of the search. Its verdict is \"licensed\".",
-          "$ref": "#/definitions/VerifyLicenceResult"
-        },
-        "listed_since": {
-          "$ref": "#/definitions/DateString"
-        }
-      },
-      "required": [
-        "legal_name",
-        "domain",
-        "mcp_url",
-        "roles",
-        "conformance_level",
-        "lines",
-        "countries",
-        "licence_check",
-        "listed_since"
-      ],
-      "description": "A server that the registry lists."
-    },
     "Money": {
       "type": "object",
       "properties": {
@@ -1610,7 +1533,7 @@
           "items": {
             "$ref": "#/definitions/CountryCode"
           },
-          "description": "Countries where the registry checks licences and lists servers."
+          "description": "Countries where the registry checks licences."
         },
         "rules_countries": {
           "type": "array",
@@ -1626,11 +1549,11 @@
           }
         },
         "policy_url": {
-          "description": "Page where the operator publishes how it lists servers and checks licences.",
+          "description": "Page where the operator publishes how it confirms domains and checks licences.",
           "$ref": "#/definitions/Url"
         },
         "listing_url": {
-          "description": "Page where a distributor asks to be listed.",
+          "description": "Page where a seller asks the registry to confirm that its domain belongs to the holder of its licence.",
           "$ref": "#/definitions/Url"
         }
       },
@@ -1705,55 +1628,6 @@
         "url"
       ],
       "description": "One rules file of the AIP skill: Markdown with a YAML front matter that gives the same values as these fields."
-    },
-    "SearchDistributorsParams": {
-      "type": "object",
-      "properties": {
-        "country": {
-          "description": "Country where the customer buys.",
-          "$ref": "#/definitions/CountryCode"
-        },
-        "subdivision": {
-          "description": "Subdivision where the customer buys, for example a US state.",
-          "$ref": "#/definitions/SubdivisionCode"
-        },
-        "line": {
-          "$ref": "#/definitions/ProductLine"
-        },
-        "insured_family": {
-          "$ref": "#/definitions/InsuredFamily"
-        },
-        "min_conformance_level": {
-          "description": "Return only servers of this level or above.",
-          "$ref": "#/definitions/ConformanceLevel"
-        },
-        "cursor": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "country"
-      ],
-      "additionalProperties": false,
-      "description": "Params of `search_distributors`. They describe a market, never a person."
-    },
-    "SearchDistributorsResult": {
-      "type": "object",
-      "properties": {
-        "distributors": {
-          "type": "array",
-          "items": {
-            "$ref": "#/definitions/ListedDistributor"
-          }
-        },
-        "next_cursor": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "distributors"
-      ],
-      "description": "Result of `search_distributors`. The order carries no meaning: never show it as a ranking."
     },
     "SourceAccess": {
       "type": "string",
@@ -2041,7 +1915,7 @@
             },
             "listed": {
               "type": "boolean",
-              "description": "True when the registry lists the MCP server of the domain."
+              "description": "True when the registry listed the MCP server of the domain: it confirmed that the domain belongs to the holder of the licence."
             },
             "mcp_url": {
               "description": "MCP endpoint of the listed server.",

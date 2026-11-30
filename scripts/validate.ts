@@ -232,22 +232,6 @@ check(
 
 /* Registry rules RG1 to RG10 */
 
-const searchParams = await readExample("registry-03-search_distributors.params");
-const search = await readExample("registry-04-search_distributors.result");
-check(
-  search.distributors.every(
-    (listing) =>
-      listing.countries.includes(searchParams.country) &&
-      (searchParams.line === undefined || listing.lines.includes(searchParams.line)) &&
-      (searchParams.subdivision === undefined ||
-        listing.subdivisions === undefined ||
-        listing.subdivisions.includes(searchParams.subdivision)) &&
-      (searchParams.insured_family === undefined || (listing.insured_families ?? []).includes(searchParams.insured_family)) &&
-      listing.conformance_level >= (searchParams.min_conformance_level ?? 1),
-  ),
-  `RG1 the ${search.distributors.length} search result(s) match every param of the search`,
-);
-
 const providerRole = schema.definitions.ProviderRole as { const?: string; enum?: string[] };
 const providerRoles = providerRole.enum ?? (providerRole.const ? [providerRole.const] : []);
 const NOT_LICENSED_REASONS: NotLicensedReason[] = [
@@ -327,25 +311,17 @@ for (const [paramsName, resultName] of verifications) {
   );
 }
 
-for (const listing of search.distributors) {
-  const result = listing.licence_check;
-  const { params } = result;
-  const verdictAt = Date.parse(result.checked_at);
+// A listed domain: the registry confirmed that it belongs to the holder of the licence, so the
+// check ties the domain to the entry, and gives the MCP endpoint of a server on that domain.
+for (const [, resultName] of verifications) {
+  const { subject } = await readExample(resultName);
+  if (!subject.listed) continue;
   check(
-    params.capacity === "distributor" &&
-      "domain" in params.subject &&
-      params.subject.domain === listing.domain &&
-      params.country === searchParams.country &&
-      params.subdivision === searchParams.subdivision &&
-      params.line === searchParams.line &&
-      result.outcome.verdict === "licensed" &&
-      verdictFromEntries(result).verdict === "licensed" &&
-      (result.subject.domain_link === "register" || result.subject.domain_link === "confirmed") &&
-      result.licences.every((entry) => {
-        const age = verdictAt - Date.parse(entry.checked_at);
-        return age >= 0 && age <= MAX_READ_AGE_DAYS * DAY_MS;
-      }),
-    `RG10 the licence check of ${listing.domain} in the search checks that server for the market of the search, and its verdict licensed follows from entries read at most ${MAX_READ_AGE_DAYS} days before`,
+    (subject.domain_link === "register" || subject.domain_link === "confirmed") &&
+      subject.domain !== undefined &&
+      subject.mcp_url !== undefined &&
+      new URL(subject.mcp_url).hostname === subject.domain,
+    `RG10 ${resultName}: a listed domain is tied to its register entry, and its mcp_url is on that domain`,
   );
 }
 
@@ -423,8 +399,6 @@ const MARKET_AND_COMPANY_FIELDS = new Set([
   "subdivision",
   "line",
   "insured_family",
-  "min_conformance_level",
-  "cursor",
   "subject",
   "domain",
   "identifier",
@@ -461,13 +435,38 @@ function fieldNames(node: SchemaNode, seen = new Set<string>()): string[] | null
   return parts.includes(null) ? null : parts.flatMap((part) => part ?? []);
 }
 
-const paramsDefinitions = ["SearchDistributorsParams", "VerifyLicenceParams", "GetCountryRulesParams"];
+const paramsDefinitions = ["VerifyLicenceParams", "GetCountryRulesParams"];
 check(
   paramsDefinitions.every((definition) => {
     const names = fieldNames({ $ref: `#/definitions/${definition}` });
     return names !== null && names.every((name) => MARKET_AND_COMPANY_FIELDS.has(name));
   }),
   `RG8 the params of the ${paramsDefinitions.length} registry tools hold no customer data`,
+);
+
+// The registry checks and never chooses: no result of a registry tool holds a price or a list of sellers.
+const SELLING_FIELDS = new Set(["distributors", "sellers", "offers", "offer", "pricing", "premium", "price"]);
+
+/** Every property name of a definition and of the definitions it refers to. */
+function propertyNames(node: SchemaNode, seen = new Set<string>()): string[] {
+  if (node.$ref) {
+    const name = node.$ref.replace("#/definitions/", "");
+    if (seen.has(name)) return [];
+    seen.add(name);
+    return propertyNames(schema.definitions[name] as SchemaNode, seen);
+  }
+  return [
+    ...Object.keys(node.properties ?? {}),
+    ...Object.values(node.properties ?? {}).flatMap((property) => propertyNames(property, seen)),
+    ...(node.anyOf ?? []).flatMap((variant) => propertyNames(variant, seen)),
+    ...(node.items ? propertyNames(node.items, seen) : []),
+  ];
+}
+
+const resultDefinitions = ["VerifyLicenceResult", "GetCountryRulesResult"];
+check(
+  resultDefinitions.every((definition) => propertyNames({ $ref: `#/definitions/${definition}` }).every((name) => !SELLING_FIELDS.has(name))),
+  `RG1 the results of the ${resultDefinitions.length} registry tools hold no price and no list of sellers`,
 );
 
 /* Skill SK1 to SK4 */

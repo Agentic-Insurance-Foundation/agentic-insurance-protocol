@@ -4,8 +4,8 @@
 // answer, quote an older dog that gets no offer and a pet outside the scope, then
 // apply for the cat. Alice approves the application on Example Pets' page, and the
 // assistant reads where the application is.
-// Then the registry calls: load the rules of France, find the seller with its licence
-// check, check three sellers and the insurer.
+// Then the registry calls: load the rules of France, check three sellers and the insurer.
+// The AI agent finds a seller itself, and the registry only checks it.
 import type {
   AnswerSource,
   AnswerSources,
@@ -26,8 +26,6 @@ import type {
   GetCountryRulesParams,
   LicenceCheck,
   RulesFile,
-  ListedDistributor,
-  SearchDistributorsParams,
   VerifyLicenceParams,
   VerifyLicenceResult,
 } from "@spec/registry";
@@ -360,7 +358,7 @@ const licensedParams: VerifyLicenceParams = {
 };
 const mcpUrl = `https://${distributor.domain}/mcp`;
 
-/** A check of Example Pets in ORIAS, as the registry gives it in a search and in `verify_licence`. */
+/** A check of Example Pets in ORIAS, as `verify_licence` gives it. The registry listed its server, so it gives its `mcp_url`. */
 function examplePetsCheck(checkId: string, readAt: DateTimeString, verdictAt: DateTimeString): VerifyLicenceResult {
   if (!orias) throw new Error("the worked example distributor has no licence");
   return {
@@ -398,27 +396,7 @@ function examplePetsCheck(checkId: string, readAt: DateTimeString, verdictAt: Da
   };
 }
 
-const examplePetsListing: ListedDistributor = {
-  legal_name: distributor.legal_name,
-  ...(distributor.trading_name ? { trading_name: distributor.trading_name } : {}),
-  domain: distributor.domain,
-  mcp_url: mcpUrl,
-  roles: distributor.roles,
-  conformance_level: distributor.aip.conformance_level,
-  lines: distributor.aip.lines,
-  countries: distributor.aip.countries,
-  insured_families: ["pet"],
-  ...(distributor.complaints_url ? { complaints_url: distributor.complaints_url } : {}),
-  // The registry checks each listing again every night, for each market it serves.
-  licence_check: examplePetsCheck("chk-4c90", "2026-10-20T03:00:00+02:00", "2026-10-20T03:00:01+02:00"),
-  listed_since: "2026-10-01",
-};
-
-const searchParams: SearchDistributorsParams = { country: "FR", line: "pet", min_conformance_level: 2 };
-await write("registry-03-search_distributors.params", searchParams);
-await write("registry-04-search_distributors.result", { distributors: [examplePetsListing] });
-
-// Alice names Example Pets herself, so the agent checks it with verify_licence.
+// Alice names Example Pets herself, so the agent checks it with verify_licence before it sends any answer.
 await write("registry-05-verify_licence.params.licensed", licensedParams);
 await write(
   "registry-06-verify_licence.result.licensed",

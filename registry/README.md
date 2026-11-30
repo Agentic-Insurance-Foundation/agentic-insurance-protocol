@@ -1,10 +1,9 @@
 # AIP registry
 
-The registry of the [Agentic Insurance Protocol](https://agenticinsuranceprotocol.org) (AIP). It is one MCP server, at `https://registry.agenticinsuranceprotocol.org/mcp`, that an AI agent calls before it sends anything to an insurance seller. It never gets customer data.
+The registry of the [Agentic Insurance Protocol](https://agenticinsuranceprotocol.org) (AIP). It is one MCP server, at `https://registry.agenticinsuranceprotocol.org/mcp`, that an AI agent calls before it sends anything to an insurance seller. It never gets customer data, never chooses a seller and never sees a price.
 
 | Tool | What it answers |
 |---|---|
-| `search_distributors` | Which sellers speak AIP in this country? Each one comes with a licence check |
 | `verify_licence` | Does this seller, or the insurer behind an offer, hold an active licence for this country and line? |
 | `get_country_rules` | Which rules does an AI agent follow in this country? |
 
@@ -12,7 +11,7 @@ The registry of the [Agentic Insurance Protocol](https://agenticinsuranceprotoco
 
 ## Status
 
-The registry lists no server and reads no register yet. So in production, `search_distributors` gives the error `country_not_covered`, `verify_licence` gives the verdict `unknown`, and `get_country_rules` gives the country files of the skill.
+The registry reads no register yet. So in production, `verify_licence` gives the verdict `unknown`, and `get_country_rules` gives the country files of the skill.
 
 `TEST_DATA=1` turns on the fictional companies of `src/data/test-data.ts`. `bun run dev` sets it. Don't set it on Vercel.
 

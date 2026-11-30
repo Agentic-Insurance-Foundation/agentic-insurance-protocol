@@ -30,19 +30,19 @@ AIP is an extension of **MCP**. MCP carries every call, and each AIP primitive i
 
 ### 1.2 One sale, call by call
 
-This is the shortest sale through a seller that the registry lists, with an insurer that is not the seller. The customer acts three times: they say what they need, they answer the questions, and they approve the application on the seller's page, where they also sign and pay. The [worked example](/0.1/example) shows each payload.
+This is the shortest sale, with an insurer that is not the seller. The AI agent finds the seller itself: the customer names it, or it finds it the way it finds anything else. The customer acts three times: they say what they need, they answer the questions, and they approve the application on the seller's page, where they also sign and pay. The [worked example](/0.1/example) shows each payload.
 
 | Step | Call | To | What comes back |
 |---|---|---|---|
 | 1 | `get_country_rules` | Registry | The rules of the customer's country, for the AIP skill |
-| 2 | `search_distributors` | Registry | The sellers of the market, each with a licence check for that market |
+| 2 | `get_distributor`, then `verify_licence` | Seller, then registry | Who sells, then the licence check of the domain of its server |
 | 3 | `list_products` | Seller | The products that fit the customer, with their scope, their tiers, their insurer and their documents, and no price |
 | 4 | `verify_licence` | Registry | The licence check of the insurer |
 | 5 | `quote`, then `quote` again | Seller | The questions that are still open, then one offer for each tier |
 | 6 | `submit_application` | Seller | A summary of the application, and the page where the customer approves it |
 | 7 | The customer approves, then `get_application` | Seller's page, then seller | Where the application is |
 
-A seller that the registry does not list adds `get_distributor` and a `verify_licence` of the seller before step 3. When the seller is also the insurer, step 4 does not occur.
+When the seller is also the insurer, step 4 does not occur. The registry never gives a list of sellers (see [Finding a seller](/0.1/registry#5-finding-a-seller)).
 
 ### 1.3 AIP with PAP
 
@@ -82,6 +82,8 @@ A server at level 2 gives prices only, and each of its offers has a `handoff_url
 ## 5. Tools
 
 <Tools />
+
+The AIP tools are the minimum for a safe sale, and every seller has the same ones at its level. Inside them, the content is the seller's: its products, its questions, its prices and its carriers. A server MAY add its own tools, and its own fields in each result. When a server has the AIP tool of a step, the price, the answers and the commitment of that step go through it (see [Offers](#8-2-offers) and [Applications](#10-applications)).
 
 A read-only tool sets the MCP `readOnlyHint` annotation. `submit_application` commits nothing on its own: only the customer approves, on the seller's page.
 
@@ -223,9 +225,9 @@ Each rule below is in the section it comes from. This list puts the rules for an
 
 - The AI agent MUST follow every rules file that `get_country_rules` returns for the customer's country: where the customer lives, and where the insured good is. In a country with no rules file, it tells the customer that AIP does not support that country yet (1, Registry 7).
 - The rules of the customer's country say what the AI agent may say, for example whether it may recommend or rank the offers. In draft 0.1, the files of the three countries keep advice and ranking for the licensed seller, because the AI agent holds no licence (Registry 7).
-- The AI agent MUST check the seller before it sends any answer of the customer, with `verify_licence` or with the licence check of a search, for the domain of the address of the server that receives the answers. When it does not know that address, it treats the licence as `unknown` (Registry 5). It MUST check the insurer before it applies, when the insurer is not the seller (Registry 6.5).
+- The AI agent MUST check the seller before it sends any answer of the customer, with `verify_licence`, for the domain of the address of the server that receives the answers. When it does not know that address, it treats the licence as `unknown` (Registry 5). It MUST check the insurer before it applies, when the insurer is not the seller (Registry 6.5).
 - On `not_licensed`, the AI agent MUST NOT send answers to that party, and MUST NOT apply through it. On `unknown`, it MUST NOT apply, and SHOULD NOT send answers. In both cases, it MUST tell the customer why, and it keeps the check (Registry 6.5).
-- The AI agent MUST NOT show the order of a search as a ranking (Registry 5).
+- The AI agent MUST NOT present the order in which it found or asked sellers as a ranking (Registry 5).
 - Read the underwriting scope before the quote. An agent MUST NOT send answers to `quote` for a product whose structured part excludes the customer, and SHOULD check the conditions with the customer (7.1).
 - Identity numbers, bank account and card numbers, tax numbers, health data of a person and passwords MUST NOT pass through the agent (8.1).
 - The price, the fees, the cover, the limits and the excess that the customer sees MUST come from `quote` when the server implements it, never from a page made for people (8.2).
@@ -284,7 +286,7 @@ The repository builds a [worked pet insurance flow](/0.1/example) and checks it 
 7. **Who carries the risk.** The insurer's balance sheet carries the risk, and the customer has no way to see it today. Decide what a provider publishes about it, and how an agent shows it.
 8. **Signed results.** An agent cannot prove what the insurer said, for example the price or the scope. Decide if results carry the insurer's signature, so that an agent can show them as the insurer's own words.
 9. **Behaviour of the agent.** The checks cover what the examples show. They cannot check what happened in the conversation, for example whether the customer validated an answer or saw the summary. The AIP skill holds these rules, and the evaluation tests them on test cases. Its test bench and its grader are not built yet.
-10. **Rules of a live server.** Lifetimes, the approval page and the JSON of a result in `content` are rules about how a server behaves, and the examples cannot show them. A conformance runner that calls a live server can test them, level by level, and a public reference server can show them.
+10. **Rules of a live server.** Lifetimes, the approval page and the JSON of a result in `content` are rules about how a server behaves, and the examples cannot show them. A conformance runner that calls a live server can test them, level by level. Example Pets, the sandbox seller in `sandbox/seller/`, shows them, and `bun run e2e` tests a first set of them on it.
 11. **End of an application.** After the approval, the customer signs and pays on the seller's page, and the AI agent is not told whether they paid or hold a contract. Decide if `get_application` or a later level gives the agreement number. Decide also if `handoff_url` gets the rules of the approval page: a random token, no personal data, and a check of who opens it.
 12. **Hosts and seller servers.** Most hosts connect MCP servers before the conversation, and do not show their address to the AI agent. The address of a server is the only proof of its domain, so hosts should show the address of each server to the model. Until they do, an AI agent with such a host cannot check a seller, and treats its licence as `unknown`. An AI agent that uses PAP finds a business from its domain, so it knows the domain of the seller. Decide also how an AI agent connects to a server that it finds in a search.
 13. **Record of the approval.** Draft 0.1 leaves the record of what the customer approved to the seller. A test with a real seller server can show whether AIP needs a common form for it, for example a hash of the approved terms. PAP plans signed approvals of exact terms. Decide with the authors of PAP whether a signed approval can carry the terms of an AIP application, and whether the rules file of a country can then accept it in place of the approval page.

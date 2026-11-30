@@ -1,15 +1,13 @@
 ---
 title: "AIP registry"
 sidebarTitle: "Registry"
-description: "The AIP registry: how an AI agent finds the sellers of a country, checks a licence in the public registers, and loads the rules of a country."
+description: "The AIP registry: how an AI agent checks that a seller or an insurer holds a licence in the public registers, and loads the rules of a country."
 ---
 
 import RegistryTools from "/snippets/generated/registry-tools.mdx";
 import RegistryErrors from "/snippets/generated/registry-errors.mdx";
 import Registry01 from "/snippets/examples/registry-01-get_country_rules.params.mdx";
 import Registry02 from "/snippets/examples/registry-02-get_country_rules.result.mdx";
-import Registry03 from "/snippets/examples/registry-03-search_distributors.params.mdx";
-import Registry04 from "/snippets/examples/registry-04-search_distributors.result.mdx";
 import Registry05 from "/snippets/examples/registry-05-verify_licence.params.licensed.mdx";
 import Registry06 from "/snippets/examples/registry-06-verify_licence.result.licensed.mdx";
 import Registry07 from "/snippets/examples/registry-07-verify_licence.params.no_licence.mdx";
@@ -25,13 +23,12 @@ This is draft 0.1 of the registry. A later draft can break it until 1.0. The reg
 
 ## 1. Overview
 
-A buying agent calls the registry before it sends anything to a seller. The registry answers three questions, and it needs no customer data to answer them:
+A buying agent calls the registry before it sends anything to a seller. The registry answers two questions, and it needs no customer data to answer them:
 
-- **Who sells here?** `search_distributors` returns the sellers that speak AIP in a country, for a line.
 - **Can this seller sell here?** `verify_licence` checks a seller, or the insurer behind an offer, in the public registers. It works for a seller that the registry does not list.
 - **Which rules apply here?** `get_country_rules` returns the rules of a country for the AIP skill.
 
-Each seller runs its own MCP server with the tools of the specification. The registry is the global search, and the server of each seller is the one-to-one. The registry does not price, it does not check the underwriting scope of a product, and it does not copy what a server publishes. Those stay on the seller's server.
+Each seller runs its own MCP server with the tools of the specification. The AI agent finds the seller itself: the customer names it, or the AI agent finds it the way it finds anything else. The registry checks that seller before any answer of the customer leaves the conversation. It never chooses a seller, never ranks one and never sees a price. It does not check the underwriting scope of a product, and it does not copy what a server publishes. Those stay on the seller's server.
 
 ### 1.1 Roles
 
@@ -77,18 +74,13 @@ The registry SHOULD also serve the AIP skill through the [MCP Skills extension](
 
 Every registry tool is read-only and needs no session, so the registry never learns who the customer is. The params describe a market or a company, never a person. A registry tool MUST refuse a call whose params do not match its input schema, a param that this draft does not define included, and keep nothing of the call. The refusal is an MCP tool result with `isError: true` and the reason as text.
 
-## 5. Search
+## 5. Finding a seller
 
-`search_distributors` takes a country, and optionally a subdivision, a line, an insured family and a minimum conformance level. It returns [`ListedDistributor`](/0.1/reference#listeddistributor) objects: the legal and trading names, the domain, the MCP endpoint, the roles, the conformance level, the lines, the countries, the insured families, the complaints page, and a licence check for the market of the search.
+The registry has no search, and gives no list of sellers. The AI agent finds a seller as it finds anything else: the customer names it, or the AI agent finds it on the web, in its own index or through its host. A list of every seller of a market would make the registry the front door of insurance, and its order would decide which sellers the AI agent asks. That choice stays with the market.
 
-- Each result MUST match every param of the search.
-- The registry MUST return every listed seller that matches, across the pages.
-- For a country where it lists no seller, the registry returns `country_not_covered`. An agent then does not read an empty list as "no seller exists".
-- The order carries no meaning. The registry MUST NOT rank a seller for a payment or for any commercial link, and it SHOULD shuffle the order for each new search. An agent MUST NOT show the order to the customer as a ranking.
+Before it sends any answer of the customer to a seller, the AI agent MUST check that seller with `verify_licence`, for the domain of the address of the server that receives the answers. The registry MUST NOT give a list of sellers, and no result of a registry tool holds a price (RG1). When the AI agent compares sellers, it MUST NOT present the order in which it found or asked them as a ranking.
 
-The `licence_check` of each seller is a whole [`VerifyLicenceResult`](/0.1/reference#verifylicenceresult): the check that `verify_licence` gives for the seller's domain, in the country, the subdivision and the line of the search. Its verdict is `licensed`, because a search returns only licensed sellers, and it MUST rest on reads made at most seven days before it. An agent MAY rely on it in place of its own `verify_licence` call when it is at most seven days old and the agent sends the answers to the `mcp_url` of the listing. The agent keeps it with the record of the sale, as any check. A seller found anywhere else needs `verify_licence`.
-
-The address of a server is the only proof of its domain. An AI agent MAY rely on a listing, or on a `verify_licence` result for a domain, only when it knows the address of the server that receives the answers, and that address is on that domain. It knows the address when it called the `mcp_url` itself, or when its host gives the address of each server that it connected, for example in its instructions or its configuration. The `domain` that the server gives in `get_distributor` MUST then be that domain. When it is not, the AI agent MUST NOT send the customer's answers to that server.
+The address of a server is the only proof of its domain. An AI agent MAY rely on a `verify_licence` result for a domain only when it knows the address of the server that receives the answers, and that address is on that domain. It knows the address when it called that address itself, for example the `mcp_url` of the AIP document of the domain, or the `mcp_url` that a check of a listed domain gives, or when its host gives the address of each server that it connected, for example in its instructions or its configuration. The `domain` that the server gives in `get_distributor` MUST then be that domain. When it is not, the AI agent MUST NOT send the customer's answers to that server.
 
 When the AI agent does not know the address of the server, it cannot tie the server to a domain. It MUST then treat the licence as `unknown`, tell the customer why, and send no answers to that server. The `domain` that a server gives about itself never proves its domain. Many hosts connect MCP servers before the conversation and do not show their address: see the [open points](/0.1/spec#15-open-points) of the specification.
 
@@ -154,7 +146,7 @@ Each verdict comes with a message in plain words that the agent can pass to the 
 | `not_licensed` | MUST NOT send the customer's answers to that party, and MUST NOT apply through it. It MUST tell the customer why |
 | `unknown` | MUST tell the customer that the licence could not be checked, and why. It MUST NOT apply, and SHOULD NOT send the customer's answers. It MAY ask the seller for its register entry and check again |
 
-The agent MUST check the seller before it sends any of the customer's answers, with `verify_licence` or with the licence check of a search, for the domain of the address of the server that receives the answers (see [Search](#5-search)). It MUST check the provider of an offer before it applies, when the provider is not the seller. The AIP skill checks the provider earlier, when `list_products` names it, so that the customer does not answer questions for an insurer that fails the check. It MUST keep each result that it relies on with the record of the sale, and SHOULD give the customer a copy. The result repeats the params of the call, so it is a complete record on its own.
+The agent MUST check the seller before it sends any of the customer's answers, with `verify_licence`, for the domain of the address of the server that receives the answers (see [Finding a seller](#5-finding-a-seller)). It MUST check the provider of an offer before it applies, when the provider is not the seller. The AIP skill checks the provider earlier, when `list_products` names it, so that the customer does not answer questions for an insurer that fails the check. It MUST keep each result that it relies on with the record of the sale, and SHOULD give the customer a copy. The result repeats the params of the call, so it is a complete record on its own.
 
 ## 7. Country rules
 
@@ -189,6 +181,8 @@ A [`RulesFile`](/0.1/reference#rulesfile) gives the same values, the whole file 
 A regulator that takes over the rules of its country changes one file. Each agent that loads the rules from the registry gets the change on its next call.
 
 ## 8. Listing
+
+Listing confirms that a domain belongs to the holder of a licence. Most registers do not give the domain of a holder, NIPR among them, so a check of a domain that is neither in the register nor listed gives `unknown` (see [Domains](#6-3-domains)). A listing never puts a seller in a list that an AI agent reads, because the registry has none (see [Finding a seller](#5-finding-a-seller)).
 
 A seller that runs an MCP server with the AIP tools asks to be listed at the `listing_url` of the registry. The test registry takes the requests on the [submission form](https://agenticinsuranceprotocol.org/submit) of this site. The form runs steps 2, 3 and 5 of section 8.1 before it sends a request, under the rules of [network reads](#2-1-network-reads), and takes the name, the countries, the roles and the licences from `get_distributor`.
 
@@ -225,11 +219,10 @@ Each answer names each step that did not pass. For a licence, it names the regis
 - Each read of the listing follows the rules of [network reads](#2-1-network-reads). The registry shows the seller a reason for each step.
 - The registry MUST list a server only when steps 2, 3 and 5 pass, and step 4 passes for at least one licence. A server that lacks one tool of its level MUST NOT be listed.
 - The registry MUST NOT list a server that claims a licence whose status is `not_found` or `name_mismatch`. It MUST NOT link a register entry to a second domain unless the holder of the entry confirms the second domain too.
-- A listed server appears in a search for a country only while its verdict there is `licensed`.
 - The registry MUST check each listed server again at least every seven days (`RECHECK_DAYS`), and when the seller or a regulator asks. It SHOULD also check again when anyone reports a problem.
-- When a licence stops being active, the registry MUST remove what that licence covered from the listing before it answers another search.
+- When a licence stops being active, the registry MUST remove what that licence covered from the listing before it answers another check of that domain.
 - When `aip.json` or the MCP server goes away, or the server fails step 5, the registry MUST remove the listing.
-- The registry keeps the fields of [`ListedDistributor`](/0.1/reference#listeddistributor) and the licences. It MUST NOT copy the products, the underwriting scopes, the prices or the documents of a server.
+- The registry keeps the domain, the MCP endpoint, the legal name and the licences of a listed server. It MUST NOT copy the products, the underwriting scopes, the prices or the documents of a server.
 
 ## 9. Data sources
 
@@ -290,7 +283,7 @@ A registry tool returns its result in `structuredContent`, and the same JSON as 
 
 ## 12. Worked example
 
-These calls go with the [pet insurance flow](/0.1/example). The rules, the search and the seller checks come before it, and the insurer check comes before the application. All companies are fictional.
+These calls go with the [pet insurance flow](/0.1/example). The rules and the seller checks come before it, and the insurer check comes before the application. All companies are fictional.
 
 ### Load the rules of the country
 
@@ -302,21 +295,11 @@ Alice lives in France and wants to insure her cat. The agent first loads the rul
 
 <Registry02 />
 
-### Find the sellers
-
-*search_distributors*
-
-The agent asks the registry for the sellers of pet insurance in France that can at least quote. The registry returns Example Pets, with a licence check for this market that it made overnight. The check is less than seven days old, so the agent can rely on it and keep it with the record of the sale.
-
-<Registry03 />
-
-<Registry04 />
-
 ### Check a seller that the customer names
 
 *verify_licence*
 
-When Alice names a seller herself, the agent checks it with `verify_licence` before it sends any answer. It gives the domain that will receive the answers. The registry reads the ORIAS entry again, and the entry gives the website of Example Pets, so the link is `register`. The verdict is `licensed`, and the agent keeps the result with the record of the sale.
+Alice names Example Pets. The agent checks it with `verify_licence` before it sends any answer. It gives the domain that will receive the answers. The registry reads the ORIAS entry again, and the entry gives the website of Example Pets, so the link is `register`. The verdict is `licensed`, and the agent keeps the result with the record of the sale.
 
 <Registry05 />
 
@@ -366,7 +349,7 @@ Back in France, before it asks Alice any question, the agent checks Example Mutu
 
 The repository checks the examples against `schema.json`, and against the registry rules that a JSON Schema cannot express:
 
-- **RG1** a search returns only listed servers that match every param.
+- **RG1** the results of the registry tools hold no price and no list of sellers.
 - **RG2** the verdict of a licence check follows from the entries it read and from the domain link.
 - **RG3** every entry was read at most seven days before the verdict.
 - **RG4** a licence check repeats the params of the call.
@@ -375,9 +358,9 @@ The repository checks the examples against `schema.json`, and against the regist
 - **RG7** the rules start with the file of the country.
 - **RG8** the params of the registry tools hold no customer data.
 - **RG9** a rules file that the registry serves is the same text as the file of the skill.
-- **RG10** the licence check of a listed server in a search checks that server for the market of the search, and its verdict follows from entries read at most seven days before.
+- **RG10** a check of a listed domain ties the domain to its register entry, and gives an `mcp_url` on that domain.
 
-The listing steps, the order of the search results and the schedule of the checks are rules about how the operator works. A test of a live registry can check them. The examples cannot.
+The listing steps and the schedule of the checks are rules about how the operator works. A test of a live registry can check them. The examples cannot.
 
 ## 14. Open points
 

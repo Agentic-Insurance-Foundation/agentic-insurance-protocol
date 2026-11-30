@@ -8,7 +8,6 @@ const COUNTRIES: Record<string, string> = { US: "United States", GB: "United Kin
 
 /** What each tool does, for a person. The description in tools.json is for the AI agent. */
 const TOOLS: Record<RegistryToolName, string> = {
-  search_distributors: "Finds the sellers that speak AIP in a country, each with a licence check.",
   verify_licence: "Checks in the public registers that a seller or an insurer holds a licence.",
   get_country_rules: "Gives the rules that an AI agent follows in a country.",
 };
@@ -58,7 +57,7 @@ export function homePage(): string {
   const registers = SOURCES.map(
     (source) => `<li><a href="${escape(source.url)}">${escape(source.register)}</a><span>${escape(source.regulator)}, ${escape(source.country)}</span></li>`,
   ).join("");
-  const status = TEST_DATA ? "Test data. Every server and register entry here is fictional." : "Draft 0.1. The registry lists no server and reads no register yet.";
+  const status = TEST_DATA ? "Test data. Every server and register entry here is fictional." : "Draft 0.1. The registry reads no register yet.";
 
   return `<!doctype html>
 <html lang="en">

@@ -765,52 +765,7 @@ Result of `verify_licence`. Keep it with the record of the sale.
 | `outcome` | [`LicenceVerdict`](#licenceverdict) | Yes |  |
 | `checked_at` | [`DateTimeString`](#datetimestring) | Yes |  |
 
-## R3. Search
-
-### `ListedDistributor`
-
-A server that the registry lists.
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `legal_name` | string | Yes |  |
-| `trading_name` | string |  |  |
-| `lei` | [`Lei`](#lei) |  |  |
-| `domain` | [`DomainName`](#domainname) | Yes |  |
-| `mcp_url` | [`Url`](#url) | Yes | MCP endpoint of the server. |
-| `roles` | list of [`DistributorRole`](#distributorrole) | Yes |  |
-| `conformance_level` | [`ConformanceLevel`](#conformancelevel) | Yes |  |
-| `lines` | list of [`ProductLine`](#productline) | Yes |  |
-| `countries` | list of [`CountryCode`](#countrycode) | Yes |  |
-| `subdivisions` | list of [`SubdivisionCode`](#subdivisioncode) |  | Subdivisions where the server holds a licence. Omit when its licence covers the whole country. |
-| `insured_families` | list of [`InsuredFamily`](#insuredfamily) |  |  |
-| `complaints_url` | [`Url`](#url) |  |  |
-| `licence_check` | [`VerifyLicenceResult`](#verifylicenceresult) | Yes | The licence check of the server for the market of the search. Its verdict is "licensed". |
-| `listed_since` | [`DateString`](#datestring) | Yes |  |
-
-### `SearchDistributorsParams`
-
-Params of `search_distributors`. They describe a market, never a person.
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `country` | [`CountryCode`](#countrycode) | Yes | Country where the customer buys. |
-| `subdivision` | [`SubdivisionCode`](#subdivisioncode) |  | Subdivision where the customer buys, for example a US state. |
-| `line` | [`ProductLine`](#productline) |  |  |
-| `insured_family` | [`InsuredFamily`](#insuredfamily) |  |  |
-| `min_conformance_level` | [`ConformanceLevel`](#conformancelevel) |  | Return only servers of this level or above. |
-| `cursor` | string |  |  |
-
-### `SearchDistributorsResult`
-
-Result of `search_distributors`. The order carries no meaning: never show it as a ranking.
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `distributors` | list of [`ListedDistributor`](#listeddistributor) | Yes |  |
-| `next_cursor` | string |  |  |
-
-## R4. Country rules
+## R3. Country rules
 
 ### `GetCountryRulesParams`
 
@@ -850,7 +805,7 @@ Result of `get_country_rules`: the file of the country first. Follow every file.
 |---|---|---|---|
 | `files` | list of [`RulesFile`](#rulesfile) | Yes |  |
 
-## R5. Errors
+## R4. Errors
 
 ### `RegistryErrorCode`
 
@@ -865,7 +820,7 @@ Error of a registry tool, in `structuredContent.error` of a result with `isError
 | `code` | [`RegistryErrorCode`](#registryerrorcode) | Yes |  |
 | `message` | string | Yes |  |
 
-## R6. Registry server
+## R5. Registry server
 
 ### `RegistrySettings`
 
@@ -874,8 +829,8 @@ Settings of the registry extension, in its MCP `server/discover` response.
 | Field | Type | Required | Description |
 |---|---|---|---|
 | `version` | string | Yes |  |
-| `countries` | list of [`CountryCode`](#countrycode) | Yes | Countries where the registry checks licences and lists servers. |
+| `countries` | list of [`CountryCode`](#countrycode) | Yes | Countries where the registry checks licences. |
 | `rules_countries` | list of [`CountryCode`](#countrycode) | Yes | Countries that have a rules file. |
 | `sources` | list of [`RegisterSource`](#registersource) | Yes |  |
-| `policy_url` | [`Url`](#url) | Yes | Page where the operator publishes how it lists servers and checks licences. |
-| `listing_url` | [`Url`](#url) | Yes | Page where a distributor asks to be listed. |
+| `policy_url` | [`Url`](#url) | Yes | Page where the operator publishes how it confirms domains and checks licences. |
+| `listing_url` | [`Url`](#url) | Yes | Page where a seller asks the registry to confirm that its domain belongs to the holder of its licence. |

@@ -47,7 +47,7 @@ function tests(params: VerifyLicenceParams): [NotLicensedReason, (entry: Licence
   ];
 }
 
-/** The verdict for the params. `search_distributors` gives it for each listed server. */
+/** The verdict for the params. */
 export function checkLicence(params: VerifyLicenceParams): VerifyLicenceResult {
   const checkedAt = new Date().toISOString();
   const checkId = `chk-${crypto.randomUUID().slice(0, 8)}`;
