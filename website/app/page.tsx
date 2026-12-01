@@ -25,17 +25,70 @@ import type { ToolName } from "@spec/schema";
 // record that proves it.
 const OWNERS = [
   {
-    step: "Set the rules that AI agents follow in a country",
-    owner: "The regulator",
+    step: "Write the rules that AI agents follow in a country",
+    owner: "The AIP maintainers today. The regulator can review and endorse them.",
     proof: "The version of the rules file",
   },
   {
     step: "Find a seller and check its licence for the customer",
-    owner: "The AI agent, through the registry. The AIP maintainers run the registry today, and the regulators can own it tomorrow.",
+    owner: "The AI agent, through the registry. The AIP maintainers run the registry today, and an independent body runs it later.",
     proof: "The answer of the registry",
   },
   { step: "Advise, give the documents, quote and sell", owner: "The licensed seller, through its tools", proof: "The seller's record of the sale" },
   { step: "Confirm each answer of the declaration, before the price", owner: "The customer, in a form that their AI app shows", proof: "Their confirmation, which the seller keeps" },
+  { step: "Approve and pay", owner: "The customer, on the seller's page. The AI agent never commits.", proof: "Their approval, and the AI agent that took part, kept by the seller" },
+];
+
+// The FCA's advice to consumers who use personal AI agents. The site cites it,
+// and claims no review or endorsement of AIP by the FCA.
+const FCA_AGENTS_HREF = "https://www.fca.org.uk/consumers/using-personal-ai-agents";
+
+// What partners, carriers and regulators ask first, with the answer of draft 0.1.
+const QUESTIONS = [
+  {
+    question: "Don't the existing rules already cover this?",
+    answer:
+      "Yes. The rules of insurance already apply to the insurer and to its sellers. AIP adds no law. It writes those rules down for the AI agent, and gives the seller a record of each sale through an AI agent: the licence check, the answers that the customer confirmed, and what the customer approved.",
+  },
+  {
+    question: "If we adopt AIP, can a regulator still fine us?",
+    answer:
+      "AIP cannot promise what a regulator decides. It gives you a record of your oversight of each sale, and each rule that it follows names its legal source. No lawyer or regulator has reviewed the rules files yet, and we ask each regulator to review the file of its country.",
+  },
+  {
+    question: "Does an AI agent bind the contract?",
+    answer:
+      "No. The customer approves on the seller's page, and the AI agent must not open that page, even when it can drive a browser. A seller that closes its sales with its own licensed agents gives prices only, and sends the customer to its own site.",
+  },
+  {
+    question: "What if the customer's AI app cannot show the form?",
+    answer:
+      "Then the seller gives no price through AIP, and the AI agent sends the customer to the seller's site. Support for these forms differs between AI apps today, and draft 0.1 keeps this as an open point.",
+  },
+  {
+    question: "The US has 51 regulators. How can one protocol work?",
+    answer:
+      "The tools are the same everywhere. The rules sit in files: one for a country, one for a state, one for a line of insurance. A state that wants another rule gets its own file, and every AI agent loads it on its next call.",
+  },
+  {
+    question: "Who keeps the rules?",
+    answer:
+      "The AIP maintainers today, and an independent body later. A regulator does not have to run anything. It can review the file of its country and endorse it.",
+  },
+  {
+    question: "Does this need a new law?",
+    answer: "No. AIP applies the law that exists today.",
+  },
+  {
+    question: "Can the AI agent give advice?",
+    answer:
+      "No. It holds no licence. It shows the facts of each offer side by side, and sends questions on advice to the licensed seller.",
+  },
+  {
+    question: "What if an AI agent ignores AIP?",
+    answer:
+      "Then no rule of AIP binds it. With PAP, a seller can see which AI agent calls, and we propose that a seller can refuse an AI agent that did not pass the evaluation.",
+  },
 ];
 
 /** A call of a tool, or the read of a file, shown in code. */
@@ -86,7 +139,7 @@ const LISTING: SaleStep = {
 
 const SALE: Record<string, Omit<SaleStep, "title">> = {
   "Understand the need": {
-    text: "Alice says what she wants to insure, where she lives and what the cover must do. The AI agent records her words, and loads the rules of Texas and of pet insurance there. The state insurance department owns these rules.",
+    text: "Alice says what she wants to insure, where she lives and what the cover must do. The AI agent records her words, and loads the rules of Texas and of pet insurance there. The AIP maintainers wrote these rules from the model acts that most states follow, and the state insurance department can review them.",
     chat: [
       say("Can you insure my cat? We live in Texas, and I'd like her vet bills covered."),
       call("agent", "registry", "get_country_rules", "The rules of Texas and of pet insurance there, with their version"),
@@ -342,18 +395,20 @@ const AUDIENCES = [
     name: "People and companies who buy insurance",
     gain: "Buy the right product, from a licensed seller, at a real price, with the answers that you confirmed",
     points: [
-      { lead: "See the full offer", text: "with its cover, limits, excess and documents, before you commit." },
+      { lead: "Buy only from an authorised seller.", text: "Your AI agent checks the seller in the public register before it shares anything about you." },
+      { lead: "See the full offer", text: "with its cover, limits, excess, fees and documents, before you commit." },
       { lead: "Confirm each answer", text: "yourself, in a form that your AI app shows, before you see a price." },
-      { lead: "Pay on the seller's page,", text: "so your card details never reach the AI agent." },
+      { lead: "Approve and pay on the seller's page,", text: "so no AI agent commits for you, and your card details never reach it." },
     ],
   },
   {
     name: "Insurers and distributors",
     gain: "Sell through AI agents, and know who did each step",
     points: [
-      { lead: "Keep the evidence", text: "of each sale: the licence checked, the documents delivered and the declaration that the customer approved." },
-      { lead: "Give AI agents the full offer", text: "with its cover, limits, excess and documents, through one set of tools." },
-      { lead: "Work with AI agents", text: "under consumer protections agreed up front, with a lower compliance risk than rules set after the fact." },
+      { lead: "Keep the evidence", text: "of each sale: the licence checked, the documents delivered, the answers that the customer confirmed and what they approved." },
+      { lead: "Give AI agents your own price,", text: "from your quote engine, with its cover, limits, excess and documents." },
+      { lead: "Keep the advice with your licensed staff.", text: "The AI agent shows the facts of each offer, and sends questions on advice to you." },
+      { lead: "Know which AI agent took part", text: "in each sale, and whether it passed the evaluation." },
     ],
   },
   {
@@ -362,7 +417,10 @@ const AUDIENCES = [
     points: [
       { lead: "Load one skill", text: "and your AI agent follows the rules of the customer's country." },
       { lead: "Follow each regulator's rules on advice,", text: "leave the sale to licensed sellers, and show the customer the full offer before any commitment." },
-      { lead: "Check every seller", text: "in the public registers before your AI agent sends anything." },
+      {
+        lead: "Check every seller",
+        text: "in the public registers before your AI agent sends anything, and take each price from the seller's quote, never from a page made for people.",
+      },
     ],
   },
   {
@@ -370,8 +428,8 @@ const AUDIENCES = [
     gain: "Rules that AI agents can follow",
     points: [
       { lead: "Read in minutes", text: "what an AI agent does in your country, step by step." },
-      { lead: "Change your country file", text: "and every AI agent that loads the skill follows the new version." },
-      { lead: "Own the registry and the skill of your market", text: "when you are ready. The skill then carries your name." },
+      { lead: "Review your country file.", text: "Each rule gives its legal source, and every AI agent that loads the skill follows the version you see." },
+      { lead: "Endorse it when it is right.", text: "An endorsed file names you, and you run nothing." },
     ],
   },
 ];
@@ -380,7 +438,7 @@ const PARTS = [
   {
     name: "The registry",
     who: "One, run by the AIP maintainers",
-    text: "Checks in the public registers of the customer's country that a seller holds a licence, and serves the rules of each country. It never chooses a seller, never sees a price and never gets customer data. Tomorrow, the regulators can own and control it directly.",
+    text: "Checks in the public registers of the customer's country that a seller holds a licence, and serves the rules of each country. It never chooses a seller, never sees a price and never gets customer data. Later, an independent body runs it, and each regulator can run the part for its country.",
     tools: ["verify_licence", "get_country_rules"],
     href: REGISTRY_HREF,
     link: "Read the registry spec",
@@ -396,7 +454,7 @@ const PARTS = [
   {
     name: "The skill",
     who: "For every AI agent",
-    text: "How an AI agent uses AIP, from the first question to the application. It is open source, and any assistant can load it. Each regulator will own the skill of its market: the rules that an AI agent follows there.",
+    text: "How an AI agent uses AIP, from the first question to the application. It is open source, and any assistant can load it. The rules of each country sit in their own file, with the legal source of each rule. A regulator can review and endorse the file of its country.",
     tools: [],
     href: SKILL_HREF,
     link: "Read the skill",
@@ -404,7 +462,7 @@ const PARTS = [
   {
     name: "The evaluation",
     who: "For every AI agent, country by country",
-    text: "Test cases that check that an AI agent, with the skill loaded, follows the rules of each country. Each case names the rule it tests, and the regulator that owns the rule owns the case. An AI agent that does not reach the required score of a country does not buy insurance through AIP there. As with a self-driving car, each new version is tested again.",
+    text: "Test cases that check that an AI agent, with the skill loaded, follows the rules of each country. Each case names the rule it tests, and the owner of each rules file owns its cases. An AI agent that does not reach the required score of a country does not buy insurance through AIP there. As with a self-driving car, each new version is tested again. Draft 0.1 sets no score yet, and the test bench is in progress.",
     tools: [],
     href: EVALUATION_HREF,
     link: "Read the evaluation",
@@ -498,10 +556,9 @@ export default function Home() {
         <p className={label}>Draft 0.1 · US, UK, France</p>
         <h1 className={heroTitle}>{TAGLINE}</h1>
         <p className={lede}>
-          AI agents already fill in insurers&apos; forms and get quotes for people, outside the rules that every broker and insurer follows. AIP
-          proposes one set of rules for the whole market. The AI agent buys only from a seller licensed in the customer&apos;s country and follows
-          that country&apos;s rules, the customer confirms each answer, and each step keeps a proof of who did it. It is a first version, a
-          starting point for the industry and regulators to shape together.
+          People already ask AI agents to buy insurance, and nothing tells those AI agents how to follow its rules. With AIP, the AI agent
+          checks the seller&apos;s licence and takes the seller&apos;s own price, and the customer confirms each answer and approves on the
+          seller&apos;s page. It is a first version, for the industry and regulators to shape together.
         </p>
         <div className={actions}>
           <a className={button({ primary: true })} href={SPEC_HREF}>
@@ -518,9 +575,10 @@ export default function Home() {
           <p>
             AI agents now open insurers&apos; websites, fill in the forms and get quotes for the people they serve. Meta launched Muse in September,
             and Instinct, OpenAI Dots and Claude Duet followed. Insurance is a regulated market, and in each country a regulator decides who may sell,
-            who may advise, which documents the customer reads before they commit and what they must confirm. Every broker and every insurer follows
-            those rules on each sale. No rule applies yet to an AI agent that buys insurance for someone, so people now buy cover outside the rules of
-            their market.
+            who may advise, which documents the customer reads before they commit and what they must confirm. Those rules apply to a sale through
+            an AI agent too, and nothing yet tells the AI agent how to follow them. The sale is complex, and AI agents make mistakes. One can pick
+            a site with no licence in the customer&apos;s state, show a price read on a page, or write &ldquo;new&rdquo; for a used car, and the
+            answers bind the contract. When a claim comes, nobody can show who wrote them.
           </p>
           <p>
             Each insurer answers alone. Insurify blocked Muse, then opened a gateway with rules of its own. Kin opened its site to AI agents, and
@@ -531,11 +589,15 @@ export default function Home() {
             in one market, an AI agent meets different rules at each insurer.
           </p>
           <p>
-            We think shared rules, agreed up front, would protect consumers and give carriers more confidence and a lower compliance risk. So we
-            built the <strong>Agentic Insurance Protocol</strong>, or AIP, a first version intended to start that discussion between the industry
-            and regulators. Over time, the regulator of each market could decide what an AI agent may do there, advice included, and own the tests
-            it must pass. In AIP, every sale goes through a licensed seller, and the buyer confirms each answer themselves, before any price. AIP works alongside{" "}
-            <a href="https://personalagentprotocol.org">PAP</a>, which tells the seller who the AI agent is, and adds what the law lets the agent do.
+            We think shared rules, agreed up front, would protect consumers and give carriers more confidence and a lower compliance risk.
+            Regulators have started to warn consumers: in November 2026 the FCA{" "}
+            <a href={FCA_AGENTS_HREF}>told people who use personal AI agents</a> to check that a firm is authorised, to check each purchase
+            before they approve it, and never to give an AI agent their bank details. So we built the <strong>Agentic Insurance Protocol</strong>,
+            or AIP, a first version intended to start that discussion between the industry and regulators. AIP needs no new law. It writes down
+            the rules of each country with their sources, and a regulator can review and endorse them. In AIP, every sale goes through a licensed
+            seller, the AI agent never commits, and the buyer confirms each answer before any price. AIP works alongside{" "}
+            <a href="https://personalagentprotocol.org">PAP</a>, which tells the seller which AI agent calls, and AIP adds what the law lets that
+            AI agent do.
           </p>
         </SectionHead>
         {/* One numbered step per line, then a cell for each fact about it, each under its own label. */}
@@ -566,7 +628,7 @@ export default function Home() {
         <SectionHead title="Built for buyers, insurers, AI agents and regulators">
           <p>
             A buyer gets the full offer from a licensed seller. Any licensed seller can take part, any AI agent can load the skill, and any regulator can
-            take over the skill of its market.
+            review and endorse the rules of its market.
           </p>
         </SectionHead>
         <ul className={columns(2)}>
@@ -604,7 +666,7 @@ export default function Home() {
       <Section id="blocks">
         <SectionHead title="The building blocks">
           <p>
-            AIP has four building blocks: a registry of licensed sellers, an MCP standard for insurers, a skill for AI agents, and an evaluation
+            AIP has four building blocks: a registry that checks licences, an MCP standard for insurers, a skill for AI agents, and an evaluation
             that tests each AI agent on the rules of each country.
           </p>
         </SectionHead>
@@ -629,8 +691,10 @@ export default function Home() {
         </ul>
         <h3 className="mt-16 mb-2 text-title-3">The rules of each country</h3>
         <p className="mb-6 max-w-measure text-ink-muted">
-          Each country has its own rules, in the skill of its market. The AI agent follows the law of the customer&apos;s country, where the customer lives and where
-          the insured good is, whatever the seller&apos;s country. Draft 0.1 has the rules of three countries. Outside them, the AI agent tells the customer that AIP does not support their country yet.
+          Each country has its own rules, in a file of the skill. In the United States, a state can add a file of its own, and a line such as
+          pet insurance adds its own rules. The AI agent loads each file that applies, and follows the law of the customer&apos;s country, where
+          the customer lives and where the insured good is, whatever the seller&apos;s country. Draft 0.1 has the rules of three countries, and
+          of pet insurance in the United States. Outside them, the AI agent tells the customer that AIP does not support their country yet.
         </p>
         <ul className={columns(3)}>
           {COUNTRIES.map((country) => (
@@ -644,6 +708,11 @@ export default function Home() {
             </li>
           ))}
         </ul>
+        <p className={note}>
+          In the United Kingdom, the FCA&apos;s <a href={FCA_AGENTS_HREF}>advice to consumers who use personal AI agents</a> asks for the same
+          checks: an authorised firm, a check before each approval, and no bank details given to the AI agent. The UK rules file follows the law,
+          and this advice sets the same bar.
+        </p>
       </Section>
 
       <Section id="example">
@@ -658,6 +727,20 @@ export default function Home() {
         </SectionHead>
         <SaleStepper sales={sales(steps)} />
         <p className={note}>Each proof names who did the step, and the version of the rules that applied.</p>
+      </Section>
+
+      <Section id="questions">
+        <SectionHead title="Questions we hear">
+          <p>What insurers, brokers and their compliance teams ask first, with the answer of draft 0.1.</p>
+        </SectionHead>
+        <dl className="grid grid-cols-2 gap-x-8 border-t max-sm:grid-cols-1">
+          {QUESTIONS.map((item) => (
+            <div key={item.question} className="grid content-start gap-1 border-b py-5">
+              <dt className="font-semibold">{item.question}</dt>
+              <dd className="m-0 text-ink-muted">{item.answer}</dd>
+            </div>
+          ))}
+        </dl>
       </Section>
 
       <Section id="test" split>
@@ -678,7 +761,7 @@ export default function Home() {
           </p>
           <p>
             The first rules files, for the United States, the United Kingdom and France, come from the AIP maintainers, and no lawyer or regulator
-            has reviewed them yet. We ask each regulator to review the file of its country, to change it, and to take it over, and we
+            has reviewed them yet. We ask each regulator to review the file of its country, to propose changes, and to endorse it, and we
             invite insurers, technology providers and consumer representatives to comment on it. Write to us at{" "}
             <a href={`mailto:${PARTNER_EMAIL}`}>{PARTNER_EMAIL}</a>.
           </p>
