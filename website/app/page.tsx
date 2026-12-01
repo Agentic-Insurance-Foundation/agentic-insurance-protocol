@@ -561,11 +561,9 @@ export default function Home() {
         <p className={label}>Draft 0.1 · US, UK, France</p>
         <h1 className={heroTitle}>{TAGLINE}</h1>
         <p className={lede}>
-          People already ask AI agents to buy insurance for them. The AI agents fill in forms made for people, and nothing tells them how to
-          follow the rules of insurance. AIP does. The AI agent checks that the seller holds a licence in the customer&apos;s country, takes the
-          price from the seller&apos;s own quote, and never commits for the customer. The customer confirms each answer and approves on the
-          seller&apos;s page, and each step keeps a proof of who did it. It is a first version, a starting point for the industry and regulators
-          to shape together.
+          People already ask AI agents to buy insurance, and nothing tells those AI agents how to follow its rules. With AIP, the AI agent
+          checks the seller&apos;s licence and takes the seller&apos;s own price, and the customer confirms each answer and approves on the
+          seller&apos;s page. It is a first version, for the industry and regulators to shape together.
         </p>
         <div className={actions}>
           <a className={button({ primary: true })} href={SPEC_HREF}>
