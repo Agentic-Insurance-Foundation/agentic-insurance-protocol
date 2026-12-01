@@ -1,10 +1,10 @@
 ---
 country: GB
-version: 0.2.0
+version: 0.1.0
 owner: AIP maintainers
 status: draft
 language: en
-effective_from: 2026-12-01
+effective_from: 2026-10-24
 sources:
   - title: Financial Services and Markets Act 2000
     url: https://www.legislation.gov.uk/ukpga/2000/8/contents
