@@ -580,18 +580,10 @@ export default function Home() {
           <p>
             AI agents now open insurers&apos; websites, fill in the forms and get quotes for the people they serve. Meta launched Muse in September,
             and Instinct, OpenAI Dots and Claude Duet followed. Insurance is a regulated market, and in each country a regulator decides who may sell,
-            who may advise, which documents the customer reads before they commit and what they must confirm. Every broker and every insurer follows
-            those rules on each sale. The rules apply to a sale through an AI agent too. Nothing yet tells the AI agent how to follow them, and
-            nothing shows the insurer what the AI agent did in the sale.
-          </p>
-          <p>
-            The sale is complex, and AI agents make mistakes. An AI agent can pick a site that holds no licence in the customer&apos;s state. It
-            can show a price that it read on a page, for another profile and with no deductible. It can write &ldquo;new&rdquo; for a used car, or
-            the wrong age for a cat, and those answers bind the contract. When a claim comes, nobody can show who wrote them. An AI agent that
-            drives a browser can also press &ldquo;buy&rdquo; by itself. Regulators have started to warn consumers. In November 2026 the FCA{" "}
-            <a href={FCA_AGENTS_HREF}>told people who use personal AI agents</a> to check that a firm is authorised, to check each purchase
-            before they approve it, and never to give an AI agent their bank details or personal documents. AIP makes each of these checks a
-            step of the sale.
+            who may advise, which documents the customer reads before they commit and what they must confirm. Those rules apply to a sale through
+            an AI agent too, and nothing yet tells the AI agent how to follow them. The sale is complex, and AI agents make mistakes. One can pick
+            a site with no licence in the customer&apos;s state, show a price read on a page, or write &ldquo;new&rdquo; for a used car, and the
+            answers bind the contract. When a claim comes, nobody can show who wrote them.
           </p>
           <p>
             Each insurer answers alone. Insurify blocked Muse, then opened a gateway with rules of its own. Kin opened its site to AI agents, and
@@ -602,13 +594,15 @@ export default function Home() {
             in one market, an AI agent meets different rules at each insurer.
           </p>
           <p>
-            We think shared rules, agreed up front, would protect consumers and give carriers more confidence and a lower compliance risk. So we
-            built the <strong>Agentic Insurance Protocol</strong>, or AIP, a first version intended to start that discussion between the industry
-            and regulators. AIP needs no new law. It writes down the rules that already exist in each country, with the source of each rule, so
-            that an AI agent can follow them and a regulator can check them. A regulator can review and endorse the rules of its country. In AIP,
-            every sale goes through a licensed seller, and the AI agent never commits for the customer. The buyer confirms each answer
-            themselves, before any price. AIP works alongside <a href="https://personalagentprotocol.org">PAP</a>, which tells the seller which
-            AI agent calls, and AIP adds what the law lets that AI agent do. The seller can then show which AI agent took part in each sale.
+            We think shared rules, agreed up front, would protect consumers and give carriers more confidence and a lower compliance risk.
+            Regulators have started to warn consumers: in November 2026 the FCA{" "}
+            <a href={FCA_AGENTS_HREF}>told people who use personal AI agents</a> to check that a firm is authorised, to check each purchase
+            before they approve it, and never to give an AI agent their bank details. So we built the <strong>Agentic Insurance Protocol</strong>,
+            or AIP, a first version intended to start that discussion between the industry and regulators. AIP needs no new law. It writes down
+            the rules of each country with their sources, and a regulator can review and endorse them. In AIP, every sale goes through a licensed
+            seller, the AI agent never commits, and the buyer confirms each answer before any price. AIP works alongside{" "}
+            <a href="https://personalagentprotocol.org">PAP</a>, which tells the seller which AI agent calls, and AIP adds what the law lets that
+            AI agent do.
           </p>
         </SectionHead>
         {/* One numbered step per line, then a cell for each fact about it, each under its own label. */}
