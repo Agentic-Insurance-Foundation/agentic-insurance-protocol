@@ -1,8 +1,9 @@
 // Runs one whole sale on this machine, as an AI agent with the skill would: the
 // registry with its test data, and Example Pets, the sandbox seller that the customer names. It calls
 // each tool in the order of section 1.2 of the spec, checks each result against
-// schema.json, and approves on the approval page as the customer. On the way it
-// checks rules of a live server that the examples cannot show (open point 10).
+// schema.json, confirms the answers in the form of section 9.1 as the host would,
+// and approves on the approval page as the customer. On the way it checks rules
+// of a live server that the examples cannot show (open point 10).
 // Run it with `bun run e2e`. It needs the ports 4100 and 4300.
 import Ajv from "ajv";
 import addFormats from "ajv-formats";
@@ -45,22 +46,53 @@ async function waitFor(url: string): Promise<void> {
 
 /* A small client of the MCP Streamable HTTP transport */
 
+type ToolResult = {
+  resultType?: string;
+  structuredContent?: unknown;
+  isError?: boolean;
+  inputRequests?: Record<string, { method: string; params: Record<string, unknown> }>;
+  requestState?: string;
+};
+
+/**
+ * Speaks MCP 2025-11-25 with a session (the registry), or MCP 2026-07-28 with no
+ * session (the seller), where each request carries its own envelope and a tool
+ * can return `input_required`. `capabilities` are the client's, sent in each
+ * 2026 request: `{ elicitation: { form: {} } }` lets the seller ask for the form.
+ */
 class Mcp {
   private id = 1;
   private session: string | undefined;
 
-  constructor(readonly url: string) {}
+  constructor(
+    readonly url: string,
+    readonly era: "2025" | "2026" = "2025",
+    readonly capabilities: object = {},
+  ) {}
 
-  private async send(body: object): Promise<{ result?: { structuredContent?: unknown; isError?: boolean }; error?: unknown } | undefined> {
+  private async send(body: { jsonrpc: "2.0"; id?: number; method: string; params?: Record<string, unknown> }): Promise<{ result?: ToolResult; error?: unknown } | undefined> {
+    const modern = this.era === "2026";
+    const params = modern
+      ? {
+          ...body.params,
+          _meta: {
+            "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+            "io.modelcontextprotocol/clientInfo": { name: "aip-e2e", version: "0.1.0" },
+            "io.modelcontextprotocol/clientCapabilities": this.capabilities,
+          },
+        }
+      : body.params;
+    const name = typeof body.params?.name === "string" ? body.params.name : undefined;
     const response = await fetch(this.url, {
       method: "POST",
       headers: {
         "content-type": "application/json",
         accept: "application/json, text/event-stream",
-        "mcp-protocol-version": "2025-11-25",
+        "mcp-protocol-version": modern ? "2026-07-28" : "2025-11-25",
+        ...(modern ? { "mcp-method": body.method, ...(name ? { "mcp-name": name } : {}) } : {}),
         ...(this.session ? { "mcp-session-id": this.session } : {}),
       },
-      body: JSON.stringify(body),
+      body: JSON.stringify({ ...body, ...(params ? { params } : {}) }),
     });
     this.session ??= response.headers.get("mcp-session-id") ?? undefined;
     const text = await response.text();
@@ -76,15 +108,22 @@ class Mcp {
   }
 
   async open(): Promise<void> {
+    if (this.era === "2026") return;
     await this.send({ jsonrpc: "2.0", id: this.id++, method: "initialize", params: { protocolVersion: "2025-11-25", capabilities: {}, clientInfo: { name: "aip-e2e", version: "0.1.0" } } });
     await this.send({ jsonrpc: "2.0", method: "notifications/initialized" });
   }
 
+  /** The whole result of a tool call. `retry` carries the responses to the input requests of an earlier result. */
+  async result(name: string, args: object, retry?: { inputResponses: object; requestState?: string | undefined }): Promise<ToolResult> {
+    const message = await this.send({ jsonrpc: "2.0", id: this.id++, method: "tools/call", params: { name, arguments: args, ...retry } });
+    if (!message?.result) throw new Error(`${name}: no result (${JSON.stringify(message?.error)})`);
+    return message.result;
+  }
+
   /** The `structuredContent` of a tool result, and whether it is an error. */
   async call(name: string, args: object): Promise<{ data: Record<string, unknown>; isError: boolean }> {
-    const message = await this.send({ jsonrpc: "2.0", id: this.id++, method: "tools/call", params: { name, arguments: args } });
-    if (!message?.result) throw new Error(`${name}: no result (${JSON.stringify(message?.error)})`);
-    return { data: (message.result.structuredContent ?? {}) as Record<string, unknown>, isError: message.result.isError === true };
+    const result = await this.result(name, args);
+    return { data: (result.structuredContent ?? {}) as Record<string, unknown>, isError: result.isError === true };
   }
 }
 
@@ -125,13 +164,13 @@ try {
   const document = (await (await fetch(`http://${domain}:${SELLER_PORT}/.well-known/aip.json`)).json()) as { domain: string; mcp_url: string };
   check("the aip.json of the domain gives its MCP server, on that domain", document.domain === domain && new URL(document.mcp_url).hostname === domain, document.mcp_url);
   const pets = { domain, mcp_url: document.mcp_url };
-  const seller = new Mcp(pets.mcp_url);
+  const seller = new Mcp(pets.mcp_url, "2026", { elicitation: { form: {} } });
   await seller.open();
 
   const distributor = await seller.call("get_distributor", {});
   check("get_distributor gives the domain of the server", matches("GetDistributorResult", distributor.data) && distributor.data.domain === pets.domain);
 
-  const sellerCheck = await registry.call("verify_licence", { capacity: "distributor", subject: { domain }, country: "FR", line: "pet" });
+  const sellerCheck = await registry.call("verify_licence", { subject: { domain }, country: "FR", line: "pet" });
   const sellerOutcome = (sellerCheck.data as { outcome?: { verdict?: string }; subject?: { listed?: boolean; mcp_url?: string } });
   check(
     "verify_licence of the seller is licensed, before any answer",
@@ -145,26 +184,46 @@ try {
   const product = (products.data.products as { product_id: string }[] | undefined)?.[0];
   check("list_products gives Essentiel", matches("ListProductsResult", products.data) && product?.product_id === "pet-fr-essentiel");
 
-  // 4. The licence of the insurer.
-  const provider = await registry.call("verify_licence", await example("registry-11-verify_licence.params.provider"));
-  check("verify_licence of the insurer is licensed", matches("VerifyLicenceResult", provider.data) && (provider.data as { outcome?: { verdict?: string } }).outcome?.verdict === "licensed");
-
-  // 5. The quote loop: the questions that are still open, then the offers.
+  // 4. The quote loop: the questions that are still open, then the offers.
   const first = await seller.call("quote", await example("insurance-04-quote.params.first"));
   check("the first quote asks for the missing answers", matches("QuoteResult", first.data) && first.data.status === "needs_input");
 
-  const complete = await example<{ product_id: string; answers: Record<string, unknown>; answer_sources: Record<string, unknown> }>("insurance-06-quote.params.complete");
-  const { breed: _breed, ...sourcesWithoutBreed } = complete.answer_sources;
-  const noSource = await seller.call("quote", { ...complete, answer_sources: sourcesWithoutBreed });
-  check("an answer with no source gives answers_invalid", noSource.isError && (noSource.data.error as { code?: string })?.code === "answers_invalid");
+  const complete = await example<{ product_id: string; answers: Record<string, unknown> }>("insurance-06-quote.params.complete");
+  const errorCode = (result: ToolResult) => ((result.structuredContent as { error?: { code?: string } } | undefined)?.error?.code);
+  const asks = await seller.result("quote", complete);
+  const request = asks.inputRequests?.confirm_answers;
+  check(
+    "with every answer, quote asks for the confirmation form and gives no price yet",
+    asks.resultType === "input_required" && request?.method === "elicitation/create" && asks.structuredContent === undefined,
+    JSON.stringify(asks).slice(0, 300),
+  );
+  const form = request?.params ?? {};
+  check("the form matches AnswersConfirmation", matches("AnswersConfirmation", form));
+  const message = String(form.message ?? "");
+  check(
+    "the form names each answer, and asks to confirm only true and complete answers",
+    message.includes("true and complete") && ["69003", "Miso", "European shorthair", "female"].every((value) => message.includes(value)),
+    message,
+  );
 
-  const quote = await seller.call("quote", complete);
+  const accept = { inputResponses: { confirm_answers: { action: "accept", content: { answers_true: true } } }, requestState: asks.requestState };
+  const declined = await seller.result("quote", complete, { ...accept, inputResponses: { confirm_answers: { action: "decline" } } });
+  check("a declined form gives answers_not_confirmed", declined.isError === true && errorCode(declined) === "answers_not_confirmed");
+
+  const changed = await seller.result("quote", { ...complete, answers: { ...complete.answers, pet_name: "Pixel" } }, accept);
+  check("a confirmation does not hold for other answers: the seller asks again", changed.resultType === "input_required");
+
+  const noForm = await new Mcp(pets.mcp_url, "2026", {}).result("quote", complete);
+  check("a client with no form elicitation gets confirmation_unavailable", noForm.isError === true && errorCode(noForm) === "confirmation_unavailable");
+
+  const priced = await seller.result("quote", complete, accept);
+  const quote = { data: (priced.structuredContent ?? {}) as Record<string, unknown> };
   const offers = (quote.data.offers as { offer_id: string; tier: string }[] | undefined) ?? [];
-  check("the complete quote gives one offer for each tier", matches("QuoteResult", quote.data) && offers.length === 2);
+  check("after the customer confirms, the quote gives one offer for each tier", matches("QuoteResult", quote.data) && offers.length === 2);
   const offer = offers.find((item) => item.tier === "essentiel-70");
   if (!offer) throw new Error("No offer for Essentiel 70, so the sale stops here");
 
-  // 6. The application.
+  // 5. The application.
   const params = await example<{ parties: unknown[] }>("insurance-10-submit_application.params");
   const submitted = await seller.call("submit_application", { offer_id: offer.offer_id, parties: params.parties, language: "en" });
   const application = submitted.data as { application_id: string; application_key: string; url: string };
@@ -180,22 +239,16 @@ try {
   const wrongKey = await read("not-the-key-of-this-application");
   check("another key gives application_not_found", wrongKey.isError && (wrongKey.data.error as { code?: string })?.code === "application_not_found");
 
-  // 7. The customer on the seller's page. A GET only shows the page.
+  // 6. The customer on the seller's page. A GET only shows the page.
   const shown = await fetch(application.url);
   const html = await shown.text();
   check("a GET shows the page and approves nothing", shown.ok && html.includes("Approve your application") && (await state()) === "waiting");
   check("the page shows the firm price and the documents", html.includes("14.90 EUR a month") && html.includes("IPID"));
 
-  const form = (fields: [string, string][]) => fetch(application.url, { method: "POST", body: new URLSearchParams(fields) });
-  const unconfirmed = await form([["action", "approve"]]);
-  check("an approval without the unchecked answers confirmed is refused", unconfirmed.status === 422 && (await state()) === "waiting");
+  check("the page shows the confirmed answers", html.includes("You confirmed these answers") && html.includes("European shorthair"));
 
-  const approved = await form([
-    ["action", "approve"],
-    ["confirm", "breed"],
-    ["confirm", "date_of_birth"],
-  ]);
-  check("the customer approves with each unchecked answer confirmed", approved.ok && (await state()) === "approved");
+  const approved = await fetch(application.url, { method: "POST", body: new URLSearchParams([["action", "approve"]]) });
+  check("the customer approves with a form on the page", approved.ok && (await state()) === "approved");
 
   const final = await read();
   check("get_application gives approved", matches("GetApplicationResult", final.data) && (final.data as { state?: string }).state === "approved");

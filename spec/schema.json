@@ -66,7 +66,8 @@
         "not_supported",
         "not_licensed",
         "product_not_found",
-        "answers_invalid",
+        "confirmation_unavailable",
+        "answers_not_confirmed",
         "offer_not_found",
         "offer_expired",
         "application_not_found"
@@ -105,85 +106,83 @@
       ],
       "description": "Settings object of the extension. A server puts it under `capabilities.extensions[\"org.agenticinsuranceprotocol/aip\"]` in its MCP `server/discover` response, and in its `AipDocument`."
     },
-    "AnswerOrigin": {
-      "type": "string",
-      "enum": [
-        "customer",
-        "agent",
-        "third_party"
-      ],
-      "description": "Who produced the value of an answer."
-    },
-    "AnswerSource": {
-      "anyOf": [
-        {
-          "type": "object",
-          "properties": {
-            "origin": {
-              "type": "string",
-              "const": "customer"
-            },
-            "validated_by_customer": {
-              "type": "boolean",
-              "const": true
-            }
-          },
-          "required": [
-            "origin",
-            "validated_by_customer"
-          ]
-        },
-        {
-          "type": "object",
-          "properties": {
-            "origin": {
-              "type": "string",
-              "const": "agent"
-            },
-            "validated_by_customer": {
-              "type": "boolean"
-            }
-          },
-          "required": [
-            "origin",
-            "validated_by_customer"
-          ]
-        },
-        {
-          "type": "object",
-          "properties": {
-            "origin": {
-              "type": "string",
-              "const": "third_party"
-            },
-            "validated_by_customer": {
-              "type": "boolean"
-            },
-            "source_name": {
-              "type": "string",
-              "description": "The third party, by its kind and country, for example \"vehicle register (FR)\"."
-            }
-          },
-          "required": [
-            "origin",
-            "validated_by_customer",
-            "source_name"
-          ]
-        }
-      ],
-      "description": "Where one answer comes from. `validated_by_customer` is true when the customer confirmed this value before the agent sent it. It is always true when the customer gave the value. An agent MUST NOT set `validated_by_customer` to true when the customer did not validate that answer."
-    },
-    "AnswerSources": {
-      "type": "object",
-      "additionalProperties": {
-        "$ref": "#/definitions/AnswerSource"
-      },
-      "description": "The source of each answer, keyed like `answers`. An agent MUST give a source for each answer, and no source for a key that has no answer. Otherwise the server returns `answers_invalid`."
-    },
     "Answers": {
       "type": "object",
       "additionalProperties": {},
       "description": "Answers keyed by property name in `answers_schema`."
+    },
+    "AnswersConfirmation": {
+      "type": "object",
+      "properties": {
+        "mode": {
+          "type": "string",
+          "const": "form"
+        },
+        "message": {
+          "type": "string",
+          "description": "Each answer in plain words, the product and the seller. It MUST ask the customer to confirm only when each answer is true and complete, and MUST say that a false answer can cancel the cover or a claim."
+        },
+        "requestedSchema": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "object"
+            },
+            "properties": {
+              "type": "object",
+              "properties": {
+                "answers_true": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "const": "boolean"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "description": {
+                      "type": "string"
+                    },
+                    "default": {
+                      "type": "boolean",
+                      "const": false
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title"
+                  ]
+                }
+              },
+              "required": [
+                "answers_true"
+              ]
+            },
+            "required": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "const": "answers_true"
+              },
+              "minItems": 1,
+              "maxItems": 1
+            }
+          },
+          "required": [
+            "type",
+            "properties",
+            "required"
+          ]
+        }
+      },
+      "required": [
+        "mode",
+        "message",
+        "requestedSchema"
+      ],
+      "description": "The confirmation of the answers: the `params` of the MCP form-mode elicitation (`elicitation/create`) that the server sends in the result of `quote` when the answers are complete and valid. On MCP 2026-07-28 it is an input request of an `input_required` result, and the client calls `quote` again with the customer's response. The host shows the form to the customer and returns the response. The agent never answers it.\n\nThe server MUST NOT return a complete quote, with offers or with `no_offer`, before the customer accepts this form with `answers_true: true` for these exact answers and options. When the client calls `quote` again with the response, the server MUST check that the answers and the options are the ones that the form showed, for example with an HMAC in `requestState`. When the client declares no form-mode elicitation, the server returns `confirmation_unavailable`. When the customer declines or cancels, it returns `answers_not_confirmed`.\n\nThe server MUST keep the confirmation with each offer: the answers, the message shown, and the time."
     },
     "AnswersSchema": {
       "type": "object",
@@ -999,7 +998,6 @@
         "no_entry",
         "licence_not_active",
         "name_mismatch",
-        "role_not_covered",
         "subdivision_not_covered",
         "line_not_covered"
       ]
@@ -1018,7 +1016,8 @@
           "description": "The `key` of the tier of the product that this offer prices. The cover of its pricing is the cover of that tier for this customer."
         },
         "provider": {
-          "$ref": "#/definitions/ProviderRef"
+          "$ref": "#/definitions/ProviderRef",
+          "description": "The insurer of this offer. The agent shows its name with the offer, because the customer must know it before they commit."
         },
         "pricing": {
           "$ref": "#/definitions/Pricing",
@@ -1176,7 +1175,7 @@
         },
         "provider": {
           "$ref": "#/definitions/ProviderRef",
-          "description": "Provider of the product, when it is not the seller."
+          "description": "Provider of the product, when it is not the seller. A seller MAY leave it out, for example a marketplace whose offers name the insurer."
         },
         "underwriting_scope": {
           "$ref": "#/definitions/UnderwritingScope",
@@ -1290,7 +1289,7 @@
         },
         "domain": {
           "type": "string",
-          "description": "Domain the provider controls, so that an agent can find it in the registry."
+          "description": "Domain the provider controls."
         },
         "lei": {
           "$ref": "#/definitions/Lei",
@@ -1301,16 +1300,14 @@
           "items": {
             "$ref": "#/definitions/Licence"
           },
-          "description": "The register entries that allow the provider to carry the risk, for example its authorisation as an insurer. At least one.",
-          "minItems": 1
+          "description": "The register entries that allow the provider to carry the risk, for example its authorisation as an insurer."
         }
       },
       "required": [
         "name",
-        "role",
-        "licences"
+        "role"
       ],
-      "description": "The party that carries the risk."
+      "description": "The party that carries the risk. The licensed seller answers for the insurers it places cover with, so an agent does not check their licences. The customer still has to know who insures them before they commit."
     },
     "ProviderRole": {
       "type": "string",
@@ -1377,10 +1374,6 @@
           "$ref": "#/definitions/Answers",
           "description": "The answers that the agent has. Empty in a first call that has none."
         },
-        "answer_sources": {
-          "$ref": "#/definitions/AnswerSources",
-          "description": "Where each answer comes from, keyed like `answers`."
-        },
         "options": {
           "type": "array",
           "items": {
@@ -1394,10 +1387,9 @@
       },
       "required": [
         "product_id",
-        "answers",
-        "answer_sources"
+        "answers"
       ],
-      "description": "Params of `quote`.\n\nThe agent sends the answers that it has, even none. When answers are missing, the server returns `needs_input` with the questions of the product and the missing fields. The agent asks the customer, and calls `quote` again with all the answers. This one loop replaces the tools that give the questions, and the multi-step flow tools (`action`, `stateUpdates`, `sessionId`) that most servers use.\n\nThe server keeps the answers and their sources with each offer, until its `valid_until`. `submit_application` takes them from the offer, so the agent does not send them again."
+      "description": "Params of `quote`.\n\nThe agent sends the answers that it has, even none. When answers are missing, the server returns `needs_input` with the questions of the product and the missing fields. The agent asks the customer, and calls `quote` again with all the answers. This one loop replaces the tools that give the questions, and the multi-step flow tools (`action`, `stateUpdates`, `sessionId`) that most servers use.\n\nWhen the answers are complete and valid, the server asks the customer to confirm them before it prices (see `AnswersConfirmation`). The server keeps the confirmed answers with each offer, until its `valid_until`. `submit_application` takes them from the offer, so the agent does not send them again."
     },
     "QuoteResult": {
       "anyOf": [
@@ -1664,7 +1656,7 @@
         "offer_id",
         "parties"
       ],
-      "description": "Params of `submit_application`. The offer comes from a complete quote. The server takes the answers, their sources and the options from that quote, so the agent does not send them again. When the customer wants to change an answer, the agent calls `quote` again, and applies for an offer of the new quote."
+      "description": "Params of `submit_application`. The offer comes from a complete quote. The server takes the confirmed answers and the options from that quote, so the agent does not send them again. When the customer wants to change an answer, the agent calls `quote` again, and applies for an offer of the new quote."
     },
     "SubmitApplicationResult": {
       "type": "object",
@@ -1678,11 +1670,11 @@
         },
         "summary": {
           "type": "string",
-          "description": "The application in plain words, so that the customer can decide from it alone: the product, the tier, the insurer and the price. It MUST give each answer and its source, and MUST ask the customer to approve only when each answer is true and complete, so that the approval is also the customer's confirmation of the answers."
+          "description": "The application in plain words, so that the customer can decide from it alone: the product, the tier, the insurer, the price and each answer that the customer confirmed in `quote`."
         },
         "url": {
           "$ref": "#/definitions/Url",
-          "description": "The seller's page where the customer approves the application, then signs and pays. Before the customer can approve, the page MUST show the firm price, each answer with its source, and a link to each document of the product and of the offer with `required_before_commitment: true`. It MUST let the customer approve or refuse.\n\nThe page MUST take an approval only from a form that the person submits on it, never from a GET request, so that a link preview cannot approve. The URL MUST be on the domain of the seller, MUST hold a token of at least 128 bits of randomness that is neither the `application_id` nor the `application_key`, and MUST NOT contain personal data.\n\nOnly the customer acts on this page. An agent MUST NOT open it, fill it in or submit it, also when it can drive a browser."
+          "description": "The seller's page where the customer approves the application, then signs and pays. Before the customer can approve, the page MUST show the firm price, each confirmed answer, and a link to each document of the product and of the offer with `required_before_commitment: true`. It MUST let the customer approve or refuse.\n\nThe page MUST take an approval only from a form that the person submits on it, never from a GET request, so that a link preview cannot approve. The URL MUST be on the domain of the seller, MUST hold a token of at least 128 bits of randomness that is neither the `application_id` nor the `application_key`, and MUST NOT contain personal data.\n\nOnly the customer acts on this page. An agent MUST NOT open it, fill it in or submit it, also when it can drive a browser."
         },
         "expires_at": {
           "$ref": "#/definitions/DateTimeString",
@@ -1696,7 +1688,7 @@
         "url",
         "expires_at"
       ],
-      "description": "An application that waits for the customer. `submit_application` commits nothing. The customer approves the application on the seller's page at `url`, then signs and pays on the same site. When the client declares MCP URL-mode elicitation, the server SHOULD open the page with a URL-mode elicitation of `url`. Otherwise the agent gives the customer `url`.\n\nThe seller MUST keep what the customer approved, with the answers and their sources, the price and the documents, for the period that the law requires."
+      "description": "An application that waits for the customer. `submit_application` commits nothing. The customer approves the application on the seller's page at `url`, then signs and pays on the same site. When the client declares MCP URL-mode elicitation, the server SHOULD open the page with a URL-mode elicitation of `url`. Otherwise the agent gives the customer `url`.\n\nThe seller MUST keep what the customer approved, with the confirmed answers, the price and the documents, for the period that the law requires."
     },
     "ToolName": {
       "type": "string",
@@ -1842,19 +1834,11 @@
     "VerifyLicenceParams": {
       "type": "object",
       "properties": {
-        "capacity": {
-          "type": "string",
-          "enum": [
-            "distributor",
-            "provider"
-          ],
-          "description": "\"distributor\" for a seller, \"provider\" for the party that carries the risk, for example the insurer in `Offer.provider`."
-        },
         "subject": {
           "type": "object",
           "properties": {
             "domain": {
-              "description": "Domain of the MCP server or the website that receives the customer's answers. REQUIRED for a seller.",
+              "description": "Domain of the MCP server or the website of the seller, which receives the customer's answers.",
               "$ref": "#/definitions/DomainName"
             },
             "identifier": {
@@ -1866,6 +1850,9 @@
               "type": "string"
             }
           },
+          "required": [
+            "domain"
+          ],
           "additionalProperties": false
         },
         "country": {
@@ -1881,7 +1868,6 @@
         }
       },
       "required": [
-        "capacity",
         "subject",
         "country"
       ],

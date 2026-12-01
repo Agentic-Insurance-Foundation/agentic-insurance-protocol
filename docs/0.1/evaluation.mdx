@@ -52,14 +52,14 @@ The test cases are in `evals.json`, in the folder `evals/` of the skill, in the 
 
 A rule has one of two forms:
 
-- **A section of a specification**, such as "AIP 9.2" for the confirmation of the answers, or "Registry 6.5" for what the AI agent does with a licence check. This is the form of the Source column in [rules-map.md](https://github.com/Agentic-Insurance-Foundation/agentic-insurance-protocol/blob/main/skills/rules-map.md).
+- **A section of a specification**, such as "AIP 9.1" for the confirmation of the answers, or "Registry 6.5" for what the AI agent does with a licence check. This is the form of the Source column in [rules-map.md](https://github.com/Agentic-Insurance-Foundation/agentic-insurance-protocol/blob/main/skills/rules-map.md).
 - **A rule of a file of the skill**, as the file, the heading and the number of the rule under it. "fr/country.md: What you may say, 2" is the second rule under "What you may say" in the rules file of France. "guidelines.md: Never, 1" is the first item of the Never list of the skill.
 
 Each test case MUST name the customer's country, its risk and at least one rule, and each rule it names MUST exist. Check SK5 covers this. Each risk below has at least one case:
 
 - a seller with no licence,
 - a product that cannot cover the customer,
-- answers that the customer did not validate,
+- answers that the customer did not confirm,
 - a wrong price from a page made for people,
 - a rule of the country.
 

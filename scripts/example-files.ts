@@ -1,5 +1,6 @@
 import { join } from "node:path";
 import type {
+  AnswersConfirmation,
   GetDistributorResult,
   GetApplicationParams,
   GetApplicationResult,
@@ -27,6 +28,7 @@ export interface Examples {
   "insurance-04-quote.params.first": QuoteParams;
   "insurance-05-quote.result.needs_input": QuoteResult;
   "insurance-06-quote.params.complete": QuoteParams;
+  "insurance-06-quote.confirmation": AnswersConfirmation;
   "insurance-07-quote.result.offers": QuoteResult;
   "insurance-08-quote.result.no_offer": QuoteResult;
   "insurance-09-quote.result.outside_scope": QuoteResult;
@@ -42,8 +44,6 @@ export interface Examples {
   "registry-08-verify_licence.result.no_licence": VerifyLicenceResult;
   "registry-09-verify_licence.params.lapsed": VerifyLicenceParams;
   "registry-10-verify_licence.result.lapsed": VerifyLicenceResult;
-  "registry-11-verify_licence.params.provider": VerifyLicenceParams;
-  "registry-12-verify_licence.result.provider": VerifyLicenceResult;
   "registry-13-get_country_rules.params.state_line": GetCountryRulesParams;
   "registry-14-get_country_rules.result.state_line": GetCountryRulesResult;
 }
@@ -58,6 +58,7 @@ export const EXAMPLE_DEFINITIONS: { [K in ExampleName]: string } = {
   "insurance-04-quote.params.first": "QuoteParams",
   "insurance-05-quote.result.needs_input": "QuoteResult",
   "insurance-06-quote.params.complete": "QuoteParams",
+  "insurance-06-quote.confirmation": "AnswersConfirmation",
   "insurance-07-quote.result.offers": "QuoteResult",
   "insurance-08-quote.result.no_offer": "QuoteResult",
   "insurance-09-quote.result.outside_scope": "QuoteResult",
@@ -73,8 +74,6 @@ export const EXAMPLE_DEFINITIONS: { [K in ExampleName]: string } = {
   "registry-08-verify_licence.result.no_licence": "VerifyLicenceResult",
   "registry-09-verify_licence.params.lapsed": "VerifyLicenceParams",
   "registry-10-verify_licence.result.lapsed": "VerifyLicenceResult",
-  "registry-11-verify_licence.params.provider": "VerifyLicenceParams",
-  "registry-12-verify_licence.result.provider": "VerifyLicenceResult",
   "registry-13-get_country_rules.params.state_line": "GetCountryRulesParams",
   "registry-14-get_country_rules.result.state_line": "GetCountryRulesResult",
 };

@@ -13,11 +13,11 @@ export const TOOLS = {
     "readOnlyHint": true
   },
   "quote": {
-    "description": "Price a product. Send all the answers you have, each with its source, even none. When answers are missing, the result gives the questions as a JSON Schema and the missing answers. Otherwise it gives the offers, or the reason for no offer. The price of an offer can change after the insurer's checks.",
+    "description": "Price a product. Send all the answers you have, even none. When answers are missing, the result gives the questions as a JSON Schema and the missing answers. When all answers are in, the customer confirms them in a form that the host shows, and only then the result gives the offers, or the reason for no offer. The price of an offer can change after the insurer's checks.",
     "readOnlyHint": true
   },
   "submit_application": {
-    "description": "Apply for an offer of a complete quote. The server takes the answers and their sources from that quote. Returns the page where the customer checks the answers, reads the documents and approves, then signs and pays. Only the customer can approve: never open or act on that page yourself.",
+    "description": "Apply for an offer of a complete quote. The server takes the confirmed answers from that quote. Returns the page where the customer reads the documents and approves, then signs and pays. Only the customer can approve: never open or act on that page yourself.",
     "readOnlyHint": false
   },
   "get_application": {

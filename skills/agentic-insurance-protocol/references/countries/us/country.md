@@ -26,9 +26,9 @@ Each state regulates insurance with its own laws and its own insurance departmen
 
 ## Who may sell
 
-1. A person who sells, solicits or negotiates insurance in a state must hold a producer licence of that state for the line of authority. Check the seller with `verify_licence`, the capacity "distributor", the country US and the subdivision of the customer's state, for example US-TX, before you send any answer of the customer. Source: NAIC Producer Licensing Model Act, s. 3. Not reviewed.
+1. A person who sells, solicits or negotiates insurance in a state must hold a producer licence of that state for the line of authority. Check the seller with `verify_licence`, the country US and the subdivision of the customer's state, for example US-TX, before you send any answer of the customer. Source: NAIC Producer Licensing Model Act, s. 3. Not reviewed.
 2. A licence of one state does not cover a customer in another state. When the verdict is `not_licensed` with the reason `subdivision_not_covered` or `licence_not_active`, stop with this seller. Source: NAIC Producer Licensing Model Act, s. 3. Not reviewed.
-3. An insurer transacts insurance in a state only under a certificate of authority of that state. Check the insurer behind each offer in the same way, with the capacity "provider". Source: state insurance codes, for example Washington RCW 48.05.030(1). Not reviewed.
+3. An insurer transacts insurance in a state only under a certificate of authority of that state. A producer sells for an insurer only when that insurer appoints it, and places cover with an insurer that holds no certificate of the state (a surplus lines insurer) only under a surplus lines licence. So the licensed seller answers for the insurer, and you do not check the insurer yourself. Each offer names its insurer in `provider`: show that name with the offer. When the seller gives a notice that the insurer is not licensed in the state, for example that the state guaranty fund does not cover it, show the notice word for word with the offer. Source: state insurance codes, for example Washington RCW 48.05.030(1), and state surplus lines laws, for example California Insurance Code s. 1764.1. Not reviewed.
 
 ## What you may say
 

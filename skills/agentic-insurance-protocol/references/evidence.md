@@ -12,7 +12,7 @@ After a sale, the customer, the seller or a regulator can ask what happened: who
 | The product | `product_id`, each condition you checked, and what the customer said about it | `list_products` |
 | The documents | `title`, `url`, and when you gave each one to the customer | The `documents` of the product and of the offer |
 | The need | The customer's statement and its time | The conversation |
-| The answers | Each answer and its source, as you sent them in each call | `quote` |
+| The answers | Each answer as you sent it in each call, and the time when the customer confirmed them in the form | `quote` |
 | The offers you showed | `offer_id`, `pricing`, `provider` and `valid_until` | `quote` |
 | The application | `application_id`, `summary`, `expires_at`, and each state that you read | `submit_application` and `get_application` |
 
@@ -36,8 +36,8 @@ Your insurance with <seller trading name>
 
 Seller: <legal_name> (<domain>)
   Licence check: <verdict>, <register> <identifier>, on <checked_at>. Check id <check_id>.
-Insurer: <provider legal_name>
-  Licence check: <verdict>, <register> <identifier>, on <checked_at>. Check id <check_id>.
+Insurer: <provider name of the offer>
+  <the seller's notice about the insurer, word for word, when it gives one>
 
 Product: <product name>, <tier>
 Price: <amount> <currency> per <period>, <taxes included | taxes not included>
@@ -51,9 +51,9 @@ Waiting periods: <applies_to>: <days> days, for each cover
 Documents:
   <title>, <url>
 
-Your answers, and where each one came from:
-  <question>: <answer> (<you said it | your assistant read it from ... | <source_name>>)
-You confirmed these answers when you approved the application.
+Your answers:
+  <question>: <answer>
+You confirmed these answers in the seller's form on <time>, before the price.
 
 Application <application_id>: approved on the seller's page.
   You sign and pay on the seller's site, and the seller sends you the contract.

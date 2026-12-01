@@ -15,7 +15,8 @@ export const SKILL_HREF = `${DOCS_URL}/${VERSION}/skill`;
 export const SCHEMA_HREF = `/schemas/${VERSION}/schema.json`;
 export const TOOLS_HREF = `/schemas/${VERSION}/tools.json`;
 export const CONTEXT_HREF = "/context";
-export const PARTNER_EMAIL = "join-aip@agenticinsuranceprotocol.org";
+// The contact address of the press release, for partners, regulators and anyone who comments.
+export const PARTNER_EMAIL = "joinaip@agenticinsuranceprotocol.org";
 export const JOIN_HREF = "/join";
 export const SUBMIT_HREF = "/submit";
 

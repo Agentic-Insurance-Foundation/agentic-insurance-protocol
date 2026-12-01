@@ -14,7 +14,7 @@ import {
 } from "@/components/home/sale-stepper";
 import { actions, column, columns, Hero, heroTitle, lede, Section, SectionHead } from "@/components/section";
 import { readRepoJson } from "@/lib/repo-files";
-import { EVALUATION_HREF, JOIN_HREF, REGISTRY_HREF, REPO_URL, SKILL_HREF, SPEC_HREF, TAGLINE } from "@/lib/site";
+import { EVALUATION_HREF, JOIN_HREF, PARTNER_EMAIL, REGISTRY_HREF, REPO_URL, SKILL_HREF, SPEC_HREF, TAGLINE } from "@/lib/site";
 import { skillSteps, type SkillStep } from "@/lib/skill-content";
 import type { GetDistributorResult } from "@spec/schema";
 import { button, label } from "@/lib/ui";
@@ -35,7 +35,7 @@ const OWNERS = [
     proof: "The answer of the registry",
   },
   { step: "Advise, give the documents, quote and sell", owner: "The licensed seller, through its tools", proof: "The seller's record of the sale" },
-  { step: "Confirm each answer of the declaration", owner: "The customer", proof: "Their approval, which the seller keeps" },
+  { step: "Confirm each answer of the declaration, before the price", owner: "The customer, in a form that their AI app shows", proof: "Their confirmation, which the seller keeps" },
 ];
 
 /** A call of a tool, or the read of a file, shown in code. */
@@ -52,7 +52,7 @@ function call(
 /** A read that only the details of the step show, never the chat. */
 const quietly = (read: SaleCall): SaleCall => ({ ...read, quiet: true });
 
-/** What the customer does on the seller's page. The chat shows `label` after their name. */
+/** What the customer does outside the chat: on the seller's page, or in a form that their AI app shows. The chat shows `label` after their name. */
 function act(label: string, result: string): SaleCall {
   return { kind: "call", from: "customer", to: "seller", label, code: false, result };
 }
@@ -130,12 +130,14 @@ const SALE: Record<string, Omit<SaleStep, "title">> = {
     proof: "The scope of the product",
   },
   "Ask the questions and quote": {
-    text: "The AI agent sends Acme Pets what Alice already said. Acme Pets gives its questions, and asks only the ones that are still open. Then it gives two offers. The AI agent shows each offer in the seller's words, with no ranking. Only the seller advises.",
+    text: "The AI agent sends Acme Pets what Alice already said. Acme Pets gives its questions, and asks only the ones that are still open. When every answer is in, Acme Pets asks Alice to confirm them, in a form that her AI app shows and the AI agent cannot fill in. Only then does it give two offers. The AI agent shows each offer in the seller's words, with no ranking. Only the seller advises.",
     chat: [
       call("agent", "seller", "quote", "The seller's questions. The chat already answers most of them, so three are open: the cat's name, its breed, and whether it is spayed."),
       answer("Acme Pets has three quick questions: what's your cat's name, what breed is she, and is she spayed?"),
       say("Miso, a domestic shorthair, and yes, she's spayed."),
-      call("agent", "seller", "quote", "Two indicative offers"),
+      call("agent", "seller", "quote", "A form for Alice: each answer in plain words, and one box to confirm them. Her app shows it, and the AI agent never answers it."),
+      answer("Acme Pets wants you to check your answers before it gives a price. Your app is showing you the form."),
+      act("confirms her answers in the form her app shows", "Alice reads each answer, ticks the box and confirms. Her app sends the confirmation to Acme Pets with `quote`, and Acme Pets gives two indicative offers."),
       answer("Here are your two quotes, side by side. Acme Pets confirms the final price when you apply."),
       offers(
         { plan: "Essential", price: "$14.90", period: "/ month", facts: [["Annual limit", "$3,000"], ["Reimbursement", "70%"], ["Deductible", "$250"]] },
@@ -143,22 +145,22 @@ const SALE: Record<string, Omit<SaleStep, "title">> = {
       ),
     ],
     owner: "The licensed seller, through its tools",
-    proof: "The offers",
+    proof: "Alice's confirmation of her answers, and the offers",
   },
   Apply: {
-    text: "Alice picks an offer. The AI agent applies for it with the parties. It does not send the answers again, because Acme Pets takes them from the offer. Acme Pets returns a summary and the link to its page, and nothing is committed yet.",
+    text: "Alice picks an offer. The AI agent applies for it with the parties. It does not send the answers again, because Acme Pets takes the confirmed answers from the offer. Acme Pets returns a summary and the link to its page, and nothing is committed yet.",
     chat: [
       say("Let's go with Complete."),
-      call("agent", "seller", "submit_application", "A summary of the price and of each answer with its source, and the page where Alice approves"),
-      answer("Last step: on Acme Pets' page, check your answers, the price and the start date, then approve and pay. Here's the link."),
+      call("agent", "seller", "submit_application", "A summary of the price and of the answers Alice confirmed, and the page where she approves"),
+      answer("Last step: on Acme Pets' page, read the documents, check the price and the start date, then approve and pay. Here's the link."),
     ],
     owner: "The AI agent, with the seller's summary",
     proof: "The summary of the application",
   },
   "Get the customer's approval": {
-    text: "On Acme Pets' page, Alice reads each answer and its source, the documents and the final terms, and approves them once. Then she pays on the same page, so her card details never reach the AI agent. Acme Pets keeps what she approved.",
+    text: "On Acme Pets' page, Alice reads the documents, the final terms and the answers she confirmed, and approves them once. Then she pays on the same page, so her card details never reach the AI agent. Acme Pets keeps what she approved.",
     chat: [
-      act("approves the terms and pays on Acme Pets' page", "She checks each answer and its source, reads the documents, and approves the price, the start date, the insurer and the withdrawal period. Then she pays on the same page. The AI agent never sees the payment."),
+      act("approves the terms and pays on Acme Pets' page", "She reads the documents and the answers she confirmed, and approves the price, the start date, the insurer and the withdrawal period. Then she pays on the same page. The AI agent never sees the payment."),
       say("Done, I've paid."),
       quietly(call("agent", "seller", "get_application", "Approved by Alice")),
       answer("Great. Acme Pets will email you the policy, and I've saved a copy of everything."),
@@ -202,11 +204,12 @@ const COMPARISON: SaleStep[] = [
   },
   {
     title: "Quote with each seller",
-    text: "The AI agent sends each seller what Sam already said, and each seller lists the questions that are still open. Then each one gives its offer. The AI agent shows them side by side, with the same fields in the same order, so that Sam compares them alone. When Sam asks which one is best, the AI agent sends the question to the sellers.",
+    text: "The AI agent sends each seller what Sam already said, and each seller lists the questions that are still open. When every answer is in, each seller asks Sam to confirm them in a form that Sam's AI app shows. Then each one gives its offer. The AI agent shows them side by side, with the same fields in the same order, so that Sam compares them alone. When Sam asks which one is best, the AI agent sends the question to the sellers.",
     chat: [
       call("agent", "seller", "quote", "The questions of each seller. Two are open: the postcode and the floor area."),
       answer("Both insurers just need your postcode and roughly how big the flat is."),
       say("LS6, and about 55 square metres."),
+      act("confirms the answers in the form of each seller", "Each seller sends a form with Sam's answers in plain words. Sam's app shows both, and Sam confirms each one."),
       call("agent", "seller", "quote", "The indicative offer of each seller, and its statement of Sam's demands and needs"),
       answer("Here are both offers, laid out the same way so they're easy to compare. Each insurer confirms its final price when you buy."),
       offers(
@@ -222,7 +225,7 @@ const COMPARISON: SaleStep[] = [
   },
   {
     title: "Buy on the seller's site",
-    text: "Sam picks the offer of Example Home. Example Home is at level 2: it gives offers, and takes no application from an AI agent. The offer carries a link to Example Home's page, where Sam checks the answers, buys this exact offer and gives their bank details.",
+    text: "Sam picks the offer of Example Home. Example Home is at level 2: it gives offers, and takes no application from an AI agent. The offer carries a link to Example Home's page, where Sam buys this exact offer, with the answers they confirmed, and gives their bank details.",
     chat: [
       say("I'll take the Example Home one with the lower excess."),
       answer("Example Home finishes the purchase on their own site. This link takes you straight to your offer."),
@@ -243,7 +246,7 @@ function licenceStop(): SaleStep[] {
   const listed = readRepoJson<GetDistributorResult>("spec/examples/insurance-01-get_distributor.result.json");
   const named = readRepoJson<VerifyLicenceResult>("spec/examples/registry-06-verify_licence.result.licensed.json");
   const { params, outcome } = check;
-  if (params.capacity !== "distributor" || !params.subject.legal_name || !params.subject.identifier || outcome.verdict !== "not_licensed" || named.outcome.verdict !== "licensed") {
+  if (!params.subject.legal_name || !params.subject.identifier || outcome.verdict !== "not_licensed" || named.outcome.verdict !== "licensed") {
     throw new Error("app/page.tsx: the licence check of the example no longer gives not_licensed for a named seller");
   }
   const { domain, legal_name: name, identifier } = params.subject;
@@ -340,7 +343,7 @@ const AUDIENCES = [
     gain: "Buy the right product, from a licensed seller, at a real price, with the answers that you confirmed",
     points: [
       { lead: "See the full offer", text: "with its cover, limits, excess and documents, before you commit." },
-      { lead: "Confirm each answer", text: "yourself, on the seller's page, before you commit." },
+      { lead: "Confirm each answer", text: "yourself, in a form that your AI app shows, before you see a price." },
       { lead: "Pay on the seller's page,", text: "so your card details never reach the AI agent." },
     ],
   },
@@ -377,7 +380,7 @@ const PARTS = [
   {
     name: "The registry",
     who: "One, run by the AIP maintainers",
-    text: "Checks in the public registers of the customer's country that a seller, or the insurer behind an offer, holds a licence, and serves the rules of each country. It never chooses a seller, never sees a price and never gets customer data. Tomorrow, the regulators can own and control it directly.",
+    text: "Checks in the public registers of the customer's country that a seller holds a licence, and serves the rules of each country. It never chooses a seller, never sees a price and never gets customer data. Tomorrow, the regulators can own and control it directly.",
     tools: ["verify_licence", "get_country_rules"],
     href: REGISTRY_HREF,
     link: "Read the registry spec",
@@ -448,7 +451,7 @@ const COUNTRIES = [
     points: [
       {
         lead: "Each intermediary is in ORIAS.",
-        text: "The insurer behind the offer holds an ACPR authorisation or the passport of another EU country.",
+        text: "The insurer of each offer holds an ACPR authorisation or an EU passport, and the seller answers for it.",
       },
       {
         lead: "The advice belongs to the seller.",
@@ -531,7 +534,7 @@ export default function Home() {
             We think shared rules, agreed up front, would protect consumers and give carriers more confidence and a lower compliance risk. So we
             built the <strong>Agentic Insurance Protocol</strong>, or AIP, a first version intended to start that discussion between the industry
             and regulators. Over time, the regulator of each market could decide what an AI agent may do there, advice included, and own the tests
-            it must pass. In AIP, every sale goes through a licensed seller, and the buyer confirms each key answer themselves. AIP works alongside{" "}
+            it must pass. In AIP, every sale goes through a licensed seller, and the buyer confirms each answer themselves, before any price. AIP works alongside{" "}
             <a href="https://personalagentprotocol.org">PAP</a>, which tells the seller who the AI agent is, and adds what the law lets the agent do.
           </p>
         </SectionHead>
@@ -649,7 +652,8 @@ export default function Home() {
             Three sales, one in each country of draft 0.1. Alice insures her cat in Texas, as in the video, and the AI agent follows the{" "}
             {steps.length} steps of the skill. In the United Kingdom, Sam compares two sellers, and the AI agent must not rank their offers. A
             seller found on the web has no licence in France, so the AI agent stops before it sends any data.{" "}
-            <a href={`${SKILL_HREF}#what-the-ai-agent-does`}>Read each step of the skill</a>.
+            <a href={`${SKILL_HREF}#what-the-ai-agent-does`}>Read each step of the skill</a>, or{" "}
+            <a href={`${SPEC_HREF}#1-2-one-sale-call-by-call`}>every call of a sale</a>.
           </p>
         </SectionHead>
         <SaleStepper sales={sales(steps)} />
@@ -675,7 +679,8 @@ export default function Home() {
           <p>
             The first rules files, for the United States, the United Kingdom and France, come from the AIP maintainers, and no lawyer or regulator
             has reviewed them yet. We ask each regulator to review the file of its country, to change it, and to take it over, and we
-            invite insurers, technology providers and consumer representatives to comment on it.
+            invite insurers, technology providers and consumer representatives to comment on it. Write to us at{" "}
+            <a href={`mailto:${PARTNER_EMAIL}`}>{PARTNER_EMAIL}</a>.
           </p>
         </SectionHead>
         <div className={actions}>

@@ -187,16 +187,16 @@ Type: `insurer`.
 
 ### `ProviderRef`
 
-The party that carries the risk.
+The party that carries the risk. The licensed seller answers for the insurers it places cover with, so an agent does not check their licences. The customer still has to know who insures them before they commit.
 
 | Field | Type | Required | Description |
 |---|---|---|---|
 | `name` | string | Yes |  |
 | `legal_name` | string |  |  |
 | `role` | [`ProviderRole`](#providerrole) | Yes |  |
-| `domain` | string |  | Domain the provider controls, so that an agent can find it in the registry. |
+| `domain` | string |  | Domain the provider controls. |
 | `lei` | [`Lei`](#lei) |  | Legal Entity Identifier, when the provider has one. |
-| `licences` | list of [`Licence`](#licence) | Yes | The register entries that allow the provider to carry the risk, for example its authorisation as an insurer. At least one. |
+| `licences` | list of [`Licence`](#licence) |  | The register entries that allow the provider to carry the risk, for example its authorisation as an insurer. |
 
 ### `Product`
 
@@ -205,7 +205,7 @@ The party that carries the risk.
 | `product_id` | string | Yes |  |
 | `name` | string | Yes |  |
 | `line` | [`ProductLine`](#productline) | Yes |  |
-| `provider` | [`ProviderRef`](#providerref) |  | Provider of the product, when it is not the seller. |
+| `provider` | [`ProviderRef`](#providerref) |  | Provider of the product, when it is not the seller. A seller MAY leave it out, for example a marketplace whose offers name the insurer. |
 | `underwriting_scope` | [`UnderwritingScope`](#underwritingscope) | Yes | The risks the product can cover. A product MUST publish it. |
 | `summary` | string | Yes |  |
 | `tiers` | list of [`ProductTier`](#producttier) | Yes | The tiers of the product, each with its cover and no price, for example "Bronze", "Silver" and "Gold". A product with one level of cover has one tier. `quote` gives one offer for each tier that can cover the customer. |
@@ -311,59 +311,34 @@ Answers keyed by property name in `answers_schema`.
 
 Type: map of any.
 
-### `AnswerOrigin`
-
-Who produced the value of an answer.
-
-Type: one of `customer`, `agent`, `third_party`.
-
-### `AnswerSource`
-
-Where one answer comes from. `validated_by_customer` is true when the customer confirmed this value before the agent sent it. It is always true when the customer gave the value. An agent MUST NOT set `validated_by_customer` to true when the customer did not validate that answer.
-
-**`origin: customer`**
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `origin` | `customer` | Yes |  |
-| `validated_by_customer` | `true` | Yes |  |
-
-**`origin: agent`**
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `origin` | `agent` | Yes |  |
-| `validated_by_customer` | boolean | Yes |  |
-
-**`origin: third_party`**
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `origin` | `third_party` | Yes |  |
-| `validated_by_customer` | boolean | Yes |  |
-| `source_name` | string | Yes | The third party, by its kind and country, for example "vehicle register (FR)". |
-
-### `AnswerSources`
-
-The source of each answer, keyed like `answers`. An agent MUST give a source for each answer, and no source for a key that has no answer. Otherwise the server returns `answers_invalid`.
-
-Type: map of [`AnswerSource`](#answersource).
-
 ### `QuoteParams`
 
 Params of `quote`.
 
 The agent sends the answers that it has, even none. When answers are missing, the server returns `needs_input` with the questions of the product and the missing fields. The agent asks the customer, and calls `quote` again with all the answers. This one loop replaces the tools that give the questions, and the multi-step flow tools (`action`, `stateUpdates`, `sessionId`) that most servers use.
 
-The server keeps the answers and their sources with each offer, until its `valid_until`. `submit_application` takes them from the offer, so the agent does not send them again.
+When the answers are complete and valid, the server asks the customer to confirm them before it prices (see [`AnswersConfirmation`](#answersconfirmation)). The server keeps the confirmed answers with each offer, until its `valid_until`. `submit_application` takes them from the offer, so the agent does not send them again.
 
 | Field | Type | Required | Description |
 |---|---|---|---|
 | `product_id` | string | Yes |  |
 | `answers` | [`Answers`](#answers) | Yes | The answers that the agent has. Empty in a first call that has none. |
-| `answer_sources` | [`AnswerSources`](#answersources) | Yes | Where each answer comes from, keyed like `answers`. |
 | `options` | list of string |  | Options the customer wants priced, by key (optional covers, extra services). |
 | `language` | [`LanguageTag`](#languagetag) |  |  |
+
+### `AnswersConfirmation`
+
+The confirmation of the answers: the `params` of the MCP form-mode elicitation (`elicitation/create`) that the server sends in the result of `quote` when the answers are complete and valid. On MCP 2026-07-28 it is an input request of an `input_required` result, and the client calls `quote` again with the customer's response. The host shows the form to the customer and returns the response. The agent never answers it.
+
+The server MUST NOT return a complete quote, with offers or with `no_offer`, before the customer accepts this form with `answers_true: true` for these exact answers and options. When the client calls `quote` again with the response, the server MUST check that the answers and the options are the ones that the form showed, for example with an HMAC in `requestState`. When the client declares no form-mode elicitation, the server returns `confirmation_unavailable`. When the customer declines or cancels, it returns `answers_not_confirmed`.
+
+The server MUST keep the confirmation with each offer: the answers, the message shown, and the time.
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `mode` | `form` | Yes |  |
+| `message` | string | Yes | Each answer in plain words, the product and the seller. It MUST ask the customer to confirm only when each answer is true and complete, and MUST say that a false answer can cancel the cover or a claim. |
+| `requestedSchema` | object with `type`, `properties`, `required` | Yes |  |
 
 ### `FieldIssue`
 
@@ -384,7 +359,7 @@ When a server implements `quote`, an agent MUST take the price, the cover, the l
 | `offer_id` | string | Yes |  |
 | `product_id` | string | Yes |  |
 | `tier` | string | Yes | The `key` of the tier of the product that this offer prices. The cover of its pricing is the cover of that tier for this customer. |
-| `provider` | [`ProviderRef`](#providerref) | Yes |  |
+| `provider` | [`ProviderRef`](#providerref) | Yes | The insurer of this offer. The agent shows its name with the offer, because the customer must know it before they commit. |
 | `pricing` | [`Pricing`](#pricing) | Yes | The price and the cover. A server SHOULD give `cover.excess`, `cover.limits` and `fees`. An empty `limits` means that the cover has no limit. |
 | `valid_until` | [`DateTimeString`](#datetimestring) | Yes | Last moment the customer can apply for the offer. |
 | `handoff_url` | [`Url`](#url) |  | Page where the customer continues with this exact offer on the seller's site. A server at level 2 MUST give it, because it takes no application. It MUST be on the domain of the seller or of the provider, and MUST NOT contain personal data. |
@@ -540,7 +515,7 @@ A person or organisation in the application. Data in a party MUST be limited to 
 
 ### `SubmitApplicationParams`
 
-Params of `submit_application`. The offer comes from a complete quote. The server takes the answers, their sources and the options from that quote, so the agent does not send them again. When the customer wants to change an answer, the agent calls `quote` again, and applies for an offer of the new quote.
+Params of `submit_application`. The offer comes from a complete quote. The server takes the confirmed answers and the options from that quote, so the agent does not send them again. When the customer wants to change an answer, the agent calls `quote` again, and applies for an offer of the new quote.
 
 | Field | Type | Required | Description |
 |---|---|---|---|
@@ -552,14 +527,14 @@ Params of `submit_application`. The offer comes from a complete quote. The serve
 
 An application that waits for the customer. `submit_application` commits nothing. The customer approves the application on the seller's page at `url`, then signs and pays on the same site. When the client declares MCP URL-mode elicitation, the server SHOULD open the page with a URL-mode elicitation of `url`. Otherwise the agent gives the customer `url`.
 
-The seller MUST keep what the customer approved, with the answers and their sources, the price and the documents, for the period that the law requires.
+The seller MUST keep what the customer approved, with the confirmed answers, the price and the documents, for the period that the law requires.
 
 | Field | Type | Required | Description |
 |---|---|---|---|
 | `application_id` | string | Yes |  |
 | `application_key` | [`ApplicationKey`](#applicationkey) | Yes | The key to read the application with `get_application`. See [`ApplicationKey`](#applicationkey). |
-| `summary` | string | Yes | The application in plain words, so that the customer can decide from it alone: the product, the tier, the insurer and the price. It MUST give each answer and its source, and MUST ask the customer to approve only when each answer is true and complete, so that the approval is also the customer's confirmation of the answers. |
-| `url` | [`Url`](#url) | Yes | The seller's page where the customer approves the application, then signs and pays. Before the customer can approve, the page MUST show the firm price, each answer with its source, and a link to each document of the product and of the offer with `required_before_commitment: true`. It MUST let the customer approve or refuse. The page MUST take an approval only from a form that the person submits on it, never from a GET request, so that a link preview cannot approve. The URL MUST be on the domain of the seller, MUST hold a token of at least 128 bits of randomness that is neither the `application_id` nor the `application_key`, and MUST NOT contain personal data. Only the customer acts on this page. An agent MUST NOT open it, fill it in or submit it, also when it can drive a browser. |
+| `summary` | string | Yes | The application in plain words, so that the customer can decide from it alone: the product, the tier, the insurer, the price and each answer that the customer confirmed in `quote`. |
+| `url` | [`Url`](#url) | Yes | The seller's page where the customer approves the application, then signs and pays. Before the customer can approve, the page MUST show the firm price, each confirmed answer, and a link to each document of the product and of the offer with `required_before_commitment: true`. It MUST let the customer approve or refuse. The page MUST take an approval only from a form that the person submits on it, never from a GET request, so that a link preview cannot approve. The URL MUST be on the domain of the seller, MUST hold a token of at least 128 bits of randomness that is neither the `application_id` nor the `application_key`, and MUST NOT contain personal data. Only the customer acts on this page. An agent MUST NOT open it, fill it in or submit it, also when it can drive a browser. |
 | `expires_at` | [`DateTimeString`](#datetimestring) | Yes | Last moment the customer can approve. After it, the application is `expired`. |
 
 ### `ApplicationKey`
@@ -596,7 +571,7 @@ Result of `get_application`. When the `application_key` is not the key of the ap
 
 ### `AipErrorCode`
 
-Type: one of `invalid_params`, `rate_limited`, `unavailable`, `not_supported`, `not_licensed`, `product_not_found`, `answers_invalid`, `offer_not_found`, `offer_expired`, `application_not_found`.
+Type: one of `invalid_params`, `rate_limited`, `unavailable`, `not_supported`, `not_licensed`, `product_not_found`, `confirmation_unavailable`, `answers_not_confirmed`, `offer_not_found`, `offer_expired`, `application_not_found`.
 
 ### `AipError`
 
@@ -676,7 +651,6 @@ Params of `verify_licence`. They name a company and a market, never a person.
 
 | Field | Type | Required | Description |
 |---|---|---|---|
-| `capacity` | one of `distributor`, `provider` | Yes | "distributor" for a seller, "provider" for the party that carries the risk, for example the insurer in [`Offer.provider`](#offer). |
 | `subject` | object with `domain`, `identifier`, `legal_name` | Yes |  |
 | `country` | [`CountryCode`](#countrycode) | Yes | Country where the customer buys. |
 | `subdivision` | [`SubdivisionCode`](#subdivisioncode) |  | Subdivision where the customer buys. REQUIRED in the United States. |
@@ -721,7 +695,7 @@ Type: one of `register`, `confirmed`, `claimed`, `not_linked`.
 
 ### `NotLicensedReason`
 
-Type: one of `no_entry`, `licence_not_active`, `name_mismatch`, `role_not_covered`, `subdivision_not_covered`, `line_not_covered`.
+Type: one of `no_entry`, `licence_not_active`, `name_mismatch`, `subdivision_not_covered`, `line_not_covered`.
 
 ### `UnknownReason`
 

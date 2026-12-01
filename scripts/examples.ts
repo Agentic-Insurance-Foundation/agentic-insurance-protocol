@@ -1,14 +1,13 @@
 // Builds the worked insurance flow. All companies, people and prices are fictional.
 // List the products with their scope, tiers and documents, quote a cat from the answers
 // that Alice already gave, get the questions that are still open, quote with every
-// answer, quote an older dog that gets no offer and a pet outside the scope, then
+// answer, have Alice confirm them in a form that her host shows, quote an older dog that gets no offer and a pet outside the scope, then
 // apply for the cat. Alice approves the application on Example Pets' page, and the
 // assistant reads where the application is.
 // Then the registry calls: load the rules of France, check three sellers and the insurer.
 // The AI agent finds a seller itself, and the registry only checks it.
 import type {
-  AnswerSource,
-  AnswerSources,
+  AnswersConfirmation,
   AnswersSchema,
   CoverLimit,
   CoverSummary,
@@ -176,21 +175,12 @@ const answersSchema: AnswersSchema = {
   required: ["country", "postal_code", "species", "pet_name", "breed", "sex", "is_neutered", "date_of_birth", "currently_insured"],
 };
 
-const fromCustomer: AnswerSource = { origin: "customer", validated_by_customer: true };
 const firstAnswers = { country: "FR", postal_code: "69003", species: "cat", pet_name: "Miso", breed: "European shorthair" };
-const firstSources: AnswerSources = {
-  country: fromCustomer,
-  postal_code: fromCustomer,
-  species: fromCustomer,
-  pet_name: fromCustomer,
-  breed: { origin: "agent", validated_by_customer: false },
-};
 
 await write("insurance-04-quote.params.first", {
   product_id: product.product_id,
   answers: firstAnswers,
-  answer_sources: firstSources,
-  language: "fr",
+  language: "en",
 });
 
 await write("insurance-05-quote.result.needs_input", {
@@ -204,7 +194,7 @@ await write("insurance-05-quote.result.needs_input", {
   ],
 });
 
-/* Quote with every answer. Alice gives most of them, and her vet clinic gives the date of birth. */
+/* Quote with every answer. Alice gives the rest of them in the conversation. */
 
 const answers = {
   ...firstAnswers,
@@ -214,21 +204,33 @@ const answers = {
   lifestyle: "indoor",
   currently_insured: false,
 };
-const sources: AnswerSources = {
-  ...firstSources,
-  sex: fromCustomer,
-  is_neutered: fromCustomer,
-  date_of_birth: { origin: "third_party", validated_by_customer: false, source_name: "veterinary clinic record (FR)" },
-  lifestyle: fromCustomer,
-  currently_insured: fromCustomer,
-};
-
 await write("insurance-06-quote.params.complete", {
   product_id: product.product_id,
   answers,
-  answer_sources: sources,
-  language: "fr",
+  language: "en",
 });
+
+/* The answers are complete, so Example Pets asks Alice to confirm them before it prices.
+   Her host shows this form. The AI agent never answers it. */
+
+const confirmation: AnswersConfirmation = {
+  mode: "form",
+  message:
+    "Example Pets needs you to check your answers for Essentiel cat insurance before it gives you a price. " +
+    "Miso is a female European shorthair cat, born on 1 April 2023, spayed, who stays indoors. " +
+    "She lives in France, postal code 69003, and is not insured today. " +
+    "Your answers are part of the contract: if one is false, Example Mutual can refuse to pay a claim or cancel the cover. " +
+    "Confirm only if each answer is true and complete.",
+  requestedSchema: {
+    type: "object",
+    properties: {
+      answers_true: { type: "boolean", title: "My answers are true and complete", default: false },
+    },
+    required: ["answers_true"],
+  },
+};
+
+await write("insurance-06-quote.confirmation", confirmation);
 
 const offer70: Offer = {
   offer_id: "of-3c81",
@@ -280,7 +282,7 @@ await write("insurance-09-quote.result.outside_scope", {
   },
 });
 
-/* Application. The server takes the answers and their sources from the offer. */
+/* Application. The server takes the confirmed answers from the offer. */
 
 const parties: Party[] = [
   {
@@ -297,11 +299,9 @@ await write("insurance-10-submit_application.params", { offer_id: offer70.offer_
 const summary =
   "Apply for Essentiel 70 cat insurance for Miso with Example Mutual: 14.90 EUR a month, " +
   "70% of vet costs up to 1,500 EUR a year, no excess, no fees. " +
-  "Check Miso's answers. You said: lives in France, postal code 69003, a female cat named Miso, spayed, stays indoors, not insured today. " +
-  "Your assistant read the breed from your photo, and you have not checked it yet: European shorthair. " +
-  "Your vet clinic's record gives the date of birth, and you have not checked it yet: 1 April 2023. " +
-  "If an answer is false, Example Mutual can refuse to pay a claim or cancel the cover. " +
-  "Approve only if each answer is true and complete. Then you sign and pay on the same page.";
+  "The answers you confirmed: a female European shorthair cat named Miso, born on 1 April 2023, spayed, stays indoors, " +
+  "lives in France, postal code 69003, not insured today. " +
+  "Read the documents, then approve. Then you sign and pay on the same page.";
 const applicationId = "app-3310";
 const applicationKey = "k9VdQ2xLm7Rt4Wb1Zp8NcY3s";
 
@@ -351,7 +351,6 @@ const orias = distributor.licences[0];
 if (!orias) throw new Error("the worked example distributor has no licence");
 
 const licensedParams: VerifyLicenceParams = {
-  capacity: "distributor",
   subject: { domain: distributor.domain },
   country: "FR",
   line: "pet",
@@ -405,7 +404,6 @@ await write(
 
 // A seller that the agent found on the web. Its legal notice gives an ORIAS number that does not exist.
 const noLicenceParams: VerifyLicenceParams = {
-  capacity: "distributor",
   subject: {
     domain: "petcover.example.com",
     identifier: { country: "FR", identifier_type: "orias_number", identifier: "99031742" },
@@ -451,7 +449,6 @@ await write("registry-14-get_country_rules.result.state_line", {
 
 // A US agency that the registry listed. Its Texas licence lapsed, so the registry removed it from the listing.
 const lapsedParams: VerifyLicenceParams = {
-  capacity: "distributor",
   subject: { domain: "agency.example.com" },
   country: "US",
   subdivision: "US-TX",
@@ -500,46 +497,6 @@ await write("registry-10-verify_licence.result.lapsed", {
       "Example Pet Agency LLC holds no active licence in Texas. Its Texas licence ended on 31 August 2026. Its licence in Oklahoma is active, but it does not cover a customer in Texas.",
   },
   checked_at: "2026-10-21T15:40:01-05:00",
-});
-
-// Before it asks the questions, the agent checks the insurer that carries the risk, from Product.provider.
-// A provider check can use the register entry alone.
-const regafi = insurer.licences[0];
-if (!regafi) throw new Error("the worked example insurer has no licence");
-const providerParams: VerifyLicenceParams = {
-  capacity: "provider",
-  subject: { identifier: { country: regafi.country, identifier_type: regafi.identifier_type, identifier: regafi.identifier } },
-  country: "FR",
-  line: "pet",
-};
-await write("registry-11-verify_licence.params.provider", providerParams);
-await write("registry-12-verify_licence.result.provider", {
-  check_id: "chk-4d3c",
-  params: providerParams,
-  subject: { ...(insurer.legal_name ? { legal_name: insurer.legal_name } : {}), ...(insurer.lei ? { lei: insurer.lei } : {}), listed: false },
-  licences: [
-    {
-      country: regafi.country,
-      regulator: regafi.regulator,
-      register: regafi.register,
-      identifier_type: regafi.identifier_type,
-      identifier: regafi.identifier,
-      role: regafi.role,
-      status: "active",
-      register_status: "Actif",
-      categories: ["Non-vie"],
-      name_in_register: "EXAMPLE MUTUAL ASSURANCES SA",
-      access: "api",
-      source_date: "2026-10-19",
-      checked_at: "2026-10-20T10:00:20+02:00",
-      source_url: "https://www.regafi.fr/",
-    },
-  ],
-  outcome: {
-    verdict: "licensed",
-    message: "Example Mutual Assurances SA is in the ACPR register of insurers, and its authorisation is active.",
-  },
-  checked_at: "2026-10-20T10:00:21+02:00",
 });
 
 console.log("examples written");

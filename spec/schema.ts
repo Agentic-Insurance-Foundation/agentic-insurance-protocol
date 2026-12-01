@@ -288,28 +288,31 @@ export interface GetDistributorResult {
 /** Role of the party that carries the risk. */
 export type ProviderRole = "insurer";
 
-/** The party that carries the risk. */
+/**
+ * The party that carries the risk. The licensed seller answers for the
+ * insurers it places cover with, so an agent does not check their licences.
+ * The customer still has to know who insures them before they commit.
+ */
 export interface ProviderRef {
   name: string;
   legal_name?: string;
   role: ProviderRole;
-  /** Domain the provider controls, so that an agent can find it in the registry. */
+  /** Domain the provider controls. */
   domain?: string;
   /** Legal Entity Identifier, when the provider has one. */
   lei?: Lei;
-  /**
-   * The register entries that allow the provider to carry the risk, for
-   * example its authorisation as an insurer. At least one.
-   * @minItems 1
-   */
-  licences: Licence[];
+  /** The register entries that allow the provider to carry the risk, for example its authorisation as an insurer. */
+  licences?: Licence[];
 }
 
 export interface Product {
   product_id: string;
   name: string;
   line: ProductLine;
-  /** Provider of the product, when it is not the seller. */
+  /**
+   * Provider of the product, when it is not the seller. A seller MAY leave it
+   * out, for example a marketplace whose offers name the insurer.
+   */
   provider?: ProviderRef;
   /** The risks the product can cover. A product MUST publish it. */
   underwriting_scope: UnderwritingScope;
@@ -469,40 +472,6 @@ export interface Answers {
   [key: string]: unknown;
 }
 
-/** Who produced the value of an answer. */
-export type AnswerOrigin =
-  /** The customer gave the value. */
-  | "customer"
-  /** The agent produced the value, for example from a photo or from earlier messages. */
-  | "agent"
-  /** A third party gave the value, for example a vehicle register or the previous insurer. */
-  | "third_party";
-
-/**
- * Where one answer comes from. `validated_by_customer` is true when the
- * customer confirmed this value before the agent sent it. It is always true
- * when the customer gave the value. An agent MUST NOT set
- * `validated_by_customer` to true when the customer did not validate that answer.
- */
-export type AnswerSource =
-  | { origin: "customer"; validated_by_customer: true }
-  | { origin: "agent"; validated_by_customer: boolean }
-  | {
-      origin: "third_party";
-      validated_by_customer: boolean;
-      /** The third party, by its kind and country, for example "vehicle register (FR)". */
-      source_name: string;
-    };
-
-/**
- * The source of each answer, keyed like `answers`. An agent MUST give a source
- * for each answer, and no source for a key that has no answer. Otherwise the
- * server returns `answers_invalid`.
- */
-export interface AnswerSources {
-  [key: string]: AnswerSource;
-}
-
 /**
  * Params of `quote`.
  *
@@ -513,19 +482,56 @@ export interface AnswerSources {
  * questions, and the multi-step flow tools (`action`, `stateUpdates`,
  * `sessionId`) that most servers use.
  *
- * The server keeps the answers and their sources with each offer, until its
- * `valid_until`. `submit_application` takes them from the offer, so the agent
- * does not send them again.
+ * When the answers are complete and valid, the server asks the customer to
+ * confirm them before it prices (see `AnswersConfirmation`). The server keeps
+ * the confirmed answers with each offer, until its `valid_until`.
+ * `submit_application` takes them from the offer, so the agent does not send
+ * them again.
  */
 export interface QuoteParams {
   product_id: string;
   /** The answers that the agent has. Empty in a first call that has none. */
   answers: Answers;
-  /** Where each answer comes from, keyed like `answers`. */
-  answer_sources: AnswerSources;
   /** Options the customer wants priced, by key (optional covers, extra services). */
   options?: string[];
   language?: LanguageTag;
+}
+
+/**
+ * The confirmation of the answers: the `params` of the MCP form-mode
+ * elicitation (`elicitation/create`) that the server sends in the result of
+ * `quote` when the answers are complete and valid. On MCP 2026-07-28 it is an
+ * input request of an `input_required` result, and the client calls `quote`
+ * again with the customer's response. The host shows the form to the customer
+ * and returns the response. The agent never answers it.
+ *
+ * The server MUST NOT return a complete quote, with offers or with `no_offer`,
+ * before the customer accepts this form with `answers_true: true` for these
+ * exact answers and options. When the client calls `quote` again with the
+ * response, the server MUST check that the answers and the options are the
+ * ones that the form showed, for example with an HMAC in `requestState`.
+ * When the client declares no form-mode elicitation, the server returns
+ * `confirmation_unavailable`. When the customer declines or cancels, it
+ * returns `answers_not_confirmed`.
+ *
+ * The server MUST keep the confirmation with each offer: the answers, the
+ * message shown, and the time.
+ */
+export interface AnswersConfirmation {
+  mode: "form";
+  /**
+   * Each answer in plain words, the product and the seller. It MUST ask the
+   * customer to confirm only when each answer is true and complete, and MUST
+   * say that a false answer can cancel the cover or a claim.
+   */
+  message: string;
+  requestedSchema: {
+    type: "object";
+    properties: {
+      answers_true: { type: "boolean"; title: string; description?: string; default?: false };
+    };
+    required: ["answers_true"];
+  };
 }
 
 export interface FieldIssue {
@@ -552,6 +558,7 @@ export interface Offer {
    * its pricing is the cover of that tier for this customer.
    */
   tier: string;
+  /** The insurer of this offer. The agent shows its name with the offer, because the customer must know it before they commit. */
   provider: ProviderRef;
   /**
    * The price and the cover. A server SHOULD give `cover.excess`,
@@ -733,7 +740,7 @@ export interface Party {
 
 /**
  * Params of `submit_application`. The offer comes from a complete quote. The
- * server takes the answers, their sources and the options from that quote, so
+ * server takes the confirmed answers and the options from that quote, so
  * the agent does not send them again. When the customer wants to change an
  * answer, the agent calls `quote` again, and applies for an offer of the new
  * quote.
@@ -752,8 +759,8 @@ export interface SubmitApplicationParams {
  * URL-mode elicitation, the server SHOULD open the page with a URL-mode
  * elicitation of `url`. Otherwise the agent gives the customer `url`.
  *
- * The seller MUST keep what the customer approved, with the answers and their
- * sources, the price and the documents, for the period that the law requires.
+ * The seller MUST keep what the customer approved, with the confirmed answers,
+ * the price and the documents, for the period that the law requires.
  */
 export interface SubmitApplicationResult {
   application_id: string;
@@ -761,16 +768,14 @@ export interface SubmitApplicationResult {
   application_key: ApplicationKey;
   /**
    * The application in plain words, so that the customer can decide from it
-   * alone: the product, the tier, the insurer and the price. It MUST give each
-   * answer and its source, and MUST ask the customer to approve only when each
-   * answer is true and complete, so that the approval is also the customer's
-   * confirmation of the answers.
+   * alone: the product, the tier, the insurer, the price and each answer that
+   * the customer confirmed in `quote`.
    */
   summary: string;
   /**
    * The seller's page where the customer approves the application, then signs
    * and pays. Before the customer can approve, the page MUST show the firm
-   * price, each answer with its source, and a link to each document of the
+   * price, each confirmed answer, and a link to each document of the
    * product and of the offer with `required_before_commitment: true`. It MUST
    * let the customer approve or refuse.
    *
@@ -840,8 +845,10 @@ export type AipErrorCode =
   | "not_licensed"
   /** No product has this `product_id`. */
   | "product_not_found"
-  /** An answer has no source, or a source has no answer. `fields` lists each one. */
-  | "answers_invalid"
+  /** The client declares no MCP form-mode elicitation, so the customer cannot confirm the answers, and the server gives no price. */
+  | "confirmation_unavailable"
+  /** The customer declined or cancelled the confirmation of the answers. */
+  | "answers_not_confirmed"
   /** No offer has this `offer_id`. */
   | "offer_not_found"
   /** The offer is past its `valid_until`. */
@@ -905,13 +912,13 @@ export const TOOLS: {
     level: 2,
     readOnlyHint: true,
     description:
-      "Price a product. Send all the answers you have, each with its source, even none. When answers are missing, the result gives the questions as a JSON Schema and the missing answers. Otherwise it gives the offers, or the reason for no offer. The price of an offer can change after the insurer's checks.",
+      "Price a product. Send all the answers you have, even none. When answers are missing, the result gives the questions as a JSON Schema and the missing answers. When all answers are in, the customer confirms them in a form that the host shows, and only then the result gives the offers, or the reason for no offer. The price of an offer can change after the insurer's checks.",
   },
   submit_application: {
     level: 3,
     readOnlyHint: false,
     description:
-      "Apply for an offer of a complete quote. The server takes the answers and their sources from that quote. Returns the page where the customer checks the answers, reads the documents and approves, then signs and pays. Only the customer can approve: never open or act on that page yourself.",
+      "Apply for an offer of a complete quote. The server takes the confirmed answers from that quote. Returns the page where the customer reads the documents and approves, then signs and pays. Only the customer can approve: never open or act on that page yourself.",
   },
   get_application: {
     level: 3,
@@ -928,7 +935,7 @@ export const COMMON_ERRORS: AipErrorCode[] = ["invalid_params", "rate_limited", 
 export const TOOL_ERRORS: { [K in ToolName]: AipErrorCode[] } = {
   get_distributor: [],
   list_products: [],
-  quote: ["product_not_found", "not_licensed", "answers_invalid"],
+  quote: ["product_not_found", "not_licensed", "confirmation_unavailable", "answers_not_confirmed"],
   submit_application: ["offer_not_found", "offer_expired", "not_licensed"],
   get_application: ["application_not_found"],
 };

@@ -74,19 +74,19 @@ function createServer(): McpServer {
     "quote",
     {
       description:
-        "Price a product. Send all the answers you have, each with its source, even none. When answers are missing, the result gives the questions as a JSON Schema and the missing answers. Otherwise it gives the offers, or the reason for no offer. The price of an offer can change after the insurer's checks.",
+        "Price a product. Send all the answers you have, even none. When answers are missing, the result gives the questions as a JSON Schema and the missing answers. When all answers are in, the customer confirms them in a form that the host shows, and only then the result gives the offers, or the reason for no offer. The price of an offer can change after the insurer's checks.",
       inputSchema: z.object({
         product_id: z.string(),
         answers: z.record(z.string(), z.unknown()),
-        answer_sources: z.record(z.string(), z.unknown()),
         options: z.array(z.string()).optional(),
         language: z.string().optional(),
       }),
       annotations: { readOnlyHint: true },
     },
     () =>
-      // TODO: the questions that are missing, or one offer for each tier, from your rating.
-      // Keep the answers and their sources with each offer, for submit_application.
+      // TODO: the questions that are missing. When the answers are complete, ask the customer to
+      // confirm them with a form-mode elicitation (AnswersConfirmation in the AIP schema), and only
+      // then give one offer for each tier, from your rating. Keep the confirmed answers with each offer.
       fail("product_not_found", "This server has no product yet."),
   );
 
@@ -94,7 +94,7 @@ function createServer(): McpServer {
     "submit_application",
     {
       description:
-        "Apply for an offer of a complete quote. The server takes the answers and their sources from that quote. Returns the page where the customer checks the answers, reads the documents and approves, then signs and pays. Only the customer can approve: never open or act on that page yourself.",
+        "Apply for an offer of a complete quote. The server takes the confirmed answers from that quote. Returns the page where the customer reads the documents and approves, then signs and pays. Only the customer can approve: never open or act on that page yourself.",
       inputSchema: z.object({
         offer_id: z.string(),
         parties: z.array(z.record(z.string(), z.unknown())),
