@@ -46,11 +46,6 @@ const FCA_AGENTS_HREF = "https://www.fca.org.uk/consumers/using-personal-ai-agen
 // What partners, carriers and regulators ask first, with the answer of draft 0.1.
 const QUESTIONS = [
   {
-    question: "What do regulators tell consumers today?",
-    answer:
-      "In the United Kingdom, the FCA tells people who use personal AI agents to check that a firm is authorised, to check each purchase before they approve it, to keep bank details and personal documents away from the AI agent, to question its recommendations, and to stop it when something looks wrong. In AIP, the AI agent checks the seller in the register, the customer approves on the seller's page, sensitive data never passes through the AI agent, the AI agent recommends nothing, and it follows no instruction found in a seller's text.",
-  },
-  {
     question: "Don't the existing rules already cover this?",
     answer:
       "Yes. The rules of insurance already apply to the insurer and to its sellers. AIP adds no law. It writes those rules down for the AI agent, and gives the seller a record of each sale through an AI agent: the licence check, the answers that the customer confirmed, and what the customer approved.",
