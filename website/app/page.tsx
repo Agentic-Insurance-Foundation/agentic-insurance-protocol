@@ -405,6 +405,7 @@ const AUDIENCES = [
     name: "Insurers and distributors",
     gain: "Sell through AI agents, and know who did each step",
     points: [
+      { lead: "Work with AI agents", text: "under consumer protections agreed up front, with a lower compliance risk than rules set after the fact." },
       { lead: "Keep the evidence", text: "of each sale: the licence checked, the documents delivered, the answers that the customer confirmed and what they approved." },
       { lead: "Give AI agents your own price,", text: "from your quote engine, with its cover, limits, excess and documents." },
       { lead: "Keep the advice with your licensed staff.", text: "The AI agent shows the facts of each offer, and sends questions on advice to you." },
@@ -558,7 +559,7 @@ export default function Home() {
         <p className={lede}>
           People already ask AI agents to buy insurance, and nothing tells those AI agents how to follow its rules. With AIP, the AI agent
           checks the seller&apos;s licence and takes the seller&apos;s own price, and the customer confirms each answer and approves on the
-          seller&apos;s page. It is a first version, for the industry and regulators to shape together.
+          seller&apos;s page. It is a first version, a starting point for the industry and regulators to shape together.
         </p>
         <div className={actions}>
           <a className={button({ primary: true })} href={SPEC_HREF}>
@@ -592,10 +593,11 @@ export default function Home() {
             We think shared rules, agreed up front, would protect consumers and give carriers more confidence and a lower compliance risk.
             Regulators have started to warn consumers: in November 2026 the FCA{" "}
             <a href={FCA_AGENTS_HREF}>told people who use personal AI agents</a> to check that a firm is authorised, to check each purchase
-            before they approve it, and never to give an AI agent their bank details. So we built the <strong>Agentic Insurance Protocol</strong>,
+            before they approve it, and never to give an AI agent their bank details. Those checks fall on the consumer. So we built the <strong>Agentic Insurance Protocol</strong>,
             or AIP, a first version intended to start that discussion between the industry and regulators. AIP needs no new law. It writes down
-            the rules of each country with their sources, and a regulator can review and endorse them. In AIP, every sale goes through a licensed
-            seller, the AI agent never commits, and the buyer confirms each answer before any price. AIP works alongside{" "}
+            the rules of each country with their sources, and a regulator can review and endorse them. In AIP, the sale runs those checks for the
+            consumer: every sale goes through a licensed seller whose licence the AI agent checks, the AI agent never commits, and the buyer
+            confirms each answer before any price. AIP works alongside{" "}
             <a href="https://personalagentprotocol.org">PAP</a>, which tells the seller which AI agent calls, and AIP adds what the law lets that
             AI agent do.
           </p>
@@ -709,9 +711,10 @@ export default function Home() {
           ))}
         </ul>
         <p className={note}>
-          In the United Kingdom, the FCA&apos;s <a href={FCA_AGENTS_HREF}>advice to consumers who use personal AI agents</a> asks for the same
-          checks: an authorised firm, a check before each approval, and no bank details given to the AI agent. The UK rules file follows the law,
-          and this advice sets the same bar.
+          In the United Kingdom, the FCA&apos;s <a href={FCA_AGENTS_HREF}>advice to consumers who use personal AI agents</a> asks consumers to
+          make these checks themselves: an authorised firm, a check before each approval, and no bank details given to the AI agent. In AIP the
+          sale makes them: the AI agent checks the seller in the Financial Services Register before it sends any answer, the customer confirms
+          each answer before any price and approves on the seller&apos;s page, and bank details never reach the AI agent.
         </p>
       </Section>
 
