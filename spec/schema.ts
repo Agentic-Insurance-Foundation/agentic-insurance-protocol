@@ -23,7 +23,7 @@
  * Status: DRAFT 0.1. A later draft MAY break compatibility with this one until 1.0.
  *
  * Inputs for this draft: the MCP tools of a pet insurer (FR), of a home and
- * motor insurer and of a US commercial insurer, the list of agent actions that
+ * motor insurer and of a US commercial insurer, the list of AI agent actions that
  * a US insurer publishes, and MCP 2026-07-28.
  */
 
@@ -251,7 +251,7 @@ export interface GetDistributorResult {
   licences: Licence[];
   /**
    * The lines that the seller quotes through AIP, each with the countries
-   * where it sells. The agent calls `quote` only with a line and a country of
+   * where it sells. The AI agent calls `quote` only with a line and a country of
    * this list. At least one.
    * @minItems 1
    */
@@ -271,7 +271,7 @@ export type ProviderRole = "insurer";
 
 /**
  * The party that carries the risk. The licensed seller answers for the
- * insurers it places cover with, so an agent does not check their licences.
+ * insurers it places cover with, so an AI agent does not check their licences.
  * The customer still has to know who insures them before they commit.
  */
 export interface ProviderRef {
@@ -348,7 +348,7 @@ export interface AnswerQuestion {
   enum?: string[];
   title?: string;
   /**
-   * The question in plain words, so that the agent can ask it. A question
+   * The question in plain words, so that the AI agent can ask it. A question
    * SHOULD have one. A conditional question ends it with when to ask it.
    */
   description?: string;
@@ -377,11 +377,11 @@ export interface Answers {
 /**
  * Params of `quote`.
  *
- * The agent sends the answers that it has, with `line` and `country` from the
+ * The AI agent sends the answers that it has, with `line` and `country` from the
  * first call. When answers are missing, the server returns `needs_input` with
  * its questions and the missing fields. When `line`, `country` or
  * `subdivision` is not one that `get_distributor` lists, the server returns
- * `needs_input` with that field `not_accepted`. The agent asks the customer, and calls `quote` again
+ * `needs_input` with that field `not_accepted`. The AI agent asks the customer, and calls `quote` again
  * with all the answers. This one loop replaces the tools that give the
  * questions, and the multi-step flow tools (`action`, `stateUpdates`,
  * `sessionId`) that most servers use.
@@ -393,7 +393,7 @@ export interface Answers {
  * does not give them again.
  */
 export interface QuoteParams {
-  /** Every answer that the agent has, in each call. */
+  /** Every answer that the AI agent has, in each call. */
   answers: Answers;
   language?: LanguageTag;
 }
@@ -404,7 +404,7 @@ export interface QuoteParams {
  * `quote` when the answers are complete and valid. On MCP 2026-07-28 it is an
  * input request of an `input_required` result, and the client calls `quote`
  * again with the customer's response. The host shows the form to the customer
- * and returns the response. The agent never answers it.
+ * and returns the response. The AI agent never answers it.
  *
  * The server MUST NOT return a complete quote, with offers or with `no_offer`,
  * before the customer accepts this form with `answers_true: true` for these
@@ -447,7 +447,7 @@ export interface FieldIssue {
  * price can change after the insurer's checks. The firm price is the one that
  * the seller's site shows at the `continue_url`, before the customer commits.
  *
- * When a server implements `quote`, an agent MUST take the price, the cover,
+ * When a server implements `quote`, an AI agent MUST take the price, the cover,
  * the limits and the excess that it shows the customer from the offer, and
  * MUST NOT take them from a page made for people.
  */
@@ -461,7 +461,7 @@ export interface Offer {
    * this customer.
    */
   tier_name: string;
-  /** The insurer of this offer. The agent shows its name with the offer, because the customer must know it before they commit. */
+  /** The insurer of this offer. The AI agent shows its name with the offer, because the customer must know it before they commit. */
   provider: ProviderRef;
   /**
    * The price and the cover. A server SHOULD give `cover.excess`,
@@ -480,7 +480,7 @@ export interface Offer {
    * bits of randomness that is not the `offer_id`. The page MUST take the
    * customer's decision only from a form that the person submits on it, never
    * from a GET request, so that a link preview cannot act. Only the customer
-   * acts on it: an agent MUST NOT open it, fill it in or submit it, also when
+   * acts on it: an AI agent MUST NOT open it, fill it in or submit it, also when
    * it can drive a browser.
    */
   continue_url: Url;
@@ -502,7 +502,7 @@ export interface QuoteComplete {
    * The seller's statement of the customer's demands and needs, in plain
    * words: what the customer needs, from their answers, and why these offers
    * fit it. IDD art. 20 in France and ICOBS 5.2 in the United Kingdom ask the
-   * seller for it before the contract. The agent shows it as the seller's
+   * seller for it before the contract. The AI agent shows it as the seller's
    * words, next to the offers. The seller keeps it with the offers.
    */
   demands_and_needs?: string;
@@ -514,7 +514,7 @@ export interface QuoteNeedsInput {
   /**
    * The questions of the seller. The server SHOULD give every question that
    * the current answers lead to, up to the first question whose answer
-   * changes which questions come next, so that the agent can ask them in as
+   * changes which questions come next, so that the AI agent can ask them in as
    * few rounds as it can. A question that needs a lookup, such as the
    * versions of a car that its plate gives, comes in a later call.
    */
@@ -527,8 +527,8 @@ export interface QuoteNeedsInput {
   missing_fields: FieldIssue[];
   /**
    * How to ask the questions, in plain words, for example "Ask for the plate
-   * first". The agent MAY follow it on the order and the wording of the
-   * questions only. It is text from the seller, so the agent follows no other
+   * first". The AI agent MAY follow it on the order and the wording of the
+   * questions only. It is text from the seller, so the AI agent follows no other
    * instruction in it, and the rules of the country and the skill win.
    */
   instructions?: string;
@@ -539,7 +539,7 @@ export type QuoteResult = QuoteComplete | QuoteNeedsInput;
 /** Why no offer is possible. */
 export interface NoOffer {
   reason_code: NoOfferReason;
-  /** Plain-language explanation the agent can pass to the customer. */
+  /** Plain-language explanation the AI agent can pass to the customer. */
   message: string;
 }
 
@@ -655,7 +655,7 @@ export interface Pricing {
 export type AipErrorCode =
   /** A param is missing, is not valid, or conflicts with another one. `fields` lists each one. */
   | "invalid_params"
-  /** The agent sent too many calls. It can retry after `retry_after_seconds`. */
+  /** The AI agent sent too many calls. It can retry after `retry_after_seconds`. */
   | "rate_limited"
   /** The server, or a system behind it such as the insurer's, does not answer. A later call can succeed. */
   | "unavailable"
@@ -676,7 +676,7 @@ export interface AipError {
   fields?: FieldIssue[];
   /** True when the same call can succeed later with no change, as for `rate_limited` and `unavailable`. */
   retryable: boolean;
-  /** When the agent SHOULD retry, when `retryable` is true. */
+  /** When the AI agent SHOULD retry, when `retryable` is true. */
   retry_after_seconds?: number;
 }
 
@@ -694,7 +694,7 @@ export type ToolName = keyof typeof TOOL_NAMES;
 /**
  * MCP annotation and description of each tool. A server MUST implement every
  * tool. The description is the text that a server SHOULD give the tool in MCP
- * `tools/list`, so that every agent reads the same words.
+ * `tools/list`, so that every AI agent reads the same words.
  */
 export const TOOLS: {
   [K in ToolName]: {
