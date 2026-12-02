@@ -8,8 +8,7 @@ function escape(text: string): string {
 }
 
 const STYLE = `
-  :root { color-scheme: light dark; --ink: #0b1b32; --muted: #465468; --line: #e7e1d8; --surface: #f7f4ef; --accent: #a85c2c; --bg: #fff; }
-  @media (prefers-color-scheme: dark) { :root { --ink: #eef2f7; --muted: #b4bfce; --line: #223049; --surface: #111c2e; --accent: #d08850; --bg: #0a1322; } }
+  :root { color-scheme: light; --ink: #0b1b32; --muted: #465468; --line: #e7e1d8; --surface: #f7f4ef; --accent: #a85c2c; --bg: #fff; }
   body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
   main { max-width: 680px; margin: 0 auto; padding: 32px max(16px, env(safe-area-inset-left)); display: grid; gap: 24px; }
   h1 { font-size: 28px; line-height: 1.2; margin: 0; }
