@@ -46,8 +46,8 @@ export type ClaimedLicence = {
   role: string;
 };
 
-// What get_distributor returns, for the step of the licences and for the request.
-export type Distributor = {
+// What get_seller_info returns, for the step of the licences and for the request.
+export type SellerInfo = {
   legalName: string;
   roles: string[];
   countries: string[];
@@ -56,9 +56,9 @@ export type Distributor = {
 
 export type ServerCheck =
   | { status: "invalid"; message: string }
-  | { status: "checked"; domain: string; passed: boolean; steps: CheckStep[]; distributor: Distributor | null };
+  | { status: "checked"; domain: string; passed: boolean; steps: CheckStep[]; sellerInfo: SellerInfo | null };
 
 // The licences that the test registry can check: those in one of its countries.
-export function checkableLicences(distributor: Distributor): ClaimedLicence[] {
-  return distributor.licences.filter((licence) => LISTING_COUNTRIES.some((country) => country.code === licence.country));
+export function checkableLicences(sellerInfo: SellerInfo): ClaimedLicence[] {
+  return sellerInfo.licences.filter((licence) => LISTING_COUNTRIES.some((country) => country.code === licence.country));
 }

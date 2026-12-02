@@ -7,12 +7,13 @@
 // Then the registry calls: load the rules of France, check three sellers and the insurer.
 // The AI agent finds a seller itself, and the registry only checks it.
 import type {
+  AipDocument,
   AnswersConfirmation,
   AnswersSchema,
   CoverLimit,
   CoverSummary,
   DateTimeString,
-  GetDistributorResult,
+  GetSellerInfoResult,
   InsuranceDocument,
   Offer,
   ProviderRef,
@@ -31,7 +32,7 @@ async function write<K extends ExampleName>(name: K, data: Examples[K]): Promise
   await Bun.write(examplePath(name), JSON.stringify(data, null, 2) + "\n");
 }
 
-/* Distributor */
+/* Seller */
 
 const insurer: ProviderRef = {
   name: "Example Mutual",
@@ -52,7 +53,7 @@ const insurer: ProviderRef = {
   ],
 };
 
-const distributor: GetDistributorResult = {
+const sellerInfo: GetSellerInfoResult = {
   legal_name: "Example Pets SAS",
   trading_name: "Example Pets",
   domain: "pets.example.com",
@@ -74,7 +75,17 @@ const distributor: GetDistributorResult = {
   aip: { version: "0.1" },
 };
 
-await write("insurance-01-get_distributor.result", distributor);
+await write("insurance-01-get_seller_info.result", sellerInfo);
+
+/* The AIP document of the seller, at https://pets.example.com/.well-known/aip.json */
+
+const aipDocument: AipDocument = {
+  domain: sellerInfo.domain,
+  mcp_url: `https://${sellerInfo.domain}/mcp`,
+  aip: sellerInfo.aip,
+};
+
+await write("insurance-00-aip", aipDocument);
 
 /* The cover of the two tiers, the option and the documents */
 
@@ -135,12 +146,12 @@ const answersSchema: AnswersSchema = {
 
 const firstAnswers = { line: "pet", country: "FR", postal_code: "69003", species: "cat", pet_name: "Miso", breed: "European shorthair" };
 
-await write("insurance-04-quote.params.first", {
+await write("insurance-04-get_quote.params.first", {
   answers: firstAnswers,
   language: "en",
 });
 
-await write("insurance-05-quote.result.needs_input", {
+await write("insurance-05-get_quote.result.needs_input", {
   status: "needs_input",
   answers_schema: answersSchema,
   missing_fields: [
@@ -162,7 +173,7 @@ const answers = {
   lifestyle: "indoor",
   currently_insured: false,
 };
-await write("insurance-06-quote.params.complete", {
+await write("insurance-06-get_quote.params.complete", {
   answers,
   language: "en",
 });
@@ -187,7 +198,7 @@ const confirmation: AnswersConfirmation = {
   },
 };
 
-await write("insurance-06-quote.confirmation", confirmation);
+await write("insurance-06-get_quote.confirmation", confirmation);
 
 const offer70: Offer = {
   offer_id: "of-3c81",
@@ -215,7 +226,7 @@ const offer90: Offer = {
   },
 };
 
-await write("insurance-07-quote.result.offers", {
+await write("insurance-07-get_quote.result.offers", {
   status: "complete",
   offers: [offer70, offer90],
   demands_and_needs:
@@ -226,7 +237,7 @@ await write("insurance-07-quote.result.offers", {
 
 /* A quote with no offer, and a country that the seller does not cover */
 
-await write("insurance-08-quote.result.no_offer", {
+await write("insurance-08-get_quote.result.no_offer", {
   status: "complete",
   offers: [],
   no_offer: {
@@ -236,9 +247,9 @@ await write("insurance-08-quote.result.no_offer", {
 });
 
 // An agent that follows the rules does not send this quote, because the lines of
-// get_distributor give France only. The server refuses the country anyway, before
+// get_seller_info give France only. The server refuses the country anyway, before
 // any other question.
-await write("insurance-09-quote.result.country_not_accepted", {
+await write("insurance-09-get_quote.result.country_not_accepted", {
   status: "needs_input",
   answers_schema: answersSchema,
   missing_fields: [{ field: "country", issue: "not_accepted", message: "Example Pets sells pet insurance in France only." }],
@@ -272,25 +283,25 @@ const rulesParams: GetCountryRulesParams = { country: "FR", line: "pet" };
 await write("registry-01-get_country_rules.params", rulesParams);
 await write("registry-02-get_country_rules.result", { files: [await rulesFile("fr/country.md", { country: "FR" })] });
 
-const orias = distributor.licences[0];
-if (!orias) throw new Error("the worked example distributor has no licence");
+const orias = sellerInfo.licences[0];
+if (!orias) throw new Error("the worked example seller has no licence");
 
 const licensedParams: VerifyLicenceParams = {
-  subject: { domain: distributor.domain },
+  subject: { domain: sellerInfo.domain },
   country: "FR",
   line: "pet",
 };
-const mcpUrl = `https://${distributor.domain}/mcp`;
+const mcpUrl = `https://${sellerInfo.domain}/mcp`;
 
 /** A check of Example Pets in ORIAS, as `verify_licence` gives it. The registry listed its server, so it gives its `mcp_url`. */
 function examplePetsCheck(checkId: string, readAt: DateTimeString, verdictAt: DateTimeString): VerifyLicenceResult {
-  if (!orias) throw new Error("the worked example distributor has no licence");
+  if (!orias) throw new Error("the worked example seller has no licence");
   return {
     check_id: checkId,
     params: licensedParams,
     subject: {
-      legal_name: distributor.legal_name,
-      domain: distributor.domain,
+      legal_name: sellerInfo.legal_name,
+      domain: sellerInfo.domain,
       domain_link: "register",
       listed: true,
       mcp_url: mcpUrl,

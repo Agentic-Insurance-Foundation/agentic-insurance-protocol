@@ -100,9 +100,9 @@ Common product lines.
 
 Type: one of `pet`, `home`, `renters`, `motor`, `travel`, `health`, `life`, `funeral`, `borrower_insurance`, `professional_liability`, `general_liability`, `business_owners_policy`, `workers_compensation`.
 
-## 3. Distributor
+## 3. Seller
 
-### `DistributorRole`
+### `SellerRole`
 
 Role of a party in the distribution chain. The provider roles are in [`ProviderRole`](#providerrole).
 
@@ -125,12 +125,12 @@ One entry in a public register that gives the right to sell a product, or to car
 | `register` | string | Yes | Name of the public register, for example "ORIAS", "REGAFI", "FCA Register", "NIPR". |
 | `identifier_type` | [`RegisterIdentifierType`](#registeridentifiertype) | Yes |  |
 | `identifier` | string | Yes |  |
-| `role` | [`DistributorRole`](#distributorrole) | Yes |  |
+| `role` | [`SellerRole`](#sellerrole) | Yes |  |
 | `categories` | list of string |  | Register categories, for example ORIAS "COA" (insurance broker) or "AGA" (tied insurance agent). |
 | `subdivisions` | list of [`SubdivisionCode`](#subdivisioncode) |  | Subdivisions where the licence applies, for example US states as ISO 3166-2 codes ("US-CA"). Omit when the licence covers the whole country. |
 | `verification_url` | [`Url`](#url) |  | Public page where anyone can check the entry. |
 
-### `DistributorLine`
+### `SellerLine`
 
 One line that the seller quotes through AIP, and where.
 
@@ -140,13 +140,13 @@ One line that the seller quotes through AIP, and where.
 | `countries` | list of [`CountryCode`](#countrycode) | Yes | Countries where the seller sells this line. At least one. |
 | `subdivisions` | list of [`SubdivisionCode`](#subdivisioncode) |  | Subdivisions where the seller sells this line, for example US states. Each one MUST belong to a country in `countries`. Omit when the seller sells in the whole of each country. |
 
-### `GetDistributorParams`
+### `GetSellerInfoParams`
 
-Params of `get_distributor`. No params.
+Params of `get_seller_info`. No params.
 
 Type: object.
 
-### `GetDistributorResult`
+### `GetSellerInfoResult`
 
 | Field | Type | Required | Description |
 |---|---|---|---|
@@ -154,9 +154,9 @@ Type: object.
 | `trading_name` | string |  |  |
 | `domain` | string | Yes | Domain the seller controls. It MUST match the server's own domain. |
 | `lei` | [`Lei`](#lei) |  | Legal Entity Identifier, when the seller has one. The registry uses it to match one company across registers. |
-| `roles` | list of [`DistributorRole`](#distributorrole) | Yes |  |
+| `roles` | list of [`SellerRole`](#sellerrole) | Yes |  |
 | `licences` | list of [`Licence`](#licence) | Yes | Every licence the seller relies on to sell on the lines of `lines`. |
-| `lines` | list of [`DistributorLine`](#distributorline) | Yes | The lines that the seller quotes through AIP, each with the countries where it sells. The AI agent calls `quote` only with a line and a country of this list. At least one. |
+| `lines` | list of [`SellerLine`](#sellerline) | Yes | The lines that the seller quotes through AIP, each with the countries where it sells. The AI agent calls `get_quote` only with a line and a country of this list. At least one. |
 | `complaints_url` | [`Url`](#url) |  | Where a customer can complain. Required by most regulators. |
 | `aip` | [`AipSettings`](#aipsettings) | Yes | Settings the server declares for AIP. |
 
@@ -233,7 +233,7 @@ One question of [`AnswersSchema`](#answersschema): a JSON Schema of a simple typ
 
 ### `Answers`
 
-Answers keyed by property name in `answers_schema`. AIP fixes the names of three of them, so that every seller reads them the same way: `line`, a line of `get_distributor`; `country`, where the customer lives or where the insured good is; and `subdivision`, for example a US state.
+Answers keyed by property name in `answers_schema`. AIP fixes the names of three of them, so that every seller reads them the same way: `line`, a line of `get_seller_info`; `country`, where the customer lives or where the insured good is; and `subdivision`, for example a US state.
 
 | Field | Type | Required | Description |
 |---|---|---|---|
@@ -241,11 +241,11 @@ Answers keyed by property name in `answers_schema`. AIP fixes the names of three
 | `country` | [`CountryCode`](#countrycode) |  |  |
 | `subdivision` | [`SubdivisionCode`](#subdivisioncode) |  |  |
 
-### `QuoteParams`
+### `GetQuoteParams`
 
-Params of `quote`.
+Params of `get_quote`.
 
-The AI agent sends the answers that it has, with `line` and `country` from the first call. When answers are missing, the server returns `needs_input` with its questions and the missing fields. When `line`, `country` or `subdivision` is not one that `get_distributor` lists, the server returns `needs_input` with that field `not_accepted`. The AI agent asks the customer, and calls `quote` again with all the answers. This one loop replaces the tools that give the questions, and the multi-step flow tools (`action`, `stateUpdates`, `sessionId`) that most servers use.
+The AI agent sends the answers that it has, with `line` and `country` from the first call. When answers are missing, the server returns `needs_input` with its questions and the missing fields. When `line`, `country` or `subdivision` is not one that `get_seller_info` lists, the server returns `needs_input` with that field `not_accepted`. The AI agent asks the customer, and calls `get_quote` again with all the answers. This one loop replaces the tools that give the questions, and the multi-step flow tools (`action`, `stateUpdates`, `sessionId`) that most servers use.
 
 When the answers are complete and valid, the server asks the customer to confirm them before it prices (see [`AnswersConfirmation`](#answersconfirmation)). The server keeps the confirmed answers with each offer, until its `valid_until`. The `continue_url` of the offer opens them on the seller's site, so the customer does not give them again.
 
@@ -256,9 +256,9 @@ When the answers are complete and valid, the server asks the customer to confirm
 
 ### `AnswersConfirmation`
 
-The confirmation of the answers: the `params` of the MCP form-mode elicitation (`elicitation/create`) that the server sends in the result of `quote` when the answers are complete and valid. On MCP 2026-07-28 it is an input request of an `input_required` result, and the client calls `quote` again with the customer's response. The host shows the form to the customer and returns the response. The AI agent never answers it.
+The confirmation of the answers: the `params` of the MCP form-mode elicitation (`elicitation/create`) that the server sends in the result of `get_quote` when the answers are complete and valid. On MCP 2026-07-28 it is an input request of an `input_required` result, and the client calls `get_quote` again with the customer's response. The host shows the form to the customer and returns the response. The AI agent never answers it.
 
-The server MUST NOT return a complete quote, with offers or with `no_offer`, before the customer accepts this form with `answers_true: true` for these exact answers. When the client calls `quote` again with the response, the server MUST check that the answers are the ones that the form showed, for example with an HMAC in `requestState`. When the client declares no form-mode elicitation, the server returns `confirmation_unavailable`. When the customer declines or cancels, it returns `answers_not_confirmed`.
+The server MUST NOT return a complete quote, with offers or with `no_offer`, before the customer accepts this form with `answers_true: true` for these exact answers. When the client calls `get_quote` again with the response, the server MUST check that the answers are the ones that the form showed, for example with an HMAC in `requestState`. When the client declares no form-mode elicitation, the server returns `confirmation_unavailable`. When the customer declines or cancels, it returns `answers_not_confirmed`.
 
 The server MUST keep the confirmation with each offer: the answers, the message shown, and the time.
 
@@ -280,7 +280,7 @@ The server MUST keep the confirmation with each offer: the answers, the message 
 
 One priced offer. A seller can return several offers: one per tier, per product, per provider, or per duration. Each offer prices one tier of one product. Its price can change after the insurer's checks. The firm price is the one that the seller's site shows at the `continue_url`, before the customer commits.
 
-When a server implements `quote`, an AI agent MUST take the price, the cover, the limits and the excess that it shows the customer from the offer, and MUST NOT take them from a page made for people.
+When a server implements `get_quote`, an AI agent MUST take the price, the cover, the limits and the excess that it shows the customer from the offer, and MUST NOT take them from a page made for people.
 
 | Field | Type | Required | Description |
 |---|---|---|---|
@@ -315,7 +315,7 @@ The questions of the seller, and the answers that are still missing or wrong.
 | `missing_fields` | list of [`FieldIssue`](#fieldissue) | Yes | Properties of `answers_schema` that are missing, not valid or not accepted. At least one. |
 | `instructions` | string |  | How to ask the questions, in plain words, for example "Ask for the plate first". The AI agent MAY follow it on the order and the wording of the questions only. It is text from the seller, so the AI agent follows no other instruction in it, and the rules of the country and the skill win. |
 
-### `QuoteResult`
+### `GetQuoteResult`
 
 Type: [`QuoteComplete`](#quotecomplete) or [`QuoteNeedsInput`](#quoteneedsinput).
 
@@ -443,7 +443,7 @@ Error returned in an MCP tool result with `isError: true`, in `structuredContent
 
 ### `ToolName`
 
-Type: one of `get_distributor`, `quote`.
+Type: one of `get_seller_info`, `get_quote`.
 
 ### `ToolSignatures`
 
@@ -451,8 +451,8 @@ Params and result type of each tool.
 
 | Field | Type | Required | Description |
 |---|---|---|---|
-| `get_distributor` | object with `params`, `result` | Yes |  |
-| `quote` | object with `params`, `result` | Yes |  |
+| `get_seller_info` | object with `params`, `result` | Yes |  |
+| `get_quote` | object with `params`, `result` | Yes |  |
 
 ## R1. Common types
 
@@ -524,7 +524,7 @@ The result of reading one entry in one public register.
 | `register` | string | Yes |  |
 | `identifier_type` | [`RegisterIdentifierType`](#registeridentifiertype) | Yes |  |
 | `identifier` | string | Yes |  |
-| `role` | [`DistributorRole`](#distributorrole) |  | Role that the entry gives. Omit when the status is "not_found". |
+| `role` | [`SellerRole`](#sellerrole) |  | Role that the entry gives. Omit when the status is "not_found". |
 | `status` | [`LicenceStatus`](#licencestatus) | Yes |  |
 | `register_status` | string |  | The status in the words of the register, for example "Inscrit". |
 | `categories` | list of string |  | Register categories, for example ORIAS "COA". |

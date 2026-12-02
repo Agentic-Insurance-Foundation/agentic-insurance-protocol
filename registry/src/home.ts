@@ -97,7 +97,7 @@ ${TEST_DATA ? `
 <ul>${registers}</ul>
 ` : ""}
 <h2>Submit your server</h2>
-<p>An insurer or a distributor submits its MCP server on the <a href="${LISTING_URL}">AIP site</a>. The site checks the server and its tools, and the AIP maintainers check each licence in its public register.</p>
+<p>An insurer or another seller submits its MCP server on the <a href="${LISTING_URL}">AIP site</a>. The site checks the server and its tools, and the AIP maintainers check each licence in its public register.</p>
 </main>
 </body>
 </html>

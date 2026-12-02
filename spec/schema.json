@@ -146,7 +146,7 @@
         }
       },
       "additionalProperties": {},
-      "description": "Answers keyed by property name in `answers_schema`. AIP fixes the names of three of them, so that every seller reads them the same way: `line`, a line of `get_distributor`; `country`, where the customer lives or where the insured good is; and `subdivision`, for example a US state."
+      "description": "Answers keyed by property name in `answers_schema`. AIP fixes the names of three of them, so that every seller reads them the same way: `line`, a line of `get_seller_info`; `country`, where the customer lives or where the insured good is; and `subdivision`, for example a US state."
     },
     "AnswersConfirmation": {
       "type": "object",
@@ -219,7 +219,7 @@
         "message",
         "requestedSchema"
       ],
-      "description": "The confirmation of the answers: the `params` of the MCP form-mode elicitation (`elicitation/create`) that the server sends in the result of `quote` when the answers are complete and valid. On MCP 2026-07-28 it is an input request of an `input_required` result, and the client calls `quote` again with the customer's response. The host shows the form to the customer and returns the response. The AI agent never answers it.\n\nThe server MUST NOT return a complete quote, with offers or with `no_offer`, before the customer accepts this form with `answers_true: true` for these exact answers. When the client calls `quote` again with the response, the server MUST check that the answers are the ones that the form showed, for example with an HMAC in `requestState`. When the client declares no form-mode elicitation, the server returns `confirmation_unavailable`. When the customer declines or cancels, it returns `answers_not_confirmed`.\n\nThe server MUST keep the confirmation with each offer: the answers, the message shown, and the time."
+      "description": "The confirmation of the answers: the `params` of the MCP form-mode elicitation (`elicitation/create`) that the server sends in the result of `get_quote` when the answers are complete and valid. On MCP 2026-07-28 it is an input request of an `input_required` result, and the client calls `get_quote` again with the customer's response. The host shows the form to the customer and returns the response. The AI agent never answers it.\n\nThe server MUST NOT return a complete quote, with offers or with `no_offer`, before the customer accepts this form with `answers_true: true` for these exact answers. When the client calls `get_quote` again with the response, the server MUST check that the answers are the ones that the form showed, for example with an HMAC in `requestState`. When the client declares no form-mode elicitation, the server returns `confirmation_unavailable`. When the customer declines or cancels, it returns `answers_not_confirmed`.\n\nThe server MUST keep the confirmation with each offer: the answers, the message shown, and the time."
     },
     "AnswersSchema": {
       "type": "object",
@@ -336,58 +336,6 @@
       "type": "string",
       "description": "A decimal number as a string, so that no value is lost to floating point, for example \"12.90\".",
       "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
-    },
-    "DistributorLine": {
-      "type": "object",
-      "properties": {
-        "line": {
-          "$ref": "#/definitions/ProductLine"
-        },
-        "countries": {
-          "type": "array",
-          "items": {
-            "$ref": "#/definitions/CountryCode"
-          },
-          "description": "Countries where the seller sells this line. At least one.",
-          "minItems": 1
-        },
-        "subdivisions": {
-          "type": "array",
-          "items": {
-            "$ref": "#/definitions/SubdivisionCode"
-          },
-          "description": "Subdivisions where the seller sells this line, for example US states. Each one MUST belong to a country in `countries`. Omit when the seller sells in the whole of each country."
-        }
-      },
-      "required": [
-        "line",
-        "countries"
-      ],
-      "description": "One line that the seller quotes through AIP, and where."
-    },
-    "DistributorRole": {
-      "anyOf": [
-        {
-          "$ref": "#/definitions/ProviderRole"
-        },
-        {
-          "type": "string",
-          "const": "broker"
-        },
-        {
-          "type": "string",
-          "const": "agent"
-        },
-        {
-          "type": "string",
-          "const": "mga"
-        },
-        {
-          "type": "string",
-          "const": "comparator"
-        }
-      ],
-      "description": "Role of a party in the distribution chain. The provider roles are in `ProviderRole`."
     },
     "DocumentType": {
       "type": "string",
@@ -511,11 +459,37 @@
       ],
       "description": "Result of `get_country_rules`: the file of the country first. Follow every file."
     },
-    "GetDistributorParams": {
+    "GetQuoteParams": {
       "type": "object",
-      "description": "Params of `get_distributor`. No params."
+      "properties": {
+        "answers": {
+          "$ref": "#/definitions/Answers",
+          "description": "Every answer that the AI agent has, in each call."
+        },
+        "language": {
+          "$ref": "#/definitions/LanguageTag"
+        }
+      },
+      "required": [
+        "answers"
+      ],
+      "description": "Params of `get_quote`.\n\nThe AI agent sends the answers that it has, with `line` and `country` from the first call. When answers are missing, the server returns `needs_input` with its questions and the missing fields. When `line`, `country` or `subdivision` is not one that `get_seller_info` lists, the server returns `needs_input` with that field `not_accepted`. The AI agent asks the customer, and calls `get_quote` again with all the answers. This one loop replaces the tools that give the questions, and the multi-step flow tools (`action`, `stateUpdates`, `sessionId`) that most servers use.\n\nWhen the answers are complete and valid, the server asks the customer to confirm them before it prices (see `AnswersConfirmation`). The server keeps the confirmed answers with each offer, until its `valid_until`. The `continue_url` of the offer opens them on the seller's site, so the customer does not give them again."
     },
-    "GetDistributorResult": {
+    "GetQuoteResult": {
+      "anyOf": [
+        {
+          "$ref": "#/definitions/QuoteComplete"
+        },
+        {
+          "$ref": "#/definitions/QuoteNeedsInput"
+        }
+      ]
+    },
+    "GetSellerInfoParams": {
+      "type": "object",
+      "description": "Params of `get_seller_info`. No params."
+    },
+    "GetSellerInfoResult": {
       "type": "object",
       "properties": {
         "legal_name": {
@@ -535,7 +509,7 @@
         "roles": {
           "type": "array",
           "items": {
-            "$ref": "#/definitions/DistributorRole"
+            "$ref": "#/definitions/SellerRole"
           }
         },
         "licences": {
@@ -548,9 +522,9 @@
         "lines": {
           "type": "array",
           "items": {
-            "$ref": "#/definitions/DistributorLine"
+            "$ref": "#/definitions/SellerLine"
           },
-          "description": "The lines that the seller quotes through AIP, each with the countries where it sells. The AI agent calls `quote` only with a line and a country of this list. At least one.",
+          "description": "The lines that the seller quotes through AIP, each with the countries where it sells. The AI agent calls `get_quote` only with a line and a country of this list. At least one.",
           "minItems": 1
         },
         "complaints_url": {
@@ -657,7 +631,7 @@
           "type": "string"
         },
         "role": {
-          "$ref": "#/definitions/DistributorRole"
+          "$ref": "#/definitions/SellerRole"
         },
         "categories": {
           "type": "array",
@@ -708,7 +682,7 @@
         },
         "role": {
           "description": "Role that the entry gives. Omit when the status is \"not_found\".",
-          "$ref": "#/definitions/DistributorRole"
+          "$ref": "#/definitions/SellerRole"
         },
         "status": {
           "$ref": "#/definitions/LicenceStatus"
@@ -951,7 +925,7 @@
         "continue_url",
         "documents"
       ],
-      "description": "One priced offer. A seller can return several offers: one per tier, per product, per provider, or per duration. Each offer prices one tier of one product. Its price can change after the insurer's checks. The firm price is the one that the seller's site shows at the `continue_url`, before the customer commits.\n\nWhen a server implements `quote`, an AI agent MUST take the price, the cover, the limits and the excess that it shows the customer from the offer, and MUST NOT take them from a page made for people."
+      "description": "One priced offer. A seller can return several offers: one per tier, per product, per provider, or per duration. Each offer prices one tier of one product. Its price can change after the insurer's checks. The firm price is the one that the seller's site shows at the `continue_url`, before the customer commits.\n\nWhen a server implements `get_quote`, an AI agent MUST take the price, the cover, the limits and the excess that it shows the customer from the offer, and MUST NOT take them from a page made for people."
     },
     "Premium": {
       "type": "object",
@@ -1142,32 +1116,6 @@
         "missing_fields"
       ],
       "description": "The questions of the seller, and the answers that are still missing or wrong."
-    },
-    "QuoteParams": {
-      "type": "object",
-      "properties": {
-        "answers": {
-          "$ref": "#/definitions/Answers",
-          "description": "Every answer that the AI agent has, in each call."
-        },
-        "language": {
-          "$ref": "#/definitions/LanguageTag"
-        }
-      },
-      "required": [
-        "answers"
-      ],
-      "description": "Params of `quote`.\n\nThe AI agent sends the answers that it has, with `line` and `country` from the first call. When answers are missing, the server returns `needs_input` with its questions and the missing fields. When `line`, `country` or `subdivision` is not one that `get_distributor` lists, the server returns `needs_input` with that field `not_accepted`. The AI agent asks the customer, and calls `quote` again with all the answers. This one loop replaces the tools that give the questions, and the multi-step flow tools (`action`, `stateUpdates`, `sessionId`) that most servers use.\n\nWhen the answers are complete and valid, the server asks the customer to confirm them before it prices (see `AnswersConfirmation`). The server keeps the confirmed answers with each offer, until its `valid_until`. The `continue_url` of the offer opens them on the seller's site, so the customer does not give them again."
-    },
-    "QuoteResult": {
-      "anyOf": [
-        {
-          "$ref": "#/definitions/QuoteComplete"
-        },
-        {
-          "$ref": "#/definitions/QuoteNeedsInput"
-        }
-      ]
     },
     "RegisterIdentifier": {
       "type": "object",
@@ -1389,6 +1337,58 @@
       ],
       "description": "One rules file of the AIP skill: Markdown with a YAML front matter that gives the same values as these fields."
     },
+    "SellerLine": {
+      "type": "object",
+      "properties": {
+        "line": {
+          "$ref": "#/definitions/ProductLine"
+        },
+        "countries": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/CountryCode"
+          },
+          "description": "Countries where the seller sells this line. At least one.",
+          "minItems": 1
+        },
+        "subdivisions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/SubdivisionCode"
+          },
+          "description": "Subdivisions where the seller sells this line, for example US states. Each one MUST belong to a country in `countries`. Omit when the seller sells in the whole of each country."
+        }
+      },
+      "required": [
+        "line",
+        "countries"
+      ],
+      "description": "One line that the seller quotes through AIP, and where."
+    },
+    "SellerRole": {
+      "anyOf": [
+        {
+          "$ref": "#/definitions/ProviderRole"
+        },
+        {
+          "type": "string",
+          "const": "broker"
+        },
+        {
+          "type": "string",
+          "const": "agent"
+        },
+        {
+          "type": "string",
+          "const": "mga"
+        },
+        {
+          "type": "string",
+          "const": "comparator"
+        }
+      ],
+      "description": "Role of a party in the distribution chain. The provider roles are in `ProviderRole`."
+    },
     "SourceAccess": {
       "type": "string",
       "enum": [
@@ -1406,21 +1406,21 @@
     "ToolName": {
       "type": "string",
       "enum": [
-        "get_distributor",
-        "quote"
+        "get_seller_info",
+        "get_quote"
       ]
     },
     "ToolSignatures": {
       "type": "object",
       "properties": {
-        "get_distributor": {
+        "get_seller_info": {
           "type": "object",
           "properties": {
             "params": {
-              "$ref": "#/definitions/GetDistributorParams"
+              "$ref": "#/definitions/GetSellerInfoParams"
             },
             "result": {
-              "$ref": "#/definitions/GetDistributorResult"
+              "$ref": "#/definitions/GetSellerInfoResult"
             }
           },
           "required": [
@@ -1428,14 +1428,14 @@
             "result"
           ]
         },
-        "quote": {
+        "get_quote": {
           "type": "object",
           "properties": {
             "params": {
-              "$ref": "#/definitions/QuoteParams"
+              "$ref": "#/definitions/GetQuoteParams"
             },
             "result": {
-              "$ref": "#/definitions/QuoteResult"
+              "$ref": "#/definitions/GetQuoteResult"
             }
           },
           "required": [
@@ -1445,8 +1445,8 @@
         }
       },
       "required": [
-        "get_distributor",
-        "quote"
+        "get_seller_info",
+        "get_quote"
       ],
       "description": "Params and result type of each tool."
     },

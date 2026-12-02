@@ -1,9 +1,10 @@
 import { join } from "node:path";
 import type {
+  AipDocument,
   AnswersConfirmation,
-  GetDistributorResult,
-  QuoteParams,
-  QuoteResult,
+  GetSellerInfoResult,
+  GetQuoteParams,
+  GetQuoteResult,
 } from "@spec/schema";
 import type {
   GetCountryRulesParams,
@@ -16,14 +17,15 @@ export const EXAMPLES_DIR = join(import.meta.dir, "..", "spec", "examples");
 
 /** Each example file, by name, with the schema type it must match. */
 export interface Examples {
-  "insurance-01-get_distributor.result": GetDistributorResult;
-  "insurance-04-quote.params.first": QuoteParams;
-  "insurance-05-quote.result.needs_input": QuoteResult;
-  "insurance-06-quote.params.complete": QuoteParams;
-  "insurance-06-quote.confirmation": AnswersConfirmation;
-  "insurance-07-quote.result.offers": QuoteResult;
-  "insurance-08-quote.result.no_offer": QuoteResult;
-  "insurance-09-quote.result.country_not_accepted": QuoteResult;
+  "insurance-00-aip": AipDocument;
+  "insurance-01-get_seller_info.result": GetSellerInfoResult;
+  "insurance-04-get_quote.params.first": GetQuoteParams;
+  "insurance-05-get_quote.result.needs_input": GetQuoteResult;
+  "insurance-06-get_quote.params.complete": GetQuoteParams;
+  "insurance-06-get_quote.confirmation": AnswersConfirmation;
+  "insurance-07-get_quote.result.offers": GetQuoteResult;
+  "insurance-08-get_quote.result.no_offer": GetQuoteResult;
+  "insurance-09-get_quote.result.country_not_accepted": GetQuoteResult;
   "registry-01-get_country_rules.params": GetCountryRulesParams;
   "registry-02-get_country_rules.result": GetCountryRulesResult;
   "registry-05-verify_licence.params.licensed": VerifyLicenceParams;
@@ -40,14 +42,15 @@ export type ExampleName = keyof Examples;
 
 /** The `schema.json` definition that each example file must match. */
 export const EXAMPLE_DEFINITIONS: { [K in ExampleName]: string } = {
-  "insurance-01-get_distributor.result": "GetDistributorResult",
-  "insurance-04-quote.params.first": "QuoteParams",
-  "insurance-05-quote.result.needs_input": "QuoteResult",
-  "insurance-06-quote.params.complete": "QuoteParams",
-  "insurance-06-quote.confirmation": "AnswersConfirmation",
-  "insurance-07-quote.result.offers": "QuoteResult",
-  "insurance-08-quote.result.no_offer": "QuoteResult",
-  "insurance-09-quote.result.country_not_accepted": "QuoteResult",
+  "insurance-00-aip": "AipDocument",
+  "insurance-01-get_seller_info.result": "GetSellerInfoResult",
+  "insurance-04-get_quote.params.first": "GetQuoteParams",
+  "insurance-05-get_quote.result.needs_input": "GetQuoteResult",
+  "insurance-06-get_quote.params.complete": "GetQuoteParams",
+  "insurance-06-get_quote.confirmation": "AnswersConfirmation",
+  "insurance-07-get_quote.result.offers": "GetQuoteResult",
+  "insurance-08-get_quote.result.no_offer": "GetQuoteResult",
+  "insurance-09-get_quote.result.country_not_accepted": "GetQuoteResult",
   "registry-01-get_country_rules.params": "GetCountryRulesParams",
   "registry-02-get_country_rules.result": "GetCountryRulesResult",
   "registry-05-verify_licence.params.licensed": "VerifyLicenceParams",

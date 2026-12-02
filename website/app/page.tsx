@@ -14,7 +14,7 @@ import { actions, column, columns, Hero, heroTitle, lede, Section, SectionHead }
 import { readRepoJson } from "@/lib/repo-files";
 import { EVALUATION_HREF, JOIN_HREF, PARTNER_EMAIL, REGISTRY_HREF, REPO_URL, SKILL_HREF, SPEC_HREF, TAGLINE } from "@/lib/site";
 import { skillSteps, type SkillStep } from "@/lib/skill-content";
-import type { GetDistributorResult } from "@spec/schema";
+import type { GetSellerInfoResult } from "@spec/schema";
 import { button, label } from "@/lib/ui";
 import { type RegistryToolName, type VerifyLicenceResult } from "@spec/registry";
 import type { ToolName } from "@spec/schema";
@@ -121,7 +121,7 @@ const LISTING: SaleStep = {
   text: "Weeks before any sale, Acme Pets asks the AIP registry to confirm that its domain belongs to the holder of its licence in Texas. The registry puts it in no list that an AI agent reads: it only checks it, sale after sale.",
   checks: [
     "Acme Pets publishes `/.well-known/aip.json`, which proves that it controls its domain.",
-    "The registry calls `get_distributor` on its server, and reads the licence that it claims.",
+    "The registry calls `get_seller_info` on its server, and reads the licence that it claims.",
     "It checks the licence in the public register of Texas, and the holder of the licence confirms the domain.",
     "It checks that the server has every AIP tool.",
     "It lists Acme Pets, so that a check of its domain gives `licensed`, and checks it again at least every 7 days.",
@@ -145,7 +145,7 @@ const SALE: Record<string, Omit<SaleStep, "title">> = {
   "Find a seller, and check it": {
     text: "The AI agent finds Acme Pets, a pet insurer that sells in Texas, the way it finds anything else. Before it shares anything, it asks the registry to check that Acme Pets holds a licence for pet insurance in Texas.",
     chat: [
-      call("agent", "seller", "get_distributor", "Acme Pets, with its licence in Texas, and pet insurance in Texas among its lines"),
+      call("agent", "seller", "get_seller_info", "Acme Pets, with its licence in Texas, and pet insurance in Texas among its lines"),
       call("agent", "registry", "verify_licence", "`licensed` in Texas, with the register and the time of the read"),
       answer("Found one. Acme Pets sells pet insurance in Texas, and they're licensed there."),
     ],
@@ -155,12 +155,12 @@ const SALE: Record<string, Omit<SaleStep, "title">> = {
   "Ask the questions and quote": {
     text: "The AI agent sends Acme Pets the line, the state and what Alice already said. Acme Pets gives its questions, and the AI agent asks only the ones that are still open. When every answer is in, Acme Pets asks Alice to confirm them, in a form that her AI app shows and the AI agent cannot fill in. Only then does it give two offers. The AI agent shows each offer in the seller's words, with no ranking. Only the seller advises.",
     chat: [
-      call("agent", "seller", "quote", "The seller's questions. The chat already answers most of them, so three are open: the cat's name, its breed, and whether it is spayed."),
+      call("agent", "seller", "get_quote", "The seller's questions. The chat already answers most of them, so three are open: the cat's name, its breed, and whether it is spayed."),
       answer("Acme Pets has three quick questions: what's your cat's name, what breed is she, and is she spayed?"),
       say("Miso, a domestic shorthair, and yes, she's spayed."),
-      call("agent", "seller", "quote", "A form for Alice: each answer in plain words, and one box to confirm them. Her app shows it, and the AI agent never answers it."),
+      call("agent", "seller", "get_quote", "A form for Alice: each answer in plain words, and one box to confirm them. Her app shows it, and the AI agent never answers it."),
       answer("Acme Pets wants you to check your answers before it gives a price. Your app is showing you the form."),
-      act("confirms her answers in the form her app shows", "Alice reads each answer, ticks the box and confirms. Her app sends the confirmation to Acme Pets with `quote`, and Acme Pets gives two indicative offers."),
+      act("confirms her answers in the form her app shows", "Alice reads each answer, ticks the box and confirms. Her app sends the confirmation to Acme Pets with `get_quote`, and Acme Pets gives two indicative offers."),
       answer("Here are your two quotes, side by side. Acme Pets confirms the final price on its site, before you buy."),
       offers(
         { plan: "Essential", price: "$14.90", period: "/ month", facts: [["Annual limit", "$3,000"], ["Reimbursement", "70%"], ["Deductible", "$250"]] },
@@ -218,11 +218,11 @@ const COMPARISON: SaleStep[] = [
     title: "Quote with each seller",
     text: "The AI agent sends each seller what Sam already said, and each seller lists the questions that are still open. When every answer is in, each seller asks Sam to confirm them in a form that Sam's AI app shows. Then each one gives its offer. The AI agent shows them side by side, with the same fields in the same order, so that Sam compares them alone. When Sam asks which one is best, the AI agent sends the question to the sellers.",
     chat: [
-      call("agent", "seller", "quote", "The questions of each seller. Two are open: the postcode and the floor area."),
+      call("agent", "seller", "get_quote", "The questions of each seller. Two are open: the postcode and the floor area."),
       answer("Both insurers just need your postcode and roughly how big the flat is."),
       say("LS6, and about 55 square metres."),
       act("confirms the answers in the form of each seller", "Each seller sends a form with Sam's answers in plain words. Sam's app shows both, and Sam confirms each one."),
-      call("agent", "seller", "quote", "The indicative offer of each seller, and its statement of Sam's demands and needs"),
+      call("agent", "seller", "get_quote", "The indicative offer of each seller, and its statement of Sam's demands and needs"),
       answer("Here are both offers, laid out the same way so they're easy to compare. Each insurer confirms its final price when you buy."),
       offers(
         { seller: "Example Home", plan: "Contents", price: "£9.80", period: "/ month", facts: [["Contents cover", "£25,000"], ["Excess", "£100"], ["Accidental damage", "Included"]] },
@@ -255,7 +255,7 @@ const COMPARISON: SaleStep[] = [
 // worked example, so that the page and the spec cannot disagree.
 function licenceStop(): SaleStep[] {
   const check = readRepoJson<VerifyLicenceResult>("spec/examples/registry-08-verify_licence.result.no_licence.json");
-  const listed = readRepoJson<GetDistributorResult>("spec/examples/insurance-01-get_distributor.result.json");
+  const listed = readRepoJson<GetSellerInfoResult>("spec/examples/insurance-01-get_seller_info.result.json");
   const named = readRepoJson<VerifyLicenceResult>("spec/examples/registry-06-verify_licence.result.licensed.json");
   const { params, outcome } = check;
   if (!params.subject.legal_name || !params.subject.identifier || outcome.verdict !== "not_licensed" || named.outcome.verdict !== "licensed") {
@@ -282,7 +282,7 @@ function licenceStop(): SaleStep[] {
       title: "Check the seller",
       text: `The seller's server says that it is ${name}, with the ORIAS number ${identifier.identifier}. The registry looks for this number and this name in ORIAS, and finds neither.`,
       chat: [
-        call("agent", "seller", "get_distributor", `${name}, with the ORIAS number ${identifier.identifier}`),
+        call("agent", "seller", "get_seller_info", `${name}, with the ORIAS number ${identifier.identifier}`),
         call("agent", "registry", "verify_licence", `\`${outcome.verdict}\`, for the reason \`${outcome.reason}\``, true),
       ],
       owner: "The AI agent, through the registry",
@@ -407,7 +407,7 @@ const PARTS = [
     name: "The MCP standard",
     who: "For the MCP server of any seller",
     text: "Any MCP server can speak AIP. To be AIP certified, it has the two standard tools: who sells, under which licence and on which lines, and the quote with its questions. The registry checks the tools before it lists the seller.",
-    tools: ["get_distributor", "quote"],
+    tools: ["get_seller_info", "get_quote"],
     href: SPEC_HREF,
     link: "Read the spec",
   },

@@ -19,7 +19,7 @@ export async function checkListingServer(input: string): Promise<ServerCheck> {
 // db/schema.ts. Anyone can call a server action, so check each value again
 // here, and run the checks of the server again: the form sends only the
 // domain, and the request takes the name, the countries, the roles and the
-// licences from get_distributor. The operator checks the licences by hand
+// licences from get_seller_info. The operator checks the licences by hand
 // later. A bot fills the hidden "url" field: drop its request, and answer as
 // if it was sent.
 export async function requestListing(_state: ListingState, form: FormData): Promise<ListingState> {
@@ -36,11 +36,11 @@ export async function requestListing(_state: ListingState, form: FormData): Prom
   if (TEXT_FIELDS.some((field) => values[field].length > LISTING_LIMITS[field])) return fail("One of the answers is too long.");
 
   const check = await checkServer(values.domain);
-  if (check.status !== "checked" || !check.passed || !check.distributor) {
+  if (check.status !== "checked" || !check.passed || !check.sellerInfo) {
     return fail("Your server does not pass the checks now. Go back to the first step, and check it again.");
   }
-  const { domain, distributor } = check;
-  if (checkableLicences(distributor).length === 0) return fail("Your server declares no licence in a country that the registry covers.");
+  const { domain, sellerInfo } = check;
+  if (checkableLicences(sellerInfo).length === 0) return fail("Your server declares no licence in a country that the registry covers.");
 
   const db = database();
   if (!db) {
@@ -52,12 +52,12 @@ export async function requestListing(_state: ListingState, form: FormData): Prom
       firstName: values.firstName,
       lastName: values.lastName,
       email: values.email,
-      company: distributor.legalName,
+      company: sellerInfo.legalName,
       website: `https://${domain}`,
       server: `https://${domain}/.well-known/aip.json`,
-      countries: distributor.countries,
-      role: distributor.roles.join(", "),
-      registerNumbers: distributor.licences.map((licence) => `${licence.country} ${licence.register} ${licence.identifier}`).join("; "),
+      countries: sellerInfo.countries,
+      role: sellerInfo.roles.join(", "),
+      registerNumbers: sellerInfo.licences.map((licence) => `${licence.country} ${licence.register} ${licence.identifier}`).join("; "),
       message: values.message || null,
     });
   } catch (error) {

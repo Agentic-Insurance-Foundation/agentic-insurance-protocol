@@ -17,7 +17,7 @@ import {
   type VerifyLicenceParams,
   type VerifyLicenceResult,
 } from "@spec/registry";
-import { TOOL_NAMES, type QuoteResult } from "@spec/schema";
+import { TOOL_NAMES, type GetQuoteResult } from "@spec/schema";
 import { EXAMPLE_DEFINITIONS, readExample, type ExampleName } from "./example-files";
 
 const schema = await Bun.file(join(import.meta.dir, "..", "spec", "schema.json")).json();
@@ -42,12 +42,12 @@ function matchesDefinition(definition: string, data: unknown): { valid: boolean;
   return { valid, errors: valid ? "" : ` ${JSON.stringify(validator.errors?.slice(0, 3))}` };
 }
 
-function completed(result: QuoteResult): Extract<QuoteResult, { status: "complete" }> {
+function completed(result: GetQuoteResult): Extract<GetQuoteResult, { status: "complete" }> {
   if (result.status !== "complete") throw new Error(`quote result is ${result.status}, not complete`);
   return result;
 }
 
-function needingInput(result: QuoteResult): Extract<QuoteResult, { status: "needs_input" }> {
+function needingInput(result: GetQuoteResult): Extract<GetQuoteResult, { status: "needs_input" }> {
   if (result.status !== "needs_input") throw new Error(`quote result is ${result.status}, not needs_input`);
   return result;
 }
@@ -67,21 +67,21 @@ for (const name of Object.keys(EXAMPLE_DEFINITIONS) as ExampleName[]) {
   check(valid, `${name} is a valid ${definition}${errors}`);
 }
 
-const firstParams = await readExample("insurance-04-quote.params.first");
-const needsInput = needingInput(await readExample("insurance-05-quote.result.needs_input"));
-const completeParams = await readExample("insurance-06-quote.params.complete");
-const confirmation = await readExample("insurance-06-quote.confirmation");
-const offersQuote = completed(await readExample("insurance-07-quote.result.offers"));
-const noOfferQuote = completed(await readExample("insurance-08-quote.result.no_offer"));
-const countryRefused = needingInput(await readExample("insurance-09-quote.result.country_not_accepted"));
-const distributor = await readExample("insurance-01-get_distributor.result");
-const distributorDomain = distributor.domain;
+const firstParams = await readExample("insurance-04-get_quote.params.first");
+const needsInput = needingInput(await readExample("insurance-05-get_quote.result.needs_input"));
+const completeParams = await readExample("insurance-06-get_quote.params.complete");
+const confirmation = await readExample("insurance-06-get_quote.confirmation");
+const offersQuote = completed(await readExample("insurance-07-get_quote.result.offers"));
+const noOfferQuote = completed(await readExample("insurance-08-get_quote.result.no_offer"));
+const countryRefused = needingInput(await readExample("insurance-09-get_quote.result.country_not_accepted"));
+const sellerInfo = await readExample("insurance-01-get_seller_info.result");
+const sellerDomain = sellerInfo.domain;
 
 const answersSchema = needsInput.answers_schema;
 const answers = completeParams.answers;
 const completeQuotes = [offersQuote, noOfferQuote];
 const sells = (line: unknown, country: unknown) =>
-  distributor.lines.some((item) => item.line === line && item.countries.includes(String(country)));
+  sellerInfo.lines.some((item) => item.line === line && item.countries.includes(String(country)));
 
 /** True when the URL is on the domain, or on one of its subdomains. */
 function onDomain(url: string, domain: string | undefined): boolean {
@@ -120,7 +120,7 @@ check(
 check(
   offersQuote.offers.every(
     (offer) =>
-      (onDomain(offer.continue_url, distributorDomain) || onDomain(offer.continue_url, offer.provider.domain)) &&
+      (onDomain(offer.continue_url, sellerDomain) || onDomain(offer.continue_url, offer.provider.domain)) &&
       /\/[A-Za-z0-9_-]{22,}$/.test(new URL(offer.continue_url).pathname) &&
       !offer.continue_url.includes(offer.offer_id),
   ),
@@ -131,16 +131,16 @@ check(
   "R6 an empty quote gives a no_offer reason",
 );
 check(
-  distributor.lines.every(({ countries, subdivisions = [] }) => subdivisions.every((code) => countries.includes(code.slice(0, 2)))),
-  "R7 each subdivision of a line of get_distributor is in the countries of that line",
+  sellerInfo.lines.every(({ countries, subdivisions = [] }) => subdivisions.every((code) => countries.includes(code.slice(0, 2)))),
+  "R7 each subdivision of a line of get_seller_info is in the countries of that line",
 );
 check(
   sells(firstParams.answers.line, firstParams.answers.country) && sells(completeParams.answers.line, completeParams.answers.country),
-  "R8 the quote sends line and country from its first call, and they are a line and a country of get_distributor",
+  "R8 the quote sends line and country from its first call, and they are a line and a country of get_seller_info",
 );
 check(
   countryRefused.missing_fields.some((issue) => issue.field === "country" && issue.issue === "not_accepted"),
-  "R9 a country that get_distributor does not list gets needs_input, with the field country not_accepted",
+  "R9 a country that get_seller_info does not list gets needs_input, with the field country not_accepted",
 );
 check(
   confirmation.message.includes("true and complete") && namesEachAnswer(confirmation.message),
@@ -164,7 +164,7 @@ const pascal = (tool: string) => tool.replace(/(^|_)([a-z])/g, (_, __, letter: s
 const toolMismatches: string[] = [];
 for (const name of Object.keys(EXAMPLE_DEFINITIONS) as ExampleName[]) {
   const definition = EXAMPLE_DEFINITIONS[name];
-  // The confirmation is an MCP elicitation inside the result of quote, not the params or the result of a tool.
+  // The confirmation is an MCP elicitation inside the result of get_quote, not the params or the result of a tool.
   if (!/(Params|Result)$/.test(definition)) continue;
   const tool = toolDefinitions.find((candidate) => [`${pascal(candidate.name)}Params`, `${pascal(candidate.name)}Result`].includes(definition));
   if (!tool) {

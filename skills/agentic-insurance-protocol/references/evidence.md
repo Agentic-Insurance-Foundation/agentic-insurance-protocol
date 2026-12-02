@@ -7,14 +7,14 @@ After a sale, the customer, the seller or a regulator can ask what happened: who
 | What | Keep | From |
 |---|---|---|
 | The rules you followed | `country` and `version` of each rules file, and whether it came from the registry or from the bundled copy | `get_country_rules` |
-| The seller | `legal_name`, `domain`, `licences` and `complaints_url` | `get_distributor` |
+| The seller | `legal_name`, `domain`, `licences` and `complaints_url` | `get_seller_info` |
 | The licence checks | The whole result of each check: `check_id`, `params`, `subject`, `licences`, `outcome` and `checked_at` | `verify_licence` |
-| The seller's lines | The `line` and the `country` you quoted, from the `lines` of the seller | `get_distributor` |
+| The seller's lines | The `line` and the `country` you quoted, from the `lines` of the seller | `get_seller_info` |
 | The documents | `title`, `url`, and when you gave each one to the customer | The `documents` of the offer |
 | The need | The customer's statement and its time | The conversation |
-| The answers | Each answer as you sent it in each call, and the time when the customer confirmed them in the form | `quote` |
-| The offers you showed | `offer_id`, `pricing`, `provider` and `valid_until` | `quote` |
-| The offer the customer chose | `offer_id` and `continue_url`, and the time when you gave the link | `quote` |
+| The answers | Each answer as you sent it in each call, and the time when the customer confirmed them in the form | `get_quote` |
+| The offers you showed | `offer_id`, `pricing`, `provider` and `valid_until` | `get_quote` |
+| The offer the customer chose | `offer_id` and `continue_url`, and the time when you gave the link | `get_quote` |
 
 Keep each item when you get it, and not only at the end. A customer who stops halfway still gets what you kept up to that point.
 

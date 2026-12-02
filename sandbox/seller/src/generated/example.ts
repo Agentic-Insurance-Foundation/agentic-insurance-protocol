@@ -4,17 +4,17 @@
 export const EXAMPLE_ORIGIN = "https://pets.example.com";
 
 export const TOOLS = {
-  "get_distributor": {
+  "get_seller_info": {
     "description": "Who sells: the legal name, the domain, the licences and the AIP settings of this seller. The licences are a claim. Check them with the AIP registry.",
     "readOnlyHint": true
   },
-  "quote": {
-    "description": "Price a risk. Send every answer you have in each call, with line and country from get_distributor. When answers are missing, the result gives the questions as a JSON Schema and the missing answers. When all answers are in, the customer confirms them in a form that the host shows, and only then the result gives the offers, or the reason for no offer. Each offer has a continue_url, where the customer continues on the seller's site to sign and pay. The price of an offer can change after the insurer's checks.",
+  "get_quote": {
+    "description": "Price a risk. Send every answer you have in each call, with line and country from get_seller_info. When answers are missing, the result gives the questions as a JSON Schema and the missing answers. When all answers are in, the customer confirms them in a form that the host shows, and only then the result gives the offers, or the reason for no offer. Each offer has a continue_url, where the customer continues on the seller's site to sign and pay. The price of an offer can change after the insurer's checks.",
     "readOnlyHint": true
   }
 };
 
-export const DISTRIBUTOR = {
+export const SELLER_INFO = {
   "legal_name": "Example Pets SAS",
   "trading_name": "Example Pets",
   "domain": "pets.example.com",

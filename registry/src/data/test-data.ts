@@ -95,7 +95,7 @@ export const LISTED: Listing[] = [
 ];
 
 /**
- * What the MCP server of a domain claims in `get_distributor`, as the registry
+ * What the MCP server of a domain claims in `get_seller_info`, as the registry
  * read it. A claim ties the domain to the entries it names with the link
  * "claimed", which never supports "licensed". The registry reads each entry
  * in its register like any other.
