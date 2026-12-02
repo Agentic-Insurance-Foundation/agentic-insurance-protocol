@@ -3,7 +3,7 @@
 // each tool in the order of section 1.3 of the spec, checks each result against
 // schema.json, confirms the answers in the form of section 9.1 as the host would,
 // and opens the continue_url of an offer as the customer. On the way it checks rules
-// of a live server that the examples cannot show (open point 10).
+// of a live server that the examples cannot show (section 4.2 of the spec).
 // Run it with `bun run e2e`. It needs the ports 4100 and 4300.
 import Ajv from "ajv";
 import addFormats from "ajv-formats";

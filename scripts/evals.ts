@@ -1,6 +1,6 @@
 // Reads the test cases of the evaluation from the skill's evals/evals.json. A
 // test case names each rule that it tests in one of two forms: a section of a
-// specification, such as "AIP 9.2" or "Registry 6.5", or one item of a file of
+// specification, such as "AIP 6.2" or "Registry 6.5", or one item of a file of
 // the skill, such as "fr/country.md: Who may sell, 2" or "guidelines.md: Never, 1".
 import { existsSync } from "node:fs";
 import { join } from "node:path";

@@ -131,16 +131,16 @@ The evaluation tests that an AI agent with the skill follows the rules of each c
 
 ## Rules the checks cover
 
-`scripts/validate.ts` checks the rules that a JSON Schema cannot express. The docs list them: R1 to R14 for the seller tools in [section 14 of the specification](https://docs.agenticinsuranceprotocol.org/0.1/spec#14-checks), RG1 to RG10 for the registry in [section 13 of the registry](https://docs.agenticinsuranceprotocol.org/0.1/registry#13-checks), and SK1 to SK5 for the skill on the [page of the AIP skill](https://docs.agenticinsuranceprotocol.org/0.1/skill#checks).
+`scripts/validate.ts` checks the rules that a JSON Schema cannot express. The docs list them: R1 to R14 for the seller tools in [section 4.2 of the specification](https://docs.agenticinsuranceprotocol.org/0.1/spec#4-2-checks), RG1 to RG10 for the registry in [section 13 of the registry](https://docs.agenticinsuranceprotocol.org/0.1/registry#13-checks), and SK1 to SK5 for the skill on the [page of the AIP skill](https://docs.agenticinsuranceprotocol.org/0.1/skill#checks).
 
 ## Open points
 
-The questions that draft 0.1 leaves open are in [section 15 of the specification](https://docs.agenticinsuranceprotocol.org/0.1/spec#15-open-points).
+The questions that draft 0.1 leaves open are in [the open points of the specification](https://docs.agenticinsuranceprotocol.org/0.1/spec#open-points).
 
 ## Related work
 
 - [MCP](https://modelcontextprotocol.io/specification/latest) and its [extensions](https://modelcontextprotocol.io/extensions/overview)
-- [PAP 1.0](https://personalagentprotocol.org/docs/1.0/spec), the Personal Agent Protocol. It tells a business which AI agent calls it and signs the customer in, and it sets no policy. AIP builds on it for insurance and also works without it, as [section 1.3 of the specification](https://docs.agenticinsuranceprotocol.org/0.1/spec#1-3-aip-with-pap) describes.
+- [PAP 1.0](https://personalagentprotocol.org/docs/1.0/spec), the Personal Agent Protocol. It tells a business which AI agent calls it and signs the customer in, and it sets no policy. AIP builds on it for insurance and also works without it, as [section 1.4 of the specification](https://docs.agenticinsuranceprotocol.org/0.1/spec#1-4-aip-with-pap) describes.
 - [AFSP](https://agenticfinanceprotocol.org/), which covers trust before a bank account opening. AIP covers the product, the offer and the evidence, so the two can work together.
 
 ## Feedback and contributions
