@@ -39,7 +39,7 @@ const CHECK_DETAIL = "text-14 text-ink-muted wrap-anywhere";
 
 // The form of the /submit page, in three steps. The first runs the checks of
 // the server, and the next steps open only when they pass. The second shows the
-// licences that get_seller_info declares, which the operator checks by hand.
+// licences that the aip.json declares, which the operator checks by hand.
 // The last takes the contact details and sends the request. After the request
 // is saved, a thank-you replaces the form.
 export function ListingForm() {
@@ -271,7 +271,7 @@ function Licences({ domain, sellerInfo, heading, onBack, onNext }: LicencesProps
       </h2>
       {sellerInfo.licences.length === 0 ? (
         <p className={formError} role="alert">
-          Your server declares no licence. Add each licence to the result of get_seller_info, then check the server again.
+          Your server declares no licence. Add each licence to the licences of your aip.json, then check the server again.
         </p>
       ) : (
         <>

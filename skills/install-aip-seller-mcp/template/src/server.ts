@@ -1,6 +1,6 @@
-// A bare MCP server for an insurance seller, with the two tools of the
-// Agentic Insurance Protocol (AIP), draft 0.1. Each tool is a shell: replace
-// each TODO with your own data and systems. The specification gives the rules
+// A bare MCP server for an insurance seller, with the tool of the Agentic
+// Insurance Protocol (AIP), draft 0.1, and the AIP document of the seller.
+// Each part is a shell: replace each TODO with your own data and systems. The specification gives the rules
 // and the types of each tool: https://docs.agenticinsuranceprotocol.org/0.1/spec
 import { toNodeHandler } from "@modelcontextprotocol/node";
 import { McpServer, createMcpHandler, type CallToolResult } from "@modelcontextprotocol/server";
@@ -9,9 +9,11 @@ import { z } from "zod";
 
 const PORT = Number(process.env.PORT ?? 3000);
 const PUBLIC_URL = process.env.PUBLIC_URL ?? `http://localhost:${PORT}`;
-const DOMAIN = new URL(PUBLIC_URL).hostname;
+// TODO: the domain of your website, the one that the public register gives for your licence.
+const WEBSITE = process.env.WEBSITE ?? new URL(PUBLIC_URL).hostname;
 
-const AIP = { version: "0.1" };
+/** The AIP settings of the MCP capability: the version, and the website whose aip.json names this server. */
+const AIP = { version: "0.1", website: WEBSITE };
 
 /** The data in `structuredContent`, and the same JSON in `content` for hosts that show only `content`. */
 function ok(data: object): CallToolResult {
@@ -30,31 +32,10 @@ function createServer(): McpServer {
   );
 
   server.registerTool(
-    "get_seller_info",
-    {
-      description:
-        "Who sells: the legal name, the domain, the licences and the AIP settings of this seller. The licences are a claim. Check them with the AIP registry.",
-      inputSchema: z.object({}),
-      annotations: { readOnlyHint: true },
-    },
-    () =>
-      // TODO: your company and your licences.
-      ok({
-        legal_name: "Example Broker SAS",
-        domain: DOMAIN,
-        roles: ["broker"],
-        licences: [{ country: "FR", regulator: "ACPR", register: "ORIAS", identifier_type: "orias_number", identifier: "00000000", role: "broker" }],
-        // TODO: each line that you quote, and the countries where you sell it.
-        lines: [{ line: "pet", countries: ["FR"] }],
-        aip: AIP,
-      }),
-  );
-
-  server.registerTool(
     "get_quote",
     {
       description:
-        "Price a risk. Send every answer you have in each call, with line and country from get_seller_info. When answers are missing, the result gives the questions as a JSON Schema and the missing answers. When all answers are in, the customer confirms them in a form that the host shows, and only then the result gives the offers, or the reason for no offer. Each offer has a continue_url, where the customer continues on the seller's site to sign and pay. The price of an offer can change after the insurer's checks.",
+        "Price a risk. Send every answer you have in each call, with a line and a country from the seller's aip.json. When answers are missing, the result gives the questions as a JSON Schema and the missing answers. When all answers are in, the customer confirms them in a form that the host shows, and only then the result gives the offers, or the reason for no offer. Each offer has a continue_url, where the customer continues on the seller's site to sign and pay. The price of an offer can change after the insurer's checks.",
       inputSchema: z.object({
         answers: z.record(z.string(), z.unknown()),
         language: z.string().optional(),
@@ -79,9 +60,20 @@ app.use(express.json());
 const mcp = toNodeHandler(createMcpHandler(createServer));
 app.all("/mcp", (req, res) => void mcp(req, res, req.body));
 
-// The registry reads this document to find your MCP server from your domain.
+// Your AIP document. Publish it at https://{your website}/.well-known/aip.json: the public
+// register ties your licence to your website, and this document ties your website to this
+// server. This route serves it when this server runs on the domain of your website.
 app.get("/.well-known/aip.json", (_req, res) => {
-  res.json({ domain: DOMAIN, mcp_url: `${PUBLIC_URL}/mcp`, aip: AIP });
+  res.json({
+    version: AIP.version,
+    // TODO: your company.
+    seller: { legal_name: "Example Broker SAS", domain: WEBSITE, roles: ["broker"] },
+    // TODO: your licences. The AI agent checks each one with the AIP registry.
+    licences: [{ country: "FR", regulator: "ACPR", register: "ORIAS", identifier_type: "orias_number", identifier: "00000000", role: "broker" }],
+    // TODO: each line that you quote, and the countries where you sell it.
+    lines: [{ line: "pet", countries: ["FR"] }],
+    mcp_url: `${PUBLIC_URL}/mcp`,
+  });
 });
 
 app.listen(PORT, () => console.log(`MCP server on ${PUBLIC_URL}/mcp`));

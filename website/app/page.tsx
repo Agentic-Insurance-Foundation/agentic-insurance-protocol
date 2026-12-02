@@ -14,7 +14,7 @@ import { actions, column, columns, Hero, heroTitle, lede, Section, SectionHead }
 import { readRepoJson } from "@/lib/repo-files";
 import { EVALUATION_HREF, JOIN_HREF, PARTNER_EMAIL, REGISTRY_HREF, REPO_URL, SKILL_HREF, SPEC_HREF, TAGLINE } from "@/lib/site";
 import { skillSteps, type SkillStep } from "@/lib/skill-content";
-import type { GetSellerInfoResult } from "@spec/schema";
+import type { AipDocument } from "@spec/schema";
 import { button, label } from "@/lib/ui";
 import { type RegistryToolName, type VerifyLicenceResult } from "@spec/registry";
 import type { ToolName } from "@spec/schema";
@@ -121,7 +121,7 @@ const LISTING: SaleStep = {
   text: "Weeks before any sale, Acme Pets asks the AIP registry to confirm that its domain belongs to the holder of its licence in Texas. The registry puts it in no list that an AI agent reads: it only checks it, sale after sale.",
   checks: [
     "Acme Pets publishes `/.well-known/aip.json`, which proves that it controls its domain.",
-    "The registry calls `get_seller_info` on its server, and reads the licence that it claims.",
+    "The registry reads in it the licence that Acme Pets claims, and the address of its MCP server.",
     "It checks the licence in the public register of Texas, and the holder of the licence confirms the domain.",
     "It checks that the server has every AIP tool.",
     "It lists Acme Pets, so that a check of its domain gives `licensed`, and checks it again at least every 7 days.",
@@ -143,9 +143,9 @@ const SALE: Record<string, Omit<SaleStep, "title">> = {
     proof: "The version of the rules file",
   },
   "Find a seller, and check it": {
-    text: "The AI agent finds Acme Pets, a pet insurer that sells in Texas, the way it finds anything else. Before it shares anything, it asks the registry to check that Acme Pets holds a licence for pet insurance in Texas.",
+    text: "The AI agent finds Acme Pets, a pet insurer that sells in Texas, with a web search, and reads the `aip.json` of its website. Before it shares anything, it asks the registry to check that Acme Pets holds a licence for pet insurance in Texas.",
     chat: [
-      call("agent", "seller", "get_seller_info", "Acme Pets, with its licence in Texas, and pet insurance in Texas among its lines"),
+      call("agent", "seller", "/.well-known/aip.json", "Acme Pets, with its licence in Texas, and pet insurance in Texas among its lines"),
       call("agent", "registry", "verify_licence", "`licensed` in Texas, with the register and the time of the read"),
       answer("Found one. Acme Pets sells pet insurance in Texas, and they're licensed there."),
     ],
@@ -255,7 +255,7 @@ const COMPARISON: SaleStep[] = [
 // worked example, so that the page and the spec cannot disagree.
 function licenceStop(): SaleStep[] {
   const check = readRepoJson<VerifyLicenceResult>("spec/examples/registry-08-verify_licence.result.no_licence.json");
-  const listed = readRepoJson<GetSellerInfoResult>("spec/examples/insurance-01-get_seller_info.result.json");
+  const listed = readRepoJson<AipDocument>("spec/examples/insurance-00-aip.json");
   const named = readRepoJson<VerifyLicenceResult>("spec/examples/registry-06-verify_licence.result.licensed.json");
   const { params, outcome } = check;
   if (!params.subject.legal_name || !params.subject.identifier || outcome.verdict !== "not_licensed" || named.outcome.verdict !== "licensed") {
@@ -263,8 +263,8 @@ function licenceStop(): SaleStep[] {
   }
   const { domain, legal_name: name, identifier } = params.subject;
   const seller = "Pet Cover Online";
-  const found = listed.trading_name ?? listed.legal_name;
-  const role = listed.roles[0] ?? "seller";
+  const found = listed.seller.trading_name ?? listed.seller.legal_name;
+  const role = listed.seller.roles[0] ?? "seller";
   return [
     {
       title: "Understand the need",
@@ -280,9 +280,9 @@ function licenceStop(): SaleStep[] {
     },
     {
       title: "Check the seller",
-      text: `The seller's server says that it is ${name}, with the ORIAS number ${identifier.identifier}. The registry looks for this number and this name in ORIAS, and finds neither.`,
+      text: `The seller's aip.json says that it is ${name}, with the ORIAS number ${identifier.identifier}. The registry looks for this number and this name in ORIAS, and finds neither.`,
       chat: [
-        call("agent", "seller", "get_seller_info", `${name}, with the ORIAS number ${identifier.identifier}`),
+        call("agent", "seller", "/.well-known/aip.json", `${name}, with the ORIAS number ${identifier.identifier}`),
         call("agent", "registry", "verify_licence", `\`${outcome.verdict}\`, for the reason \`${outcome.reason}\``, true),
       ],
       owner: "The AI agent, through the registry",
@@ -406,8 +406,8 @@ const PARTS = [
   {
     name: "The MCP standard",
     who: "For the MCP server of any seller",
-    text: "Any MCP server can speak AIP. To be AIP certified, it has the two standard tools: who sells, under which licence and on which lines, and the quote with its questions. The registry checks the tools before it lists the seller.",
-    tools: ["get_seller_info", "get_quote"],
+    text: "Any MCP server can speak AIP. To be AIP certified, it has the standard tool, the quote with its questions, and the seller publishes an aip.json on its website: who sells, under which licence and on which lines. The registry checks both before it lists the seller.",
+    tools: ["get_quote"],
     href: SPEC_HREF,
     link: "Read the spec",
   },

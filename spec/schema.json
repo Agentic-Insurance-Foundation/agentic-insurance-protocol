@@ -7,24 +7,41 @@
     "AipDocument": {
       "type": "object",
       "properties": {
-        "domain": {
+        "version": {
           "type": "string",
-          "description": "The domain that serves this document."
+          "description": "Protocol version, \"major.minor\", for example \"0.1\". Until 1.0, a client MUST treat a different minor version as a different protocol."
+        },
+        "seller": {
+          "$ref": "#/definitions/Seller"
+        },
+        "licences": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Licence"
+          },
+          "description": "Every licence the seller relies on to sell on the lines of `lines`. A claim, which the AI agent checks with the AIP registry."
+        },
+        "lines": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/SellerLine"
+          },
+          "description": "The lines that the seller quotes through AIP, each with the countries where it sells. The AI agent calls `get_quote` only with a line and a country of this list. At least one.",
+          "minItems": 1
         },
         "mcp_url": {
           "$ref": "#/definitions/Url",
-          "description": "MCP endpoint of the server."
-        },
-        "aip": {
-          "$ref": "#/definitions/AipSettings"
+          "description": "Address of the seller's MCP server, which receives the customer's answers. It MAY be on another host than the website, for example at a hosting provider."
         }
       },
       "required": [
-        "domain",
-        "mcp_url",
-        "aip"
+        "version",
+        "seller",
+        "licences",
+        "lines",
+        "mcp_url"
       ],
-      "description": "The AIP document of a seller, at `https://{domain}/.well-known/aip.json`. It leads from a domain to its MCP server. The seller MUST serve it from that host, with no redirect to another host, so that the document proves that the seller controls the domain."
+      "description": "The AIP document of a seller, at `https://{domain}/.well-known/aip.json`, where `{domain}` is the domain of the seller's website. It gives who sells, the licences that the seller claims, the lines that it quotes, and the address of its MCP server. The seller MUST serve it from the domain of its website, with no redirect to another host, so that the document proves that the seller controls that domain. The public register ties a licence to the website, and this document ties the website to the MCP server."
     },
     "AipError": {
       "type": "object",
@@ -74,12 +91,16 @@
         "version": {
           "type": "string",
           "description": "Protocol version the server implements, \"major.minor\", for example \"0.1\". Until 1.0, a client MUST treat a different minor version as a different protocol."
+        },
+        "website": {
+          "type": "string",
+          "description": "Domain of the seller's website, whose `aip.json` gives this server as its `mcp_url`. It is a pointer, not a proof: the AI agent fetches that `aip.json` and checks that its `mcp_url` is the address of this server."
         }
       },
       "required": [
         "version"
       ],
-      "description": "Settings object of the extension. A server puts it under `capabilities.extensions[\"org.agenticinsuranceprotocol/aip\"]` in its MCP `server/discover` response, and in its `AipDocument`."
+      "description": "Settings object of the extension. A server puts it under `capabilities.extensions[\"org.agenticinsuranceprotocol/aip\"]` in its MCP `server/discover` response."
     },
     "AnswerQuestion": {
       "type": "object",
@@ -146,7 +167,7 @@
         }
       },
       "additionalProperties": {},
-      "description": "Answers keyed by property name in `answers_schema`. AIP fixes the names of three of them, so that every seller reads them the same way: `line`, a line of `get_seller_info`; `country`, where the customer lives or where the insured good is; and `subdivision`, for example a US state."
+      "description": "Answers keyed by property name in `answers_schema`. AIP fixes the names of three of them, so that every seller reads them the same way: `line`, a line of the seller's `aip.json`; `country`, where the customer lives or where the insured good is; and `subdivision`, for example a US state."
     },
     "AnswersConfirmation": {
       "type": "object",
@@ -473,7 +494,7 @@
       "required": [
         "answers"
       ],
-      "description": "Params of `get_quote`.\n\nThe AI agent sends the answers that it has, with `line` and `country` from the first call. When answers are missing, the server returns `needs_input` with its questions and the missing fields. When `line`, `country` or `subdivision` is not one that `get_seller_info` lists, the server returns `needs_input` with that field `not_accepted`. The AI agent asks the customer, and calls `get_quote` again with all the answers. This one loop replaces the tools that give the questions, and the multi-step flow tools (`action`, `stateUpdates`, `sessionId`) that most servers use.\n\nWhen the answers are complete and valid, the server asks the customer to confirm them before it prices (see `AnswersConfirmation`). The server keeps the confirmed answers with each offer, until its `valid_until`. The `continue_url` of the offer opens them on the seller's site, so the customer does not give them again."
+      "description": "Params of `get_quote`.\n\nThe AI agent sends the answers that it has, with `line` and `country` from the first call. When answers are missing, the server returns `needs_input` with its questions and the missing fields. When `line`, `country` or `subdivision` is not one that the seller's `aip.json` lists, the server returns `needs_input` with that field `not_accepted`. The AI agent asks the customer, and calls `get_quote` again with all the answers. This one loop replaces the tools that give the questions, and the multi-step flow tools (`action`, `stateUpdates`, `sessionId`) that most servers use.\n\nWhen the answers are complete and valid, the server asks the customer to confirm them before it prices (see `AnswersConfirmation`). The server keeps the confirmed answers with each offer, until its `valid_until`. The `continue_url` of the offer opens them on the seller's site, so the customer does not give them again."
     },
     "GetQuoteResult": {
       "anyOf": [
@@ -483,66 +504,6 @@
         {
           "$ref": "#/definitions/QuoteNeedsInput"
         }
-      ]
-    },
-    "GetSellerInfoParams": {
-      "type": "object",
-      "description": "Params of `get_seller_info`. No params."
-    },
-    "GetSellerInfoResult": {
-      "type": "object",
-      "properties": {
-        "legal_name": {
-          "type": "string"
-        },
-        "trading_name": {
-          "type": "string"
-        },
-        "domain": {
-          "type": "string",
-          "description": "Domain the seller controls. It MUST match the server's own domain."
-        },
-        "lei": {
-          "$ref": "#/definitions/Lei",
-          "description": "Legal Entity Identifier, when the seller has one. The registry uses it to match one company across registers."
-        },
-        "roles": {
-          "type": "array",
-          "items": {
-            "$ref": "#/definitions/SellerRole"
-          }
-        },
-        "licences": {
-          "type": "array",
-          "items": {
-            "$ref": "#/definitions/Licence"
-          },
-          "description": "Every licence the seller relies on to sell on the lines of `lines`."
-        },
-        "lines": {
-          "type": "array",
-          "items": {
-            "$ref": "#/definitions/SellerLine"
-          },
-          "description": "The lines that the seller quotes through AIP, each with the countries where it sells. The AI agent calls `get_quote` only with a line and a country of this list. At least one.",
-          "minItems": 1
-        },
-        "complaints_url": {
-          "$ref": "#/definitions/Url",
-          "description": "Where a customer can complain. Required by most regulators."
-        },
-        "aip": {
-          "$ref": "#/definitions/AipSettings",
-          "description": "Settings the server declares for AIP."
-        }
-      },
-      "required": [
-        "legal_name",
-        "domain",
-        "roles",
-        "licences",
-        "lines",
-        "aip"
       ]
     },
     "InsuranceDocument": {
@@ -1337,6 +1298,41 @@
       ],
       "description": "One rules file of the AIP skill: Markdown with a YAML front matter that gives the same values as these fields."
     },
+    "Seller": {
+      "type": "object",
+      "properties": {
+        "legal_name": {
+          "type": "string"
+        },
+        "trading_name": {
+          "type": "string"
+        },
+        "domain": {
+          "type": "string",
+          "description": "Domain of the seller's website. It MUST be the domain that serves the `AipDocument`."
+        },
+        "lei": {
+          "$ref": "#/definitions/Lei",
+          "description": "Legal Entity Identifier, when the seller has one. The registry uses it to match one company across registers."
+        },
+        "roles": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/SellerRole"
+          }
+        },
+        "complaints_url": {
+          "$ref": "#/definitions/Url",
+          "description": "Where a customer can complain. Required by most regulators."
+        }
+      },
+      "required": [
+        "legal_name",
+        "domain",
+        "roles"
+      ],
+      "description": "Who sells: the company that runs the MCP server and sells the insurance."
+    },
     "SellerLine": {
       "type": "object",
       "properties": {
@@ -1405,29 +1401,11 @@
     },
     "ToolName": {
       "type": "string",
-      "enum": [
-        "get_seller_info",
-        "get_quote"
-      ]
+      "const": "get_quote"
     },
     "ToolSignatures": {
       "type": "object",
       "properties": {
-        "get_seller_info": {
-          "type": "object",
-          "properties": {
-            "params": {
-              "$ref": "#/definitions/GetSellerInfoParams"
-            },
-            "result": {
-              "$ref": "#/definitions/GetSellerInfoResult"
-            }
-          },
-          "required": [
-            "params",
-            "result"
-          ]
-        },
         "get_quote": {
           "type": "object",
           "properties": {
@@ -1445,7 +1423,6 @@
         }
       },
       "required": [
-        "get_seller_info",
         "get_quote"
       ],
       "description": "Params and result type of each tool."

@@ -2,7 +2,6 @@ import { join } from "node:path";
 import type {
   AipDocument,
   AnswersConfirmation,
-  GetSellerInfoResult,
   GetQuoteParams,
   GetQuoteResult,
 } from "@spec/schema";
@@ -18,7 +17,6 @@ export const EXAMPLES_DIR = join(import.meta.dir, "..", "spec", "examples");
 /** Each example file, by name, with the schema type it must match. */
 export interface Examples {
   "insurance-00-aip": AipDocument;
-  "insurance-01-get_seller_info.result": GetSellerInfoResult;
   "insurance-04-get_quote.params.first": GetQuoteParams;
   "insurance-05-get_quote.result.needs_input": GetQuoteResult;
   "insurance-06-get_quote.params.complete": GetQuoteParams;
@@ -43,7 +41,6 @@ export type ExampleName = keyof Examples;
 /** The `schema.json` definition that each example file must match. */
 export const EXAMPLE_DEFINITIONS: { [K in ExampleName]: string } = {
   "insurance-00-aip": "AipDocument",
-  "insurance-01-get_seller_info.result": "GetSellerInfoResult",
   "insurance-04-get_quote.params.first": "GetQuoteParams",
   "insurance-05-get_quote.result.needs_input": "GetQuoteResult",
   "insurance-06-get_quote.params.complete": "GetQuoteParams",

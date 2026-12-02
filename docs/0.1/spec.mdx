@@ -8,7 +8,6 @@ import Tools from "/snippets/generated/tools.mdx";
 import Errors from "/snippets/generated/errors.mdx";
 import ToolErrors from "/snippets/generated/tool-errors.mdx";
 import ExampleAip from "/snippets/examples/insurance-00-aip.mdx";
-import ExampleSeller from "/snippets/examples/insurance-01-get_seller_info.result.mdx";
 import ExampleConfirmation from "/snippets/examples/insurance-06-get_quote.confirmation.mdx";
 import ExampleOffers from "/snippets/examples/insurance-07-get_quote.result.offers.mdx";
 import ExampleNoOffer from "/snippets/examples/insurance-08-get_quote.result.no_offer.mdx";
@@ -39,12 +38,12 @@ The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "S
 
 ### 1.2 Parts of the protocol
 
-Each part below has its own section. A seller implements the two tools of section 3. The AI agent reads the rules of its country from the registry, and follows them with the AIP skill.
+Each part below has its own section. A seller publishes the AIP document of section 2, and implements the tool of section 3. The AI agent reads the rules of its country from the registry, and follows them with the AIP skill.
 
 | Part | What it gives | Where |
 |---|---|---|
 | Discovery | `aip.json` and the MCP declaration lead from a domain to the seller's server | [2](#2-discovery) |
-| Seller and licence | `get_seller_info` gives the licences and the lines of the seller, and the registry checks each licence in the public register of the country | [4](#4-seller), [Registry](/0.1/registry) |
+| Seller and licence | The seller's `aip.json` gives its licences and its lines, and the registry checks each licence in the public register of the country | [4](#4-seller), [Registry](/0.1/registry) |
 | Country rules | The registry serves the rules file of the customer's country, and the AI agent follows it for the whole sale | [Registry 7](/0.1/registry#7-country-rules), [AIP skill](/0.1/skill) |
 | Quote | One loop of `get_quote` gives the seller's questions, then the priced offers | [5](#5-quote) |
 | Confirmation | The customer confirms every answer in an MCP form before any price | [5.2](#5-2-the-customer-confirms-the-answers) |
@@ -118,8 +117,10 @@ sequenceDiagram
     C->>A: asks for insurance
     A->>R: ❶ get_country_rules
     A->>A: ❷ finds a seller: the customer's choice, or the web
-    A->>S: aip.json · get_seller_info
+    A->>S: GET /.well-known/aip.json, on the seller's website
+    S-->>A: seller, licences, lines, mcp_url
     A->>R: verify_licence
+    R-->>A: licensed
 
     loop Until every answer is in
         A->>S: ❸ get_quote
@@ -138,14 +139,23 @@ sequenceDiagram
 Each number marks the call that starts a part. What happens from that number, and why:
 
 1. **The rules.** The AI agent asks the registry for the rules of the customer's country and line of insurance, and follows them for the rest of the sale. For example, the rules of France keep advice for the licensed seller.
-2. **The seller and its licence.** The registry lists no sellers, so the AI agent uses the seller that the customer names, or one that it finds itself: with a web search, by browsing websites with computer use, or through an app or a connector that the host suggests. `get_seller_info` gives the licences that the seller says it holds, and the lines that it quotes in each country. That is only a claim. Any server can put the name and the register number of a real broker in its result, or claim a licence that ended, to collect the customer's answers or to sell cover that no insurer stands behind. So the AI agent calls `verify_licence`, and the registry checks the claim in the public register of the country, such as ORIAS in France: the entry must be in force for this country and this line, and the register, or the holder of the entry, must tie it to the domain of the server that receives the answers (see the [registry](/0.1/registry#6-3-domains)). The AI agent sends no answer of the customer before the result is `licensed`.
+2. **The seller and its licence.** The registry lists no sellers, so the AI agent uses the seller that the customer names, or one that it finds itself: with a web search, by browsing websites with computer use, or through an app or a connector that the host suggests. It reads the seller's AIP document at `https://{domain}/.well-known/aip.json`, where `{domain}` is the domain of the seller's website: who sells, the licences that the seller says it holds, the lines that it quotes in each country, and `mcp_url`, the address of its MCP server. That is only a claim. Any website can put the name and the register number of a real broker in its `aip.json`, or claim a licence that ended, to collect the customer's answers or to sell cover that no insurer stands behind. So the AI agent calls `verify_licence` with the website's domain, and the registry checks the claim in the public register of the country, such as ORIAS in France: the entry must be in force for this country and this line, and the register, or the holder of the entry, must tie it to that website (see the [registry](/0.1/registry#6-3-domains)). The AI agent sends no answer of the customer before the result is `licensed`, and then sends the answers only to the `mcp_url` of that `aip.json`.
 3. **The questions.** Each seller has its own questions, and one answer can lead to another question. The AI agent does not know them in advance. It calls `get_quote` with the line, the country and the answers it already has, the seller returns the questions that are still open, and the AI agent asks the customer only those. This repeats until no question is open.
 4. **The confirmation.** The answers become part of the contract, and the AI agent can get one wrong. So when every answer is in, the seller does not price yet. It sends an MCP form that lists every answer. The host shows it to the customer, and sends the customer's choice back to the seller. The model never fills in this form. Only then does `get_quote` return the offers (see [The customer confirms the answers](#5-2-the-customer-confirms-the-answers)).
 5. **The seller's site.** Each offer has a `continue_url`: the seller's page for that exact offer. There the customer reads the documents, sees the firm price and the answers they confirmed, then signs and pays. The AI agent gives the link and never acts on that page (see [The page of the offer](#6-the-page-of-the-offer)).
 
 ## 2. Discovery
 
-A server declares AIP under `capabilities.extensions["org.agenticinsuranceprotocol/aip"]` in its MCP `server/discover` response, and in its AIP document at `https://{domain}/.well-known/aip.json`. That document is an [`AipDocument`](/0.1/reference#aipdocument), which also gives the domain and the MCP endpoint. It leads from a domain to its server, and the registry reads it before it lists a server. The value under the key is an [`AipSettings`](/0.1/reference#aipsettings) object, which gives the protocol version. The lines and the countries that the seller quotes come from `get_seller_info` ([4.2](#4-2-lines)).
+The seller publishes its AIP document at `https://{domain}/.well-known/aip.json`, where `{domain}` is the domain of its website. The document is an [`AipDocument`](/0.1/reference#aipdocument): who sells, the licences that the seller claims, the lines that it quotes, and `mcp_url`, the address of its MCP server. [Seller](#4-seller) says what each part holds.
+
+The document joins the links that an AI agent can check, each in one direction:
+
+1. The public register of a country gives the website of a licence, for example ORIAS for a French broker.
+2. The website gives its `aip.json`, and the `aip.json` gives the MCP server. The server MAY be on another host than the website, for example at a hosting provider.
+3. The AI agent sends the customer's answers only to that `mcp_url`, and only after the registry confirms the licence for the website's domain (see the [registry](/0.1/registry)).
+
+- The seller MUST serve the document from the domain of its website, over HTTPS, with no redirect to another host, so that the document proves that the seller controls that domain. Its `seller.domain` MUST be that domain.
+- The MCP server declares AIP under `capabilities.extensions["org.agenticinsuranceprotocol/aip"]` in its MCP `server/discover` response, as an [`AipSettings`](/0.1/reference#aipsettings) object: the protocol version, and `website`, the domain of the website whose `aip.json` names this server. `website` is a pointer, not a proof. An AI agent that is connected to the server fetches that `aip.json`, and uses the server only when its `mcp_url` is the address of the server.
 
 An example document: the `aip.json` of Example Pets, the fictional seller of the [worked example](/0.1/example), at `https://pets.example.com/.well-known/aip.json`.
 
@@ -174,11 +184,11 @@ An AI agent that reads this entry then reads the AIP document of the seller, whi
 
 ## 3. Tools and conformance
 
-The server of a seller has two AIP tools. [Seller](#4-seller) specifies `get_seller_info`, and [Quote](#5-quote) specifies `get_quote`.
+The server of a seller has one AIP tool, `get_quote`, which [Quote](#5-quote) specifies. The facts about the seller are in its AIP document ([Discovery](#2-discovery), [Seller](#4-seller)).
 
 <Tools />
 
-The AIP tools are the minimum for a safe sale, and every seller has the same ones. Inside them, the content is the seller's: its lines, its questions, its products, its prices and its carriers. A server MAY add its own tools, and its own fields in each result. Its own tools do not replace the AIP tools: the answers of the customer and the price of an offer go through `get_quote` (see [Offers](#5-3-offers)).
+The AIP tool is the minimum for a safe sale, and every seller has the same one. Inside them, the content is the seller's: its lines, its questions, its products, its prices and its carriers. A server MAY add its own tools, and its own fields in each result. Its own tools do not replace the AIP tools: the answers of the customer and the price of an offer go through `get_quote` (see [Offers](#5-3-offers)).
 
 Every AIP tool is read-only, and sets the MCP `readOnlyHint` annotation. The customer commits only on the seller's site (see [The page of the offer](#6-the-page-of-the-offer)).
 
@@ -190,7 +200,7 @@ The calls of an AI agent that uses PAP carry its PAP Session, which names the AI
 
 ### 3.1 Conformance
 
-A server conforms to AIP draft 0.1 when it implements every tool of this section and follows the rules of each one. The registry lists a server only when it has every AIP tool (see the [registry](/0.1/registry)).
+A server conforms to AIP draft 0.1 when it implements every tool of this section and follows the rules of each one, and when its seller publishes the AIP document of [Discovery](#2-discovery). The registry lists a server only when it has every AIP tool (see the [registry](/0.1/registry)).
 
 ### 3.2 Checks
 
@@ -202,9 +212,9 @@ Each check below tests a rule of this page that a JSON Schema cannot express. Th
 - **R4** each offer of non-life insurance has an IPID required before commitment.
 - **R5** each `continue_url` is on the domain of the seller or of the provider, and holds a token of 128 bits or more, apart from the `offer_id`.
 - **R6** a complete quote with no offer gives `no_offer`, with its reason.
-- **R7** each subdivision of a line of `get_seller_info` is in the countries of that line.
-- **R8** the first call of `get_quote` gives `line` and `country`, and they are a line and a country of `get_seller_info`.
-- **R9** a country that `get_seller_info` does not list gets `needs_input`, with the field `country` `not_accepted`.
+- **R7** each subdivision of a line of the `aip.json` is in the countries of that line.
+- **R8** the first call of `get_quote` gives `line` and `country`, and they are a line and a country of the `aip.json`.
+- **R9** a country that the `aip.json` does not list gets `needs_input`, with the field `country` `not_accepted`.
 - **R10** the confirmation names each answer of the complete quote, and asks the customer to confirm only answers that are true and complete.
 - **R11** each cover with an excess above zero gives its basis.
 - **R12** `tools.json` defines every tool, and every example matches the schema of its tool.
@@ -215,15 +225,13 @@ Some rules hold only on a live server, and the examples cannot show them: the li
 
 ## 4. Seller
 
-`get_seller_info` returns who sells, under which licences, and the lines that the seller quotes through AIP. Its `domain` MUST match the server's own domain. Its result holds no customer data, so the AI agent can read it before it shares anything.
+The AIP document of [Discovery](#2-discovery) says who sells, under which licences, and the lines that the seller quotes through AIP. It holds no customer data, so the AI agent can read it before it shares anything. [Discovery](#2-discovery) shows the document of Example Pets.
 
-An example result: Example Pets, a broker in the ORIAS register, which quotes pet insurance in France.
-
-<ExampleSeller />
+Its `seller` is a [`Seller`](/0.1/reference#seller): the legal name and the trading name, `domain`, the domain of the website, which MUST be the domain that serves the document, the LEI when the seller has one, the roles, and `complaints_url`, where a customer can complain.
 
 ### 4.1 Licences
 
-Each [`Licence`](/0.1/reference#licence) names the country, the regulator, the public register, the identifier and the role. The registers of draft 0.1 are ORIAS in France, the FCA register in the United Kingdom and NIPR in the United States. A licence can apply to subdivisions only, for example some US states. `verification_url` is the public page where anyone can check the entry, and `complaints_url` is where a customer can complain. The licences are a claim of the seller, so the AI agent checks them with the [registry](/0.1/registry) before it sends any answer.
+Each [`Licence`](/0.1/reference#licence) names the country, the regulator, the public register, the identifier and the role. The registers of draft 0.1 are ORIAS in France, the FCA register in the United Kingdom and NIPR in the United States. A licence can apply to subdivisions only, for example some US states. `verification_url` is the public page where anyone can check the entry. The licences are a claim of the seller, so the AI agent checks them with the [registry](/0.1/registry) before it sends any answer.
 
 ### 4.2 Lines
 
@@ -390,7 +398,7 @@ Each rule for the AI agent is in its own section. This list links to them, for t
 
 - Follow every rules file that `get_country_rules` returns for the customer's country, where they live and where the insured good is. The rules file decides whether the AI agent may advise or rank the offers. In a country with no rules file, tell the customer that AIP does not support it yet ([1](#1-introduction), [Registry 7](/0.1/registry#7-country-rules)).
 - Before any answer of the customer leaves, check the seller with `verify_licence`, for the domain of the server that receives the answers. Send no answers on `not_licensed`, and avoid it on `unknown`. In both cases, tell the customer why ([Registry 5](/0.1/registry#5-finding-a-seller), [Registry 6.5](/0.1/registry#6-5-what-the-ai-agent-does)).
-- Call `get_quote` only with a line and a country that `get_seller_info` lists ([4.2](#4-2-lines)).
+- Call `get_quote` only with a line and a country that the seller's `aip.json` lists ([4.2](#4-2-lines)).
 - Send every answer in each call of `get_quote`. From `instructions`, take only the order and the wording of the questions ([5](#5-quote), [5.1](#5-1-questions)).
 - Identity numbers, bank account and card numbers, tax numbers, health data of a person and passwords never pass through the AI agent ([5.1](#5-1-questions)).
 - Never answer the confirmation form, or confirm the answers for the customer. On `confirmation_unavailable`, give no price and send the customer to the seller's site ([5.2](#5-2-the-customer-confirms-the-answers)).
@@ -427,7 +435,7 @@ The decisions that draft 0.1 leaves open. The [introduction](/introduction#roadm
 
 1. **Conversation-only sellers.** Some sellers expose only a company agent in a chat tool. A seller that uses PAP can carry AIP objects (questions, quotes, documents) in the messages of a PAP conversation, as content of the extension `agenticinsuranceprotocol.org/aip`, with `schema.json` as its JSON Schema. Decide whether such a seller can sell through AIP with no MCP server.
 2. **Registry address.** A test registry runs at `registry.agenticinsuranceprotocol.org`, with fictional register entries. Decide how the skill pins that address, so that an AI agent can tell the registry from a copy.
-3. **The cover before a price.** Draft 0.1 has no list of products: `get_seller_info` gives the lines, and `get_quote` gives the questions, then each offer with its full cover. A customer who asks what a product covers before they want a price gets the answer from the seller's site. Decide whether a later draft needs a way to describe the cover before a price.
+3. **The cover before a price.** Draft 0.1 has no list of products: the `aip.json` gives the lines, and `get_quote` gives the questions, then each offer with its full cover. A customer who asks what a product covers before they want a price gets the answer from the seller's site. Decide whether a later draft needs a way to describe the cover before a price.
 4. **Who carries the risk.** The insurer's balance sheet carries the risk, and the customer has no way to see it today. Decide what a provider publishes about it, and how an AI agent shows it.
 5. **Signed results.** An AI agent cannot prove what the insurer said, for example the price or the cover. Decide if results carry the insurer's signature, so that an AI agent can show them as the insurer's own words.
 6. **End of the sale.** The customer signs and pays on the seller's site, and the AI agent is not told whether they bought or hold a contract. Decide if a later draft gives the AI agent the agreement number.

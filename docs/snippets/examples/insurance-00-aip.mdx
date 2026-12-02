@@ -2,10 +2,38 @@
 
 ```json spec/examples/insurance-00-aip.json
 {
-  "domain": "pets.example.com",
-  "mcp_url": "https://pets.example.com/mcp",
-  "aip": {
-    "version": "0.1"
-  }
+  "version": "0.1",
+  "seller": {
+    "legal_name": "Example Pets SAS",
+    "trading_name": "Example Pets",
+    "domain": "pets.example.com",
+    "roles": [
+      "broker"
+    ],
+    "complaints_url": "https://pets.example.com/complaints"
+  },
+  "licences": [
+    {
+      "country": "FR",
+      "regulator": "ACPR",
+      "register": "ORIAS",
+      "identifier_type": "orias_number",
+      "identifier": "00000000",
+      "role": "broker",
+      "categories": [
+        "COA"
+      ],
+      "verification_url": "https://www.orias.fr/"
+    }
+  ],
+  "lines": [
+    {
+      "line": "pet",
+      "countries": [
+        "FR"
+      ]
+    }
+  ],
+  "mcp_url": "https://pets.example.com/mcp"
 }
 ```

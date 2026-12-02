@@ -43,7 +43,7 @@ Draft. No lawyer and no regulator has reviewed this file. Each rule gives its so
 ## Documents before commitment
 
 1. Before the customer commits, give them the IPID of each general insurance policy. It is the document with the type `ipid` and `required_before_commitment: true`. Source: ICOBS 6.1.5R and 6.1.10AR; ICOBS 6 Annex 3. Not reviewed.
-2. Before the sale, the seller gives its identity, its address, whether it gives a personal recommendation, and its complaints procedure with the Financial Ombudsman Service. Take this from `get_seller_info` and from the seller's documents, and give it to the customer. Source: ICOBS 4.1.2R. Not reviewed.
+2. Before the sale, the seller gives its identity, its address, whether it gives a personal recommendation, and its complaints procedure with the Financial Ombudsman Service. Take this from the seller's `aip.json` and from the seller's documents, and give it to the customer. Source: ICOBS 4.1.2R. Not reviewed.
 3. For a sale at a distance, the customer gets the distance marketing information, the law that applies, the complaints procedure and the right to cancel, before the conclusion. Give the customer each document that the seller marks `required_before_commitment: true`. Source: ICOBS 3.1.3R, 6.2.2R and 6.2.5R. Not reviewed.
 
 ## Demands and needs

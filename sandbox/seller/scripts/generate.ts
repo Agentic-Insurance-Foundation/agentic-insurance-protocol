@@ -28,7 +28,7 @@ const noOffer = example("insurance-08-get_quote.result.no_offer") as { no_offer:
 
 const values: Record<string, unknown> = {
   TOOLS: Object.fromEntries(tools.map((tool) => [tool.name, { description: tool.description, readOnlyHint: tool.annotations?.readOnlyHint ?? false }])),
-  SELLER_INFO: example("insurance-01-get_seller_info.result"),
+  AIP_DOCUMENT: example("insurance-00-aip"),
   ANSWERS_SCHEMA: needsInput.answers_schema,
   INSTRUCTIONS: needsInput.instructions,
   OFFERS: quote.offers,
