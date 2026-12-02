@@ -2,7 +2,7 @@
 // sandbox and the end-to-end test. It serves the AIP tools over MCP, its AIP
 // document, and the page of each offer at its continue_url, where only the
 // customer buys.
-// `quote` asks the customer to confirm the answers with an MCP form before it
+// `get_quote` asks the customer to confirm the answers with an MCP form before it
 // prices (section 9.1), as an input request of MCP 2026-07-28.
 // It is not a template: the template of install-aip-seller-mcp stays a shell.
 import { toNodeHandler } from "@modelcontextprotocol/node";
@@ -19,7 +19,7 @@ const PUBLIC_URL = process.env.PUBLIC_URL ?? `http://pets.example.localhost:${PO
 
 /** The key that ties a confirmation to its answers. Set CONFIRMATION_SECRET when several instances serve the sandbox. */
 const sale = new Sale(new URL(PUBLIC_URL).origin, process.env.CONFIRMATION_SECRET);
-const AIP = sale.distributor.aip;
+const AIP = sale.sellerInfo.aip;
 
 /** The data in `structuredContent`, and the same JSON in `content` for hosts that show only `content`. */
 function ok(data: object): CallToolResult {
@@ -52,7 +52,7 @@ function tool(name: keyof typeof TOOLS) {
   return { description: TOOLS[name].description, annotations: { readOnlyHint: TOOLS[name].readOnlyHint } };
 }
 
-/** The key of the confirmation form among the input requests of `quote`. */
+/** The key of the confirmation form among the input requests of `get_quote`. */
 const CONFIRM = "confirm_answers";
 
 function createServer(): McpServer {
@@ -61,12 +61,12 @@ function createServer(): McpServer {
     { capabilities: { tools: {}, extensions: { "org.agenticinsuranceprotocol/aip": AIP } } },
   );
 
-  server.registerTool("get_distributor", { ...tool("get_distributor"), inputSchema: z.object({}) }, () => run(() => sale.distributor));
+  server.registerTool("get_seller_info", { ...tool("get_seller_info"), inputSchema: z.object({}) }, () => run(() => sale.sellerInfo));
 
   server.registerTool(
-    "quote",
+    "get_quote",
     {
-      ...tool("quote"),
+      ...tool("get_quote"),
       inputSchema: z.object({
         answers: z.record(z.string(), z.unknown()),
         language: z.string().optional(),
@@ -104,7 +104,7 @@ app.use(express.urlencoded({ extended: false }));
 const mcp = toNodeHandler(createMcpHandler(createServer));
 app.all("/mcp", (req, res) => void mcp(req, res, req.body));
 
-/** The AIP document of section 3, which leads from the domain to the MCP server. */
+/** The AIP document of section 2, which leads from the domain to the MCP server. */
 app.get("/.well-known/aip.json", (_req, res) => {
   res.json({ domain: new URL(PUBLIC_URL).hostname, mcp_url: `${sale.origin}/mcp`, aip: AIP });
 });

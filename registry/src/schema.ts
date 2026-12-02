@@ -56,10 +56,10 @@ export type ProductLine = z.infer<typeof ProductLine>;
 export const ProviderRole = z.literal("insurer").describe("Role of the party that carries the risk.");
 export type ProviderRole = z.infer<typeof ProviderRole>;
 
-export const DistributorRole = z
+export const SellerRole = z
   .union([ProviderRole, z.literal("broker"), z.literal("agent"), z.literal("mga"), z.literal("comparator")])
   .describe("Role of a party in the distribution chain.");
-export type DistributorRole = z.infer<typeof DistributorRole>;
+export type SellerRole = z.infer<typeof SellerRole>;
 
 export const RegisterIdentifierType = z
   .enum(["orias_number", "siren", "fca_frn", "npn", "naic_cocode", "lei", "other"])
@@ -139,7 +139,7 @@ export const LicenceCheck = z
     register: z.string(),
     identifier_type: RegisterIdentifierType,
     identifier: z.string(),
-    role: DistributorRole.optional().describe('Role that the entry gives. Omit when the status is "not_found".'),
+    role: SellerRole.optional().describe('Role that the entry gives. Omit when the status is "not_found".'),
     status: LicenceStatus,
     register_status: z.string().optional().describe('The status in the words of the register, for example "Inscrit".'),
     categories: z.array(z.string()).optional().describe('Register categories, for example ORIAS "COA".'),

@@ -1,0 +1,7 @@
+{
+  "domain": "pets.example.com",
+  "mcp_url": "https://pets.example.com/mcp",
+  "aip": {
+    "version": "0.1"
+  }
+}

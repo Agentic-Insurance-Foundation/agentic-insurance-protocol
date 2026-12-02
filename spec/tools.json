@@ -6,17 +6,17 @@
     "org.agenticinsuranceprotocol/aip": {
       "tools": [
         {
-          "name": "get_distributor",
+          "name": "get_seller_info",
           "description": "Who sells: the legal name, the domain, the licences and the AIP settings of this seller. The licences are a claim. Check them with the AIP registry.",
           "inputSchema": {
             "type": "object",
-            "description": "Params of `get_distributor`. No params."
+            "description": "Params of `get_seller_info`. No params."
           },
           "outputSchema": {
             "type": "object",
             "anyOf": [
               {
-                "$ref": "#/$defs/GetDistributorResult"
+                "$ref": "#/$defs/GetSellerInfoResult"
               },
               {
                 "type": "object",
@@ -91,58 +91,6 @@
                 "description": "ISO 3166-1 alpha-2 country code, upper case.",
                 "pattern": "^[A-Z]{2}$"
               },
-              "DistributorLine": {
-                "type": "object",
-                "properties": {
-                  "line": {
-                    "$ref": "#/$defs/ProductLine"
-                  },
-                  "countries": {
-                    "type": "array",
-                    "items": {
-                      "$ref": "#/$defs/CountryCode"
-                    },
-                    "description": "Countries where the seller sells this line. At least one.",
-                    "minItems": 1
-                  },
-                  "subdivisions": {
-                    "type": "array",
-                    "items": {
-                      "$ref": "#/$defs/SubdivisionCode"
-                    },
-                    "description": "Subdivisions where the seller sells this line, for example US states. Each one MUST belong to a country in `countries`. Omit when the seller sells in the whole of each country."
-                  }
-                },
-                "required": [
-                  "line",
-                  "countries"
-                ],
-                "description": "One line that the seller quotes through AIP, and where."
-              },
-              "DistributorRole": {
-                "anyOf": [
-                  {
-                    "$ref": "#/$defs/ProviderRole"
-                  },
-                  {
-                    "type": "string",
-                    "const": "broker"
-                  },
-                  {
-                    "type": "string",
-                    "const": "agent"
-                  },
-                  {
-                    "type": "string",
-                    "const": "mga"
-                  },
-                  {
-                    "type": "string",
-                    "const": "comparator"
-                  }
-                ],
-                "description": "Role of a party in the distribution chain. The provider roles are in `ProviderRole`."
-              },
               "FieldIssue": {
                 "type": "object",
                 "properties": {
@@ -166,7 +114,7 @@
                   "issue"
                 ]
               },
-              "GetDistributorResult": {
+              "GetSellerInfoResult": {
                 "type": "object",
                 "properties": {
                   "legal_name": {
@@ -186,7 +134,7 @@
                   "roles": {
                     "type": "array",
                     "items": {
-                      "$ref": "#/$defs/DistributorRole"
+                      "$ref": "#/$defs/SellerRole"
                     }
                   },
                   "licences": {
@@ -199,9 +147,9 @@
                   "lines": {
                     "type": "array",
                     "items": {
-                      "$ref": "#/$defs/DistributorLine"
+                      "$ref": "#/$defs/SellerLine"
                     },
-                    "description": "The lines that the seller quotes through AIP, each with the countries where it sells. The AI agent calls `quote` only with a line and a country of this list. At least one.",
+                    "description": "The lines that the seller quotes through AIP, each with the countries where it sells. The AI agent calls `get_quote` only with a line and a country of this list. At least one.",
                     "minItems": 1
                   },
                   "complaints_url": {
@@ -248,7 +196,7 @@
                     "type": "string"
                   },
                   "role": {
-                    "$ref": "#/$defs/DistributorRole"
+                    "$ref": "#/$defs/SellerRole"
                   },
                   "categories": {
                     "type": "array",
@@ -302,6 +250,58 @@
                 ],
                 "description": "Kind of public register identifier."
               },
+              "SellerLine": {
+                "type": "object",
+                "properties": {
+                  "line": {
+                    "$ref": "#/$defs/ProductLine"
+                  },
+                  "countries": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/CountryCode"
+                    },
+                    "description": "Countries where the seller sells this line. At least one.",
+                    "minItems": 1
+                  },
+                  "subdivisions": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/SubdivisionCode"
+                    },
+                    "description": "Subdivisions where the seller sells this line, for example US states. Each one MUST belong to a country in `countries`. Omit when the seller sells in the whole of each country."
+                  }
+                },
+                "required": [
+                  "line",
+                  "countries"
+                ],
+                "description": "One line that the seller quotes through AIP, and where."
+              },
+              "SellerRole": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/ProviderRole"
+                  },
+                  {
+                    "type": "string",
+                    "const": "broker"
+                  },
+                  {
+                    "type": "string",
+                    "const": "agent"
+                  },
+                  {
+                    "type": "string",
+                    "const": "mga"
+                  },
+                  {
+                    "type": "string",
+                    "const": "comparator"
+                  }
+                ],
+                "description": "Role of a party in the distribution chain. The provider roles are in `ProviderRole`."
+              },
               "SubdivisionCode": {
                 "type": "string",
                 "description": "ISO 3166-2 subdivision code, upper case, for example \"US-CA\" for California.",
@@ -320,8 +320,8 @@
           }
         },
         {
-          "name": "quote",
-          "description": "Price a risk. Send every answer you have in each call, with line and country from get_distributor. When answers are missing, the result gives the questions as a JSON Schema and the missing answers. When all answers are in, the customer confirms them in a form that the host shows, and only then the result gives the offers, or the reason for no offer. Each offer has a continue_url, where the customer continues on the seller's site to sign and pay. The price of an offer can change after the insurer's checks.",
+          "name": "get_quote",
+          "description": "Price a risk. Send every answer you have in each call, with line and country from get_seller_info. When answers are missing, the result gives the questions as a JSON Schema and the missing answers. When all answers are in, the customer confirms them in a form that the host shows, and only then the result gives the offers, or the reason for no offer. Each offer has a continue_url, where the customer continues on the seller's site to sign and pay. The price of an offer can change after the insurer's checks.",
           "inputSchema": {
             "type": "object",
             "properties": {
@@ -336,7 +336,7 @@
             "required": [
               "answers"
             ],
-            "description": "Params of `quote`.\n\nThe AI agent sends the answers that it has, with `line` and `country` from the first call. When answers are missing, the server returns `needs_input` with its questions and the missing fields. When `line`, `country` or `subdivision` is not one that `get_distributor` lists, the server returns `needs_input` with that field `not_accepted`. The AI agent asks the customer, and calls `quote` again with all the answers. This one loop replaces the tools that give the questions, and the multi-step flow tools (`action`, `stateUpdates`, `sessionId`) that most servers use.\n\nWhen the answers are complete and valid, the server asks the customer to confirm them before it prices (see `AnswersConfirmation`). The server keeps the confirmed answers with each offer, until its `valid_until`. The `continue_url` of the offer opens them on the seller's site, so the customer does not give them again.",
+            "description": "Params of `get_quote`.\n\nThe AI agent sends the answers that it has, with `line` and `country` from the first call. When answers are missing, the server returns `needs_input` with its questions and the missing fields. When `line`, `country` or `subdivision` is not one that `get_seller_info` lists, the server returns `needs_input` with that field `not_accepted`. The AI agent asks the customer, and calls `get_quote` again with all the answers. This one loop replaces the tools that give the questions, and the multi-step flow tools (`action`, `stateUpdates`, `sessionId`) that most servers use.\n\nWhen the answers are complete and valid, the server asks the customer to confirm them before it prices (see `AnswersConfirmation`). The server keeps the confirmed answers with each offer, until its `valid_until`. The `continue_url` of the offer opens them on the seller's site, so the customer does not give them again.",
             "$defs": {
               "Answers": {
                 "type": "object",
@@ -352,7 +352,7 @@
                   }
                 },
                 "additionalProperties": {},
-                "description": "Answers keyed by property name in `answers_schema`. AIP fixes the names of three of them, so that every seller reads them the same way: `line`, a line of `get_distributor`; `country`, where the customer lives or where the insured good is; and `subdivision`, for example a US state."
+                "description": "Answers keyed by property name in `answers_schema`. AIP fixes the names of three of them, so that every seller reads them the same way: `line`, a line of `get_seller_info`; `country`, where the customer lives or where the insured good is; and `subdivision`, for example a US state."
               },
               "CountryCode": {
                 "type": "string",
@@ -380,7 +380,7 @@
             "type": "object",
             "anyOf": [
               {
-                "$ref": "#/$defs/QuoteResult"
+                "$ref": "#/$defs/GetQuoteResult"
               },
               {
                 "type": "object",
@@ -599,30 +599,6 @@
                 "description": "A decimal number as a string, so that no value is lost to floating point, for example \"12.90\".",
                 "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
               },
-              "DistributorRole": {
-                "anyOf": [
-                  {
-                    "$ref": "#/$defs/ProviderRole"
-                  },
-                  {
-                    "type": "string",
-                    "const": "broker"
-                  },
-                  {
-                    "type": "string",
-                    "const": "agent"
-                  },
-                  {
-                    "type": "string",
-                    "const": "mga"
-                  },
-                  {
-                    "type": "string",
-                    "const": "comparator"
-                  }
-                ],
-                "description": "Role of a party in the distribution chain. The provider roles are in `ProviderRole`."
-              },
               "DocumentType": {
                 "type": "string",
                 "enum": [
@@ -693,6 +669,16 @@
                   "issue"
                 ]
               },
+              "GetQuoteResult": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/QuoteComplete"
+                  },
+                  {
+                    "$ref": "#/$defs/QuoteNeedsInput"
+                  }
+                ]
+              },
               "InsuranceDocument": {
                 "type": "object",
                 "properties": {
@@ -744,7 +730,7 @@
                     "type": "string"
                   },
                   "role": {
-                    "$ref": "#/$defs/DistributorRole"
+                    "$ref": "#/$defs/SellerRole"
                   },
                   "categories": {
                     "type": "array",
@@ -860,7 +846,7 @@
                   "continue_url",
                   "documents"
                 ],
-                "description": "One priced offer. A seller can return several offers: one per tier, per product, per provider, or per duration. Each offer prices one tier of one product. Its price can change after the insurer's checks. The firm price is the one that the seller's site shows at the `continue_url`, before the customer commits.\n\nWhen a server implements `quote`, an AI agent MUST take the price, the cover, the limits and the excess that it shows the customer from the offer, and MUST NOT take them from a page made for people."
+                "description": "One priced offer. A seller can return several offers: one per tier, per product, per provider, or per duration. Each offer prices one tier of one product. Its price can change after the insurer's checks. The firm price is the one that the seller's site shows at the `continue_url`, before the customer commits.\n\nWhen a server implements `get_quote`, an AI agent MUST take the price, the cover, the limits and the excess that it shows the customer from the offer, and MUST NOT take them from a page made for people."
               },
               "Premium": {
                 "type": "object",
@@ -1047,16 +1033,6 @@
                 ],
                 "description": "The questions of the seller, and the answers that are still missing or wrong."
               },
-              "QuoteResult": {
-                "anyOf": [
-                  {
-                    "$ref": "#/$defs/QuoteComplete"
-                  },
-                  {
-                    "$ref": "#/$defs/QuoteNeedsInput"
-                  }
-                ]
-              },
               "RegisterIdentifierType": {
                 "type": "string",
                 "enum": [
@@ -1069,6 +1045,30 @@
                   "other"
                 ],
                 "description": "Kind of public register identifier."
+              },
+              "SellerRole": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/ProviderRole"
+                  },
+                  {
+                    "type": "string",
+                    "const": "broker"
+                  },
+                  {
+                    "type": "string",
+                    "const": "agent"
+                  },
+                  {
+                    "type": "string",
+                    "const": "mga"
+                  },
+                  {
+                    "type": "string",
+                    "const": "comparator"
+                  }
+                ],
+                "description": "Role of a party in the distribution chain. The provider roles are in `ProviderRole`."
               },
               "SubdivisionCode": {
                 "type": "string",

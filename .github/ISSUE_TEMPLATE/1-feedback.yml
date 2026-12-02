@@ -23,7 +23,7 @@ body:
       id: section
       attributes:
           label: Type or rule
-          description: Optional. The type, field or rule, for example `QuoteParams`, `Offer.continue_url` or `R6`.
+          description: Optional. The type, field or rule, for example `GetQuoteParams`, `Offer.continue_url` or `R6`.
     - type: dropdown
       id: kind
       attributes:

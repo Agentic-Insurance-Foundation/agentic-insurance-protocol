@@ -164,14 +164,14 @@ export type KnownProductLine =
   | "workers_compensation";
 
 /* ========================================================================== */
-/* 3. Distributor                                                             */
+/* 3. Seller                                                                  */
 /* ========================================================================== */
 
 /**
  * Role of a party in the distribution chain. The provider roles are in
  * `ProviderRole`.
  */
-export type DistributorRole =
+export type SellerRole =
   | ProviderRole
   // Intermediaries
   | "broker"
@@ -205,7 +205,7 @@ export interface Licence {
   register: string;
   identifier_type: RegisterIdentifierType;
   identifier: string;
-  role: DistributorRole;
+  role: SellerRole;
   /**
    * Register categories, for example ORIAS "COA" (insurance broker) or "AGA"
    * (tied insurance agent).
@@ -221,7 +221,7 @@ export interface Licence {
 }
 
 /** One line that the seller quotes through AIP, and where. */
-export interface DistributorLine {
+export interface SellerLine {
   line: ProductLine;
   /**
    * Countries where the seller sells this line. At least one.
@@ -236,26 +236,26 @@ export interface DistributorLine {
   subdivisions?: SubdivisionCode[];
 }
 
-/** Params of `get_distributor`. No params. */
-export interface GetDistributorParams {}
+/** Params of `get_seller_info`. No params. */
+export interface GetSellerInfoParams {}
 
-export interface GetDistributorResult {
+export interface GetSellerInfoResult {
   legal_name: string;
   trading_name?: string;
   /** Domain the seller controls. It MUST match the server's own domain. */
   domain: string;
   /** Legal Entity Identifier, when the seller has one. The registry uses it to match one company across registers. */
   lei?: Lei;
-  roles: DistributorRole[];
+  roles: SellerRole[];
   /** Every licence the seller relies on to sell on the lines of `lines`. */
   licences: Licence[];
   /**
    * The lines that the seller quotes through AIP, each with the countries
-   * where it sells. The AI agent calls `quote` only with a line and a country of
+   * where it sells. The AI agent calls `get_quote` only with a line and a country of
    * this list. At least one.
    * @minItems 1
    */
-  lines: DistributorLine[];
+  lines: SellerLine[];
   /** Where a customer can complain. Required by most regulators. */
   complaints_url?: Url;
   /** Settings the server declares for AIP. */
@@ -364,7 +364,7 @@ export interface AnswerQuestion {
 /**
  * Answers keyed by property name in `answers_schema`. AIP fixes the names of
  * three of them, so that every seller reads them the same way: `line`, a
- * line of `get_distributor`; `country`, where the customer lives or where the
+ * line of `get_seller_info`; `country`, where the customer lives or where the
  * insured good is; and `subdivision`, for example a US state.
  */
 export interface Answers {
@@ -375,13 +375,13 @@ export interface Answers {
 }
 
 /**
- * Params of `quote`.
+ * Params of `get_quote`.
  *
  * The AI agent sends the answers that it has, with `line` and `country` from the
  * first call. When answers are missing, the server returns `needs_input` with
  * its questions and the missing fields. When `line`, `country` or
- * `subdivision` is not one that `get_distributor` lists, the server returns
- * `needs_input` with that field `not_accepted`. The AI agent asks the customer, and calls `quote` again
+ * `subdivision` is not one that `get_seller_info` lists, the server returns
+ * `needs_input` with that field `not_accepted`. The AI agent asks the customer, and calls `get_quote` again
  * with all the answers. This one loop replaces the tools that give the
  * questions, and the multi-step flow tools (`action`, `stateUpdates`,
  * `sessionId`) that most servers use.
@@ -392,7 +392,7 @@ export interface Answers {
  * `continue_url` of the offer opens them on the seller's site, so the customer
  * does not give them again.
  */
-export interface QuoteParams {
+export interface GetQuoteParams {
   /** Every answer that the AI agent has, in each call. */
   answers: Answers;
   language?: LanguageTag;
@@ -401,14 +401,14 @@ export interface QuoteParams {
 /**
  * The confirmation of the answers: the `params` of the MCP form-mode
  * elicitation (`elicitation/create`) that the server sends in the result of
- * `quote` when the answers are complete and valid. On MCP 2026-07-28 it is an
- * input request of an `input_required` result, and the client calls `quote`
+ * `get_quote` when the answers are complete and valid. On MCP 2026-07-28 it is an
+ * input request of an `input_required` result, and the client calls `get_quote`
  * again with the customer's response. The host shows the form to the customer
  * and returns the response. The AI agent never answers it.
  *
  * The server MUST NOT return a complete quote, with offers or with `no_offer`,
  * before the customer accepts this form with `answers_true: true` for these
- * exact answers. When the client calls `quote` again with the response, the
+ * exact answers. When the client calls `get_quote` again with the response, the
  * server MUST check that the answers are the ones that the form showed, for example with an HMAC in `requestState`.
  * When the client declares no form-mode elicitation, the server returns
  * `confirmation_unavailable`. When the customer declines or cancels, it
@@ -447,7 +447,7 @@ export interface FieldIssue {
  * price can change after the insurer's checks. The firm price is the one that
  * the seller's site shows at the `continue_url`, before the customer commits.
  *
- * When a server implements `quote`, an AI agent MUST take the price, the cover,
+ * When a server implements `get_quote`, an AI agent MUST take the price, the cover,
  * the limits and the excess that it shows the customer from the offer, and
  * MUST NOT take them from a page made for people.
  */
@@ -534,7 +534,7 @@ export interface QuoteNeedsInput {
   instructions?: string;
 }
 
-export type QuoteResult = QuoteComplete | QuoteNeedsInput;
+export type GetQuoteResult = QuoteComplete | QuoteNeedsInput;
 
 /** Why no offer is possible. */
 export interface NoOffer {
@@ -685,8 +685,8 @@ export interface AipError {
 /* ========================================================================== */
 
 export const TOOL_NAMES = {
-  get_distributor: "get_distributor",
-  quote: "quote",
+  get_seller_info: "get_seller_info",
+  get_quote: "get_quote",
 } as const;
 
 export type ToolName = keyof typeof TOOL_NAMES;
@@ -702,15 +702,15 @@ export const TOOLS: {
     description: string;
   };
 } = {
-  get_distributor: {
+  get_seller_info: {
     readOnlyHint: true,
     description:
       "Who sells: the legal name, the domain, the licences and the AIP settings of this seller. The licences are a claim. Check them with the AIP registry.",
   },
-  quote: {
+  get_quote: {
     readOnlyHint: true,
     description:
-      "Price a risk. Send every answer you have in each call, with line and country from get_distributor. When answers are missing, the result gives the questions as a JSON Schema and the missing answers. When all answers are in, the customer confirms them in a form that the host shows, and only then the result gives the offers, or the reason for no offer. Each offer has a continue_url, where the customer continues on the seller's site to sign and pay. The price of an offer can change after the insurer's checks.",
+      "Price a risk. Send every answer you have in each call, with line and country from get_seller_info. When answers are missing, the result gives the questions as a JSON Schema and the missing answers. When all answers are in, the customer confirms them in a form that the host shows, and only then the result gives the offers, or the reason for no offer. Each offer has a continue_url, where the customer continues on the seller's site to sign and pay. The price of an offer can change after the insurer's checks.",
   },
 };
 
@@ -719,12 +719,12 @@ export const COMMON_ERRORS: AipErrorCode[] = ["invalid_params", "rate_limited", 
 
 /** The errors of each tool, besides `COMMON_ERRORS`. A server MUST NOT return another code. */
 export const TOOL_ERRORS: { [K in ToolName]: AipErrorCode[] } = {
-  get_distributor: [],
-  quote: ["not_licensed", "confirmation_unavailable", "answers_not_confirmed"],
+  get_seller_info: [],
+  get_quote: ["not_licensed", "confirmation_unavailable", "answers_not_confirmed"],
 };
 
 /** Params and result type of each tool. */
 export interface ToolSignatures {
-  get_distributor: { params: GetDistributorParams; result: GetDistributorResult };
-  quote: { params: QuoteParams; result: QuoteResult };
+  get_seller_info: { params: GetSellerInfoParams; result: GetSellerInfoResult };
+  get_quote: { params: GetQuoteParams; result: GetQuoteResult };
 }

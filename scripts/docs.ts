@@ -201,12 +201,13 @@ const toolNames = Object.keys(TOOLS) as ToolName[];
 function toolsTable(): string {
   const signatures = toolSignatures();
   return table(
-    ["Tool", "Effect", "Params → result"],
+    ["Tool", "What it does", "Params → result"],
     toolNames.map((tool) => {
-      const { readOnlyHint } = TOOLS[tool];
       const signature = signatures[tool];
       if (!signature) throw new Error(`ToolSignatures has no entry for ${tool}`);
-      return [`\`${tool}\``, readOnlyHint ? "Read-only" : "Changes data", `${typeLink(signature.params)} → ${typeLink(signature.result)}`];
+      // The first sentence of the tool's description in schema.ts.
+      const purpose = TOOLS[tool].description.split(/(?<=\.)\s/)[0] ?? "";
+      return [`\`${tool}\``, linkTypes(mdx(purpose)), `${typeLink(signature.params)} → ${typeLink(signature.result)}`];
     }),
   );
 }

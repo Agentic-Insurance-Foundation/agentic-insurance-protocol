@@ -7,7 +7,7 @@ import {
   LISTING_LIMITS,
   checkableLicences,
   type CheckStep,
-  type Distributor,
+  type SellerInfo,
   type ListingState,
   type ListingTextField,
   type ListingValues,
@@ -39,7 +39,7 @@ const CHECK_DETAIL = "text-14 text-ink-muted wrap-anywhere";
 
 // The form of the /submit page, in three steps. The first runs the checks of
 // the server, and the next steps open only when they pass. The second shows the
-// licences that get_distributor declares, which the operator checks by hand.
+// licences that get_seller_info declares, which the operator checks by hand.
 // The last takes the contact details and sends the request. After the request
 // is saved, a thank-you replaces the form.
 export function ListingForm() {
@@ -155,8 +155,8 @@ export function ListingForm() {
         </div>
       ) : null}
 
-      {step === 1 && passed?.distributor ? (
-        <Licences domain={passed.domain} distributor={passed.distributor} heading={heading} onBack={() => setStep(0)} onNext={() => setStep(2)} />
+      {step === 1 && passed?.sellerInfo ? (
+        <Licences domain={passed.domain} sellerInfo={passed.sellerInfo} heading={heading} onBack={() => setStep(0)} onNext={() => setStep(2)} />
       ) : null}
 
       {step === 2 && passed ? (
@@ -255,32 +255,32 @@ function StatusIcon({ status }: { status: CheckStep["status"] }) {
 
 type LicencesProps = {
   domain: string;
-  distributor: Distributor;
+  sellerInfo: SellerInfo;
   heading: RefObject<HTMLHeadingElement | null>;
   onBack: () => void;
   onNext: () => void;
 };
 
-function Licences({ domain, distributor, heading, onBack, onNext }: LicencesProps) {
-  const checkable = checkableLicences(distributor);
+function Licences({ domain, sellerInfo, heading, onBack, onNext }: LicencesProps) {
+  const checkable = checkableLicences(sellerInfo);
   const countryName = (code: string) => LISTING_COUNTRIES.find((country) => country.code === code)?.name;
   return (
     <div className={PANEL}>
       <h2 className={PANEL_HEADING} ref={heading} tabIndex={-1}>
         Your licences
       </h2>
-      {distributor.licences.length === 0 ? (
+      {sellerInfo.licences.length === 0 ? (
         <p className={formError} role="alert">
-          Your server declares no licence. Add each licence to the result of get_distributor, then check the server again.
+          Your server declares no licence. Add each licence to the result of get_seller_info, then check the server again.
         </p>
       ) : (
         <>
           <p className={PANEL_TEXT}>
-            We check each licence of {distributor.legalName} in its public register, and confirm with the holder of the entry that {domain} is
+            We check each licence of {sellerInfo.legalName} in its public register, and confirm with the holder of the entry that {domain} is
             theirs.
           </p>
           <ul className={CHECK_LIST}>
-            {distributor.licences.map((licence) => (
+            {sellerInfo.licences.map((licence) => (
               <li key={`${licence.country}-${licence.register}-${licence.identifier}`} className={CHECK_ROW}>
                 <span className="font-mono text-13/6 text-ink-subtle">{licence.country}</span>
                 <div>

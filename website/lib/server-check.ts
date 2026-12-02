@@ -1,12 +1,12 @@
 import Ajv, { type ErrorObject } from "ajv";
 import addFormats from "ajv-formats";
-import type { CheckId, CheckStep, Distributor, ServerCheck } from "@/lib/listings";
+import type { CheckId, CheckStep, SellerInfo, ServerCheck } from "@/lib/listings";
 import { type FetchFailure, type FetchResult, isAllowedUrl, safeFetch } from "@/lib/safe-fetch";
-import { EXTENSION_ID, PROTOCOL_VERSION, TOOLS, type GetDistributorResult, type ToolName } from "@spec/schema";
+import { EXTENSION_ID, PROTOCOL_VERSION, TOOLS, type GetSellerInfoResult, type ToolName } from "@spec/schema";
 import schema from "@spec/schema.json";
 
 // Steps 2, 3 and 5 of section 8.1 of the registry spec, for the /submit form:
-// read the aip.json of the domain, call get_distributor on the MCP server that
+// read the aip.json of the domain, call get_seller_info on the MCP server that
 // it names, and check that it has every AIP tool. Step 4, the licences in their registers, stays with the operator.
 // Each failure says what to fix, and never shows a body or an error text that
 // the server returned.
@@ -186,7 +186,7 @@ export async function checkServer(input: string): Promise<ServerCheck> {
 
   const aipJsonUrl = `https://${domain}/.well-known/aip.json`;
   let mcp: McpClient | undefined;
-  let distributor: Distributor | null = null;
+  let sellerInfo: SellerInfo | null = null;
 
   const run: [CheckId, () => string, () => Promise<StepResult>][] = [
     [
@@ -216,17 +216,17 @@ export async function checkServer(input: string): Promise<ServerCheck> {
       async () => {
         if (!mcp) throw new Error("The aip.json check did not run.");
         await mcp.initialize();
-        const result = await mcp.callTool("get_distributor", {});
-        expectSchema("GetDistributorResult", result, "The result of get_distributor");
-        const found = result as GetDistributorResult;
-        if (found.domain !== domain) throw new CheckFailed(`The domain of get_distributor is not ${domain}.`);
-        distributor = {
+        const result = await mcp.callTool("get_seller_info", {});
+        expectSchema("GetSellerInfoResult", result, "The result of get_seller_info");
+        const found = result as GetSellerInfoResult;
+        if (found.domain !== domain) throw new CheckFailed(`The domain of get_seller_info is not ${domain}.`);
+        sellerInfo = {
           legalName: found.legal_name,
           roles: found.roles,
           countries: [...new Set(found.lines.flatMap((line) => line.countries))],
           licences: found.licences.map(({ country, regulator, register, identifier, role }) => ({ country, regulator, register, identifier, role })),
         };
-        return { detail: `get_distributor answers for ${domain}.` };
+        return { detail: `get_seller_info answers for ${domain}.` };
       },
     ],
     [
@@ -257,5 +257,5 @@ export async function checkServer(input: string): Promise<ServerCheck> {
       steps.push({ id, title: title(), status: "failed", detail: error.message });
     }
   }
-  return { status: "checked", domain, passed: !failed, steps, distributor: failed ? null : distributor };
+  return { status: "checked", domain, passed: !failed, steps, sellerInfo: failed ? null : sellerInfo };
 }

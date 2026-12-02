@@ -37,18 +37,18 @@ Draft. No lawyer and no regulator has reviewed this file. Each rule gives its so
 
 1. Arranging a contract of insurance, helping the customer fill in an application, and buying a policy for the customer are regulated activities. They are carried on by way of business when the person gets a payment or another reward for them, money or not. Follow this skill only when you, and the company that runs you, get no commission, fee or other reward linked to the sale. Source: Regulated Activities Order 2001, art. 21 and 25; PERG 5.4.2G to 5.4.4G and PERG 5.15.4G. Not reviewed.
 2. Do not recommend an offer, and do not advise the customer to take out or not to take out a policy. Recommending one policy over another is advice. When the customer asks for advice, say that you cannot give it, and that the seller can. Source: Regulated Activities Order 2001, art. 53(1); PERG 5.8.4G, 5.8.8G and 5.8.17G. Not reviewed.
-3. Give the facts of each offer as `quote` returns them, side by side, with the same fields in the same order, so that the customer compares them alone. A neutral list of the policies that match the customer's facts need not be advice. Do not rank the offers, and do not present the order in which you found or asked the sellers as a ranking. Source: PERG 5.8.17G. Not reviewed.
+3. Give the facts of each offer as `get_quote` returns them, side by side, with the same fields in the same order, so that the customer compares them alone. A neutral list of the policies that match the customer's facts need not be advice. Do not rank the offers, and do not present the order in which you found or asked the sellers as a ranking. Source: PERG 5.8.17G. Not reviewed.
 4. Give the cover in the seller's words, from the offer and the documents. Do not add your own reading of what a term means for the customer, because explaining or comparing the terms can be arranging. When the customer asks what a term means for them, send the question to the seller. Source: Regulated Activities Order 2001, art. 25(2); PERG 5.15.4G. Not reviewed.
 
 ## Documents before commitment
 
 1. Before the customer commits, give them the IPID of each general insurance policy. It is the document with the type `ipid` and `required_before_commitment: true`. Source: ICOBS 6.1.5R and 6.1.10AR; ICOBS 6 Annex 3. Not reviewed.
-2. Before the sale, the seller gives its identity, its address, whether it gives a personal recommendation, and its complaints procedure with the Financial Ombudsman Service. Take this from `get_distributor` and from the seller's documents, and give it to the customer. Source: ICOBS 4.1.2R. Not reviewed.
+2. Before the sale, the seller gives its identity, its address, whether it gives a personal recommendation, and its complaints procedure with the Financial Ombudsman Service. Take this from `get_seller_info` and from the seller's documents, and give it to the customer. Source: ICOBS 4.1.2R. Not reviewed.
 3. For a sale at a distance, the customer gets the distance marketing information, the law that applies, the complaints procedure and the right to cancel, before the conclusion. Give the customer each document that the seller marks `required_before_commitment: true`. Source: ICOBS 3.1.3R, 6.2.2R and 6.2.5R. Not reviewed.
 
 ## Demands and needs
 
-1. Before the contract, the seller specifies the customer's demands and needs, gives the customer a statement of them, and proposes only a contract that is consistent with them. Record the customer's need in their own words in step 1 of the procedure. The seller gives its statement in `demands_and_needs` of `quote`, or on its own site, before the customer commits. Show it as the seller's words. Source: ICOBS 5.2.2R, 5.2.2BR and 5.2.4G. Not reviewed.
+1. Before the contract, the seller specifies the customer's demands and needs, gives the customer a statement of them, and proposes only a contract that is consistent with them. Record the customer's need in their own words in step 1 of the procedure. The seller gives its statement in `demands_and_needs` of `get_quote`, or on its own site, before the customer commits. Show it as the seller's words. Source: ICOBS 5.2.2R, 5.2.2BR and 5.2.4G. Not reviewed.
 2. When the seller gives a personal recommendation, tell the customer that it comes from the seller. You never give one. Source: ICOBS 5.3.1R and 5.3.4R. Not reviewed.
 
 ## Withdrawal

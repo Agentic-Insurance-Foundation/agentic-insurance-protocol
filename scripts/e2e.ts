@@ -167,8 +167,8 @@ try {
   const seller = new Mcp(pets.mcp_url, "2026", { elicitation: { form: {} } });
   await seller.open();
 
-  const distributor = await seller.call("get_distributor", {});
-  check("get_distributor gives the domain of the server", matches("GetDistributorResult", distributor.data) && distributor.data.domain === pets.domain);
+  const sellerInfo = await seller.call("get_seller_info", {});
+  check("get_seller_info gives the domain of the server", matches("GetSellerInfoResult", sellerInfo.data) && sellerInfo.data.domain === pets.domain);
 
   const sellerCheck = await registry.call("verify_licence", { subject: { domain }, country: "FR", line: "pet" });
   const sellerOutcome = (sellerCheck.data as { outcome?: { verdict?: string }; subject?: { listed?: boolean; mcp_url?: string } });
@@ -180,19 +180,19 @@ try {
   check("the registry confirms the listed server of the domain", sellerOutcome.subject?.listed === true && sellerOutcome.subject.mcp_url === pets.mcp_url);
 
   // 3. The lines of the seller: pet insurance in France.
-  const lines = distributor.data.lines as { line: string; countries: string[] }[] | undefined;
-  check("get_distributor lists pet insurance in France", lines?.some((item) => item.line === "pet" && item.countries.includes("FR")) === true);
+  const lines = sellerInfo.data.lines as { line: string; countries: string[] }[] | undefined;
+  check("get_seller_info lists pet insurance in France", lines?.some((item) => item.line === "pet" && item.countries.includes("FR")) === true);
 
   // 4. The quote loop: the questions that are still open, then the offers.
-  const elsewhere = await seller.call("quote", { answers: { line: "pet", country: "GB" } });
+  const elsewhere = await seller.call("get_quote", { answers: { line: "pet", country: "GB" } });
   const refused = (elsewhere.data.missing_fields as { field: string; issue: string }[] | undefined) ?? [];
   check(
-    "a country that get_distributor does not list gets needs_input, with country not_accepted",
-    matches("QuoteResult", elsewhere.data) && refused.some((issue) => issue.field === "country" && issue.issue === "not_accepted"),
+    "a country that get_seller_info does not list gets needs_input, with country not_accepted",
+    matches("GetQuoteResult", elsewhere.data) && refused.some((issue) => issue.field === "country" && issue.issue === "not_accepted"),
   );
 
-  const first = await seller.call("quote", await example("insurance-04-quote.params.first"));
-  check("the first quote asks for the missing answers", matches("QuoteResult", first.data) && first.data.status === "needs_input");
+  const first = await seller.call("get_quote", await example("insurance-04-get_quote.params.first"));
+  check("the first quote asks for the missing answers", matches("GetQuoteResult", first.data) && first.data.status === "needs_input");
   const schema = (first.data.answers_schema ?? {}) as { properties?: Record<string, Record<string, unknown>> };
   const simple = new Set(["string", "number", "integer", "boolean"]);
   check(
@@ -201,9 +201,9 @@ try {
       Object.values(schema.properties ?? {}).every((question) => simple.has(String(question.type)) && !("if" in question) && !("properties" in question)),
   );
 
-  const complete = await example<{ answers: Record<string, unknown> }>("insurance-06-quote.params.complete");
+  const complete = await example<{ answers: Record<string, unknown> }>("insurance-06-get_quote.params.complete");
   const errorCode = (result: ToolResult) => ((result.structuredContent as { error?: { code?: string } } | undefined)?.error?.code);
-  const asks = await seller.result("quote", complete);
+  const asks = await seller.result("get_quote", complete);
   const request = asks.inputRequests?.confirm_answers;
   check(
     "with every answer, quote asks for the confirmation form and gives no price yet",
@@ -220,19 +220,19 @@ try {
   );
 
   const accept = { inputResponses: { confirm_answers: { action: "accept", content: { answers_true: true } } }, requestState: asks.requestState };
-  const declined = await seller.result("quote", complete, { ...accept, inputResponses: { confirm_answers: { action: "decline" } } });
+  const declined = await seller.result("get_quote", complete, { ...accept, inputResponses: { confirm_answers: { action: "decline" } } });
   check("a declined form gives answers_not_confirmed", declined.isError === true && errorCode(declined) === "answers_not_confirmed");
 
-  const changed = await seller.result("quote", { ...complete, answers: { ...complete.answers, pet_name: "Pixel" } }, accept);
+  const changed = await seller.result("get_quote", { ...complete, answers: { ...complete.answers, pet_name: "Pixel" } }, accept);
   check("a confirmation does not hold for other answers: the seller asks again", changed.resultType === "input_required");
 
-  const noForm = await new Mcp(pets.mcp_url, "2026", {}).result("quote", complete);
+  const noForm = await new Mcp(pets.mcp_url, "2026", {}).result("get_quote", complete);
   check("a client with no form elicitation gets confirmation_unavailable", noForm.isError === true && errorCode(noForm) === "confirmation_unavailable");
 
-  const priced = await seller.result("quote", complete, accept);
+  const priced = await seller.result("get_quote", complete, accept);
   const quote = { data: (priced.structuredContent ?? {}) as Record<string, unknown> };
   const offers = (quote.data.offers as { offer_id: string; tier_name: string; continue_url: string }[] | undefined) ?? [];
-  check("after the customer confirms, the quote gives one offer for each tier", matches("QuoteResult", quote.data) && offers.length === 2);
+  check("after the customer confirms, the quote gives one offer for each tier", matches("GetQuoteResult", quote.data) && offers.length === 2);
   check("the quote gives the seller's statement of demands and needs", String(quote.data.demands_and_needs ?? "").includes("Miso"));
   const offer = offers.find((item) => item.tier_name === "Essentiel 70");
   if (!offer) throw new Error("No offer for Essentiel 70, so the sale stops here");
