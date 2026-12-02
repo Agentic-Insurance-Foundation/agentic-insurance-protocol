@@ -40,7 +40,7 @@ export const OG_IMAGE = {
 };
 
 export const DESCRIPTION =
-  "People already ask AI agents to buy insurance. AIP gives the AI agent the rules of the customer's country: it checks the seller's licence, takes the price from the seller's quote, and lets the customer approve on the seller's page. Draft 0.1 covers the US, UK and France.";
+  "People already ask AI agents to buy insurance. AIP gives the AI agent the rules of the customer's country: it checks the seller's licence, takes the price from the seller's quote, has the customer confirm each answer before the price, and lets them approve on the seller's page. Draft 0.1 covers the US, UK and France.";
 
 export function repoFileUrl(path: string): string {
   return `${REPO_URL}/blob/main/${path}`;

@@ -229,7 +229,7 @@ The answers bind the contract. When an answer is false, the insurer can refuse a
 
 ### 9.2 Why a form, and why before the price
 
-- **The AI agent writes the chat.** A "yes" in the chat can come from the model, or from a reply that the model read as yes. The form comes from the seller, the host draws it, and the host returns the customer's choice. The model does not produce that response. With PAP, the `client_id` names the host's AI agent in each call (see [AIP with PAP](#1-3-aip-with-pap)).
+- **The AI agent writes the chat.** A "yes" in the chat can come from the model, or from a reply that the model read as yes. The form comes from the seller, the host draws it, and the host returns the customer's choice. The model does not produce that response. The UK regulator gives consumers the same advice: keep control through the settings of the app, not only through chat instructions ([FCA, Using personal AI agents](https://www.fca.org.uk/consumers/using-personal-ai-agents)). With PAP, the `client_id` names the host's AI agent in each call (see [AIP with PAP](#1-3-aip-with-pap)).
 - **The price is built on confirmed answers.** The customer never sees a price that changes because they corrected an answer later.
 - **It holds at every level.** A seller at level 2 closes on its own site, outside AIP. The confirmation is in `quote`, so the answers that reach it are confirmed too.
 - **No labels from the AI agent.** An earlier draft asked the AI agent to say who gave each answer. That label was the AI agent's own word. Now the customer confirms each answer.
