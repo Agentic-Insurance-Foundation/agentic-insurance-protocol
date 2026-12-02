@@ -463,9 +463,9 @@ Params and result type of each tool.
 
 ### `DomainName`
 
-Host name, lower case, with no scheme, port or path, for example "pets.example.com".
+Host name, lower case, with no scheme, port or path, for example "pets.example.com". Its last label starts with a letter, so an IP address is not a host name.
 
-Type: string. Pattern: `^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$`.
+Type: string. Pattern: `^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*\.[a-z]([a-z0-9-]*[a-z0-9])?$`.
 
 ### `RegisterIdentifier`
 

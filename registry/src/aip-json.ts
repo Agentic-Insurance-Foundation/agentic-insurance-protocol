@@ -1,6 +1,6 @@
 import { lookup as dnsLookup, type LookupAddress, type LookupOptions } from "node:dns";
 import { request } from "node:https";
-import { BlockList } from "node:net";
+import { BlockList, isIP, type Socket } from "node:net";
 import { AipDocument } from "./schema.js";
 
 // Reads the aip.json of a domain, with the rules of section 2.1 of the registry
@@ -69,6 +69,8 @@ function publicLookup(
 
 /** The body of `https://{domain}/.well-known/aip.json`, or undefined when the read fails, redirects or is not a 200. */
 function readBody(domain: string): Promise<string | undefined> {
+  // An IP address skips the DNS lookup, and so the check of the addresses: refuse it.
+  if (isIP(domain.replace(/^\[|\]$/g, "")) !== 0) return Promise.resolve(undefined);
   return new Promise((resolve) => {
     let settled = false;
     const finish = (body: string | undefined) => {
@@ -103,6 +105,17 @@ function readBody(domain: string): Promise<string | undefined> {
       finish(undefined);
       req.destroy();
     }, TIMEOUT_MS);
+    // A second check, on the address that the connection reached.
+    req.on("socket", (socket: Socket) => {
+      socket.once("connect", () => {
+        const address = socket.remoteAddress ?? "";
+        const family = isIP(address);
+        if (family === 0 || !isPublic({ address, family })) {
+          finish(undefined);
+          req.destroy();
+        }
+      });
+    });
     req.on("error", () => finish(undefined));
     req.end();
   });

@@ -13,7 +13,7 @@
   "outcome": {
     "verdict": "unknown",
     "reason": "aip_json_invalid",
-    "message": "The aip.json at https://petsclone.example.com/.well-known/aip.json is about pets.example.com, not petsclone.example.com. It is a copy, so send no answers to its server."
+    "message": "The aip.json at https://petsclone.example.com/.well-known/aip.json is about another domain, not petsclone.example.com. It is a copy, so send no answers to its server."
   },
   "checked_at": "2026-10-20T10:03:01+02:00"
 }

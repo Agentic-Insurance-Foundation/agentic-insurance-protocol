@@ -26,7 +26,7 @@
   "outcome": {
     "verdict": "not_licensed",
     "reason": "no_entry",
-    "message": "ORIAS has no entry with the number 99031742, and no entry in the name of Pet Cover Online SARL. This seller is not registered to sell insurance in France."
+    "message": "ORIAS has no entry with the number that petcover.example.com claims in its aip.json. This seller is not registered to sell insurance in France."
   },
   "aip": {
     "version": "0.1",

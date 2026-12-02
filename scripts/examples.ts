@@ -367,7 +367,7 @@ await write("registry-08-verify_licence.result.no_licence", {
     verdict: "not_licensed",
     reason: "no_entry",
     message:
-      "ORIAS has no entry with the number 99031742, and no entry in the name of Pet Cover Online SARL. This seller is not registered to sell insurance in France.",
+      "ORIAS has no entry with the number that petcover.example.com claims in its aip.json. This seller is not registered to sell insurance in France.",
   },
   aip: petDocument("petcover", { legal_name: "Pet Cover Online SARL", roles: ["broker"] }, { ...orias, identifier: "99031742" }, "FR"),
   checked_at: "2026-10-20T09:59:01+02:00",
@@ -406,7 +406,7 @@ await write("registry-16-verify_licence.result.whole_copy", {
   outcome: {
     verdict: "unknown",
     reason: "aip_json_invalid",
-    message: `The aip.json at https://petsclone.example.com/.well-known/aip.json is about ${aipDocument.seller.domain}, not petsclone.example.com. It is a copy, so send no answers to its server.`,
+    message: "The aip.json at https://petsclone.example.com/.well-known/aip.json is about another domain, not petsclone.example.com. It is a copy, so send no answers to its server.",
   },
   checked_at: "2026-10-20T10:03:01+02:00",
 });
