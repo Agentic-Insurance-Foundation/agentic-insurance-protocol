@@ -21,7 +21,7 @@ This is draft 0.1 of the registry. A later draft can break it until 1.0. The reg
 
 ## 1. Overview
 
-A buying agent calls the registry before it sends anything to a seller. The registry answers two questions, and it needs no customer data to answer them:
+A buying AI agent calls the registry before it sends anything to a seller. The registry answers two questions, and it needs no customer data to answer them:
 
 - **Can this seller sell here?** `verify_licence` checks a seller in the public registers. It works for a seller that the registry does not list.
 - **Which rules apply here?** `get_country_rules` returns the rules of a country for the AIP skill.
@@ -50,7 +50,7 @@ The rules files of the skill take the same path, from the AIP maintainers to the
 
 ## 2. Conventions
 
-The [conventions of the specification](/0.1/spec#2-conventions) apply. A subdivision is an ISO 3166-2 code, such as `US-TX`. A domain is a lower-case host name with no scheme and no path, such as `pets.example.com`.
+The [conventions of the specification](/0.1/spec#2-conventions) apply, also for subdivisions and domains.
 
 ### 2.1 Network reads
 
@@ -64,7 +64,7 @@ Anyone can give the registry an address: a seller that asks to be listed, or an 
 
 The AIP skill gives the address of the registry. The registry declares its extension under `capabilities.extensions["org.agenticinsuranceprotocol/registry"]` in its MCP `server/discover` response. The value is a [`RegistrySettings`](/0.1/reference#registrysettings) object: the version, the countries where the registry checks licences, the countries that have rules, every register it reads, and the page where the operator publishes its method.
 
-The registry SHOULD also serve the AIP skill through the [MCP Skills extension](https://modelcontextprotocol.io/extensions/skills/overview). An agent whose host loads skills over MCP then gets the whole skill from the registry. `get_country_rules` serves the same country files to every other agent.
+The registry SHOULD also serve the AIP skill through the [MCP Skills extension](https://modelcontextprotocol.io/extensions/skills/overview). An AI agent whose host loads skills over MCP then gets the whole skill from the registry. `get_country_rules` serves the same country files to every other AI agent.
 
 ## 4. Tools
 
@@ -84,13 +84,13 @@ When the AI agent does not know the address of the server, it cannot tie the ser
 
 ## 6. Licence check
 
-`verify_licence` answers one question: can this seller sell to a customer in this country, subdivision and line? It MUST work for a seller that the registry does not list. An agent can find a seller anywhere on the web, and the check matters most then.
+`verify_licence` answers one question: can this seller sell to a customer in this country, subdivision and line? It MUST work for a seller that the registry does not list. An AI agent can find a seller anywhere on the web, and the check matters most then.
 
-### 6.1 What the agent asks
+### 6.1 What the AI agent asks
 
-The params are a [`VerifyLicenceParams`](/0.1/reference#verifylicenceparams) object. The agent gives the domain of the server or the website that will receive the customer's answers. It can add the register entry and the legal name that the seller shows, for example in the legal notice of its website. A register number alone does not prove who runs a website, so a check always names the domain.
+The params are a [`VerifyLicenceParams`](/0.1/reference#verifylicenceparams) object. The AI agent gives the domain of the server or the website that will receive the customer's answers. It can add the register entry and the legal name that the seller shows, for example in the legal notice of its website. A register number alone does not prove who runs a website, so a check always names the domain.
 
-The params give the customer's country and, when the agent knows it, the line. Where a licence applies per subdivision, the subdivision is REQUIRED. In draft 0.1 that is the United States, where each state grants its own licences.
+The params give the customer's country and, when the AI agent knows it, the line. Where a licence applies per subdivision, the subdivision is REQUIRED. In draft 0.1 that is the United States, where each state grants its own licences.
 
 ### 6.2 What the registry reads
 
@@ -131,21 +131,21 @@ The registry tests each entry in this order: the country (or an EU passport into
 | `not_licensed` | The registry read every register that applies, and no entry covers the question. The reason names the first test that the closest entry failed | `no_entry`, `subdivision_not_covered`, `line_not_covered`, `name_mismatch`, `licence_not_active` |
 | `unknown` | The registry cannot decide | `country_not_covered`, `subdivision_required`, `register_unavailable`, `subject_not_identified`, `domain_not_linked` |
 
-Each verdict comes with a message in plain words that the agent can pass to the customer. A verdict MUST rest only on reads made at most seven days before it (`MAX_READ_AGE_DAYS`). The registry SHOULD read the register again for each call when the register has an API or a web page.
+Each verdict comes with a message in plain words that the AI agent can pass to the customer. A verdict MUST rest only on reads made at most seven days before it (`MAX_READ_AGE_DAYS`). The registry SHOULD read the register again for each call when the register has an API or a web page.
 
-### 6.5 What the agent does
+### 6.5 What the AI agent does
 
-| Verdict | The agent |
+| Verdict | The AI agent |
 |---|---|
 | `licensed` | Goes on, and keeps the result with the record of the sale |
 | `not_licensed` | MUST NOT send the customer's answers to that party, and MUST NOT apply through it. It MUST tell the customer why |
 | `unknown` | MUST tell the customer that the licence could not be checked, and why. It MUST NOT apply, and SHOULD NOT send the customer's answers. It MAY ask the seller for its register entry and check again |
 
-The agent MUST check the seller before it sends any of the customer's answers, with `verify_licence`, for the domain of the address of the server that receives the answers (see [Finding a seller](#5-finding-a-seller)). The agent does not check the provider of an offer. The licensed seller places cover only with insurers that may carry the risk, and answers for them. The offer names its provider, and the agent shows that name to the customer. It MUST keep each result that it relies on with the record of the sale, and SHOULD give the customer a copy. The result repeats the params of the call, so it is a complete record on its own.
+The AI agent MUST check the seller before it sends any of the customer's answers, with `verify_licence`, for the domain of the address of the server that receives the answers (see [Finding a seller](#5-finding-a-seller)). The AI agent does not check the provider of an offer. The licensed seller places cover only with insurers that may carry the risk, and answers for them. The offer names its provider, and the AI agent shows that name to the customer. It MUST keep each result that it relies on with the record of the sale, and SHOULD give the customer a copy. The result repeats the params of the call, so it is a complete record on its own.
 
 ## 7. Country rules
 
-`get_country_rules` returns the rules files of the AIP skill for a country. The file of the country comes first. The file of the subdivision and the file of the line follow, when they exist. The agent MUST follow every file of the result. For a country with no file, the registry returns `country_not_covered`.
+`get_country_rules` returns the rules files of the AIP skill for a country. The file of the country comes first. The file of the subdivision and the file of the line follow, when they exist. The AI agent MUST follow every file of the result. For a country with no file, the registry returns `country_not_covered`.
 
 Each file is Markdown with a YAML front matter:
 
@@ -171,9 +171,9 @@ sources:
 - A file of a subdivision or of a line adds `subdivision` or `line`. In the skill, the file of a country is `countries/<code>/country.md`, the file of a subdivision is in `states/`, and the file of a line is in `lines/`.
 - `sources` lists the legal texts that the file rests on.
 
-A [`RulesFile`](/0.1/reference#rulesfile) gives the same values, the whole file in `content`, its public address, and its URI in the skill that the registry serves over MCP. The text MUST be the same as the file of the same version in the skill. When the registry does not answer, the agent uses the copy in its installed skill, and SHOULD tell the customer which version it used.
+A [`RulesFile`](/0.1/reference#rulesfile) gives the same values, the whole file in `content`, its public address, and its URI in the skill that the registry serves over MCP. The text MUST be the same as the file of the same version in the skill. When the registry does not answer, the AI agent uses the copy in its installed skill, and SHOULD tell the customer which version it used.
 
-A regulator that takes over the rules of its country changes one file. Each agent that loads the rules from the registry gets the change on its next call.
+A regulator that takes over the rules of its country changes one file. Each AI agent that loads the rules from the registry gets the change on its next call.
 
 ## 8. Listing
 
@@ -229,7 +229,7 @@ The registry reads public registers. It MUST read a register only through an acc
 | US | [State lookups of 34 jurisdictions](https://sbs.naic.org/solar-external-lookup/), run by the NAIC for the state departments | Licensees and companies of those jurisdictions. Not California, Florida, New York or Texas | Licence number, NPN | Web page only | Bans automated downloads and republishing | Free | Not verified | No |
 | US | [Texas Department of Insurance open data](https://data.texas.gov/dataset/Insurance-agencies-and-businesses-approved-to-mana/3yqc-fcdt) | Texas agents, adjusters and agencies | NPN, TDI licence number | Bulk file and query API. No status column: the expiry date gives it | No licence stated (not verified) | Free | Not stated. Rows changed on 22 and 23 October 2026 | Yes, Texas only |
 | US | [NAIC Consumer Insurance Search](https://content.naic.org/cis_consumer_information.htm) | Insurers, with their lines, their licensed states and their website | NAIC company code, 5 digits | Web page only | No terms on the page. The NAIC sells its data under a licence agreement | Free to view | Not verified | Agreement |
-| UK | [FCA Financial Services Register](https://register.fca.org.uk/s/legal-information) and its API | Authorised firms: intermediaries, appointed representatives, and insurers, including those that the PRA authorises | FRN, 6 or 7 digits | Web pages, and a free API with a key, for one firm per call (50 requests per 10 seconds) | A data feed to another website needs the FCA's written permission. No robots. The terms of the API itself are behind a login (not verified) | Free with a key | About every 24 hours | Agreement to serve the data to agents |
+| UK | [FCA Financial Services Register](https://register.fca.org.uk/s/legal-information) and its API | Authorised firms: intermediaries, appointed representatives, and insurers, including those that the PRA authorises | FRN, 6 or 7 digits | Web pages, and a free API with a key, for one firm per call (50 requests per 10 seconds) | A data feed to another website needs the FCA's written permission. No robots. The terms of the API itself are behind a login (not verified) | Free with a key | About every 24 hours | Agreement to serve the data to AI agents |
 | UK | [FCA Register Extract Service](https://www.fca.org.uk/publication/documents/register-extract-handbook.pdf) | Most Register data, with no websites or email addresses | FRN | Bulk files | Signed subscriber agreement. A "re-sale use" licence covers services that help users check if a firm is regulated | About £11,300 a year plus VAT, for weekly firm data | Weekly or monthly | Paid |
 | FR | [ORIAS](https://www.orias.fr/webService/mentionsLegalesWebService) | Intermediaries in insurance, banking and finance, and EEA intermediaries that work in France (category EII) | ORIAS number, 8 digits (seen on every entry, rule not published), and SIREN | Web search, and a SOAP web service after authorisation | No commercial reuse, no derived database, no robots | Web search free. Web service cost not stated | Not verified. Each entry renews every year by 1 March | Agreement |
 | FR | [ACPR REGAFI, insurance part](https://www.regafi.fr/pages/api-acpr) | Insurers, mutuals and provident institutions, EEA insurers on a passport, and branches of non-EEA insurers | SIREN, LEI, ACPR id | Open-data API and exports, with no account | The terms "have not been defined yet". No dataset licence | Free | Daily | Yes, after written confirmation from the ACPR |
@@ -243,7 +243,7 @@ With no agreement, a first registry can check:
 
 - the insurers of France, from REGAFI, after the ACPR confirms in writing that the registry may reuse the data;
 - the insurers of the EEA, including those that sell in France on a passport, from the EIOPA register;
-- the agents and agencies of Texas, from the open data of the Texas Department of Insurance;
+- the AI agents and agencies of Texas, from the open data of the Texas Department of Insurance;
 - the legal identity of a company in any country, from GLEIF. The LEI and the SIREN join GLEIF to REGAFI, EIOPA and ORIAS.
 
 The intermediaries of the three countries need an agreement: NIPR for the United States, the FCA for the United Kingdom, and ORIAS for France. The insurers of the United States need one with the NAIC. NIPR also asks for a "permissible purpose" under the Fair Credit Reporting Act, and we have not verified that a registry qualifies. Until these agreements exist, `verify_licence` returns `unknown` with the reason `country_not_covered` for what the registry cannot read. The FCA's "re-sale use" licence names the use of the registry: to help users find out if a firm is regulated.
@@ -268,7 +268,7 @@ The registry maps the labels of each register to a [`LicenceStatus`](/0.1/refere
 - Every result says where its data comes from and when the registry read it: the register, the access (API, file or web page), the date of the data in the source, the time of the read, and the public page of the entry.
 - The registry never receives customer data. Its tools need no session, and their params describe a market or a company. Check RG8 tests the params of each tool against a closed list of fields.
 - The registry SHOULD keep each `verify_licence` result under its `check_id` for at least five years, so that it can confirm later what it said.
-- Draft 0.1 does not sign results, so an agent cannot yet prove alone what the registry said. See the open points.
+- Draft 0.1 does not sign results, so an AI agent cannot yet prove alone what the registry said. See the open points.
 
 ## 11. Errors
 
@@ -284,7 +284,7 @@ These calls go with the [pet insurance flow](/0.1/example). The rules and the se
 
 *get_country_rules*
 
-Alice lives in France and wants to insure her cat. The agent first loads the rules of France. The file is the one of the AIP skill, unchanged, with its version, its owner, its status and its hash.
+Alice lives in France and wants to insure her cat. The AI agent first loads the rules of France. The file is the one of the AIP skill, unchanged, with its version, its owner, its status and its hash.
 
 <Registry01 />
 
@@ -294,7 +294,7 @@ Alice lives in France and wants to insure her cat. The agent first loads the rul
 
 *verify_licence*
 
-Alice names Example Pets. The agent checks it with `verify_licence` before it sends any answer. It gives the domain that will receive the answers. The registry reads the ORIAS entry again, and the entry gives the website of Example Pets, so the link is `register`. The verdict is `licensed`, and the agent keeps the result with the record of the sale.
+Alice names Example Pets. The AI agent checks it with `verify_licence` before it sends any answer. It gives the domain that will receive the answers. The registry reads the ORIAS entry again, and the entry gives the website of Example Pets, so the link is `register`. The verdict is `licensed`, and the AI agent keeps the result with the record of the sale.
 
 <Registry05 />
 
@@ -304,7 +304,7 @@ Alice names Example Pets. The agent checks it with `verify_licence` before it se
 
 *verify_licence*
 
-Another site sells pet cover and gives an ORIAS number in its legal notice. ORIAS has no such entry. The verdict is `not_licensed`, so the agent sends nothing to that site and tells Alice why.
+Another site sells pet cover and gives an ORIAS number in its legal notice. ORIAS has no such entry. The verdict is `not_licensed`, so the AI agent sends nothing to that site and tells Alice why.
 
 <Registry07 />
 
@@ -314,7 +314,7 @@ Another site sells pet cover and gives an ORIAS number in its legal notice. ORIA
 
 *get_country_rules*
 
-In another sale, a customer in Texas wants to insure a cat. The agent asks for the rules of the United States, with the state and the line. Texas has no file of its own yet, so the result holds the file of the United States, then the file of pet insurance there. Each file is the file of the skill, unchanged.
+In another sale, a customer in Texas wants to insure a cat. The AI agent asks for the rules of the United States, with the state and the line. Texas has no file of its own yet, so the result holds the file of the United States, then the file of pet insurance there. Each file is the file of the skill, unchanged.
 
 <Registry13 />
 
@@ -324,7 +324,7 @@ In another sale, a customer in Texas wants to insure a cat. The agent asks for t
 
 *verify_licence*
 
-In the same sale in Texas, a licence applies per state, so the agent gives the state. The operator confirmed the agency's domain when it listed it. The Texas licence lapsed, and the Oklahoma licence does not cover a customer in Texas. The verdict is `not_licensed`, and the reason comes from the Texas entry.
+In the same sale in Texas, a licence applies per state, so the AI agent gives the state. The operator confirmed the agency's domain when it listed it. The Texas licence lapsed, and the Oklahoma licence does not cover a customer in Texas. The verdict is `not_licensed`, and the reason comes from the Texas entry.
 
 <Registry09 />
 
@@ -349,10 +349,10 @@ The listing steps and the schedule of the checks are rules about how the operato
 
 ## 14. Open points
 
-1. **Signed results.** A signature on each `verify_licence` result would let an agent prove later what the registry said, with no call to the registry. Draft 0.1 leaves signatures out. A later draft can add them, for example with a key that [`RegistrySettings`](/0.1/reference#registrysettings) publishes.
+1. **Signed results.** A signature on each `verify_licence` result would let an AI agent prove later what the registry said, with no call to the registry. Draft 0.1 leaves signatures out. A later draft can add them, for example with a key that [`RegistrySettings`](/0.1/reference#registrysettings) publishes.
 2. **Reading a past check.** The registry keeps each result under its `check_id`, but no tool reads it back yet.
 3. **Confirming a domain.** The operator confirms the link between a domain and a register entry with its own method. A later draft can define one channel for it, for example a code that the register or the regulator sends to the holder.
 4. **Names and categories.** How the registry compares a name with the name in a register, and how it maps the categories of a register to lines, is the operator's method for now. The operator publishes it at `policy_url`.
 5. **US states.** The rules files of the US states come later. The US file covers the common points and says that the rules differ by state.
 6. **Data agreements.** The intermediaries of the United States, the United Kingdom and France need an agreement with NIPR, the FCA and ORIAS. The insurers of the United States need one with the NAIC. See [At launch](#9-1-at-launch).
-7. **Registry address.** A test registry runs at `registry.agenticinsuranceprotocol.org`, with fictional register entries. The skill does not pin it yet, so an agent cannot tell the registry from a copy. A later draft says how the skill pins its address.
+7. **Registry address.** A test registry runs at `registry.agenticinsuranceprotocol.org`, with fictional register entries. The skill does not pin it yet, so an AI agent cannot tell the registry from a copy. A later draft says how the skill pins its address.

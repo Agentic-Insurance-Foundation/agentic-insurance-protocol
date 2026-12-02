@@ -45,8 +45,8 @@ No registry with real register data runs yet. The registry above is a test regis
 ## Who it is for
 
 - **AI labs.** An AI agent that loads the skill follows one procedure to buy insurance, and its AI lab can say which version it follows.
-- **Insurers and distributors.** The skill shows what an agent checks before it calls their tools, and what it keeps after.
-- **Regulators.** Each country has a folder of rules. A regulator can read in a few minutes what an agent does in its country, and it can take its folder over.
+- **Insurers and distributors.** The skill shows what an AI agent checks before it calls their tools, and what it keeps after.
+- **Regulators.** Each country has a folder of rules. A regulator can read in a few minutes what an AI agent does in its country, and it can take its folder over.
 
 ## What the AI agent does
 
@@ -68,12 +68,12 @@ Each country has a folder: the country file, and a file for each state or line t
 
 ## Take over a country file
 
-A regulator, or a body that a regulator names, can own the folder of its country, or one file in it. A US state's insurance department can own the file of its state while the maintainers keep the US file. Then each agent that follows the skill applies the rules that the regulator wrote.
+A regulator, or a body that a regulator names, can own the folder of its country, or one file in it. A US state's insurance department can own the file of its state while the maintainers keep the US file. Then each AI agent that follows the skill applies the rules that the regulator wrote.
 
 1. The regulator contacts the AIP maintainers through an [issue](https://github.com/Agentic-Insurance-Foundation/agentic-insurance-protocol/issues/new/choose).
-2. The regulator reviews the file and changes what it wants: what the agent may say, the documents, the demands and needs, the withdrawal period, sensitive data, complaints, or extra steps for its market. A country file can make the procedure stricter. It cannot remove a rule of the AIP specification.
+2. The regulator reviews the file and changes what it wants: what the AI agent may say, the documents, the demands and needs, the withdrawal period, sensitive data, complaints, or extra steps for its market. A country file can make the procedure stricter. It cannot remove a rule of the AIP specification.
 3. In the front matter, `owner` becomes the regulator, `status` becomes `endorsed`, `endorsed_by` names the regulator, `reviewed_at` gives the date of the review, and `version` changes.
-4. The maintainers merge the change. The registry serves the new version, and each agent that loads the rules from the registry gets it on its next call. Agents that use the bundled copy get it with the next release of the skill.
+4. The maintainers merge the change. The registry serves the new version, and each AI agent that loads the rules from the registry gets it on its next call. AI agents that use the bundled copy get it with the next release of the skill.
 
 A regulator can also endorse a file and leave it with its owner. Then only `status`, `endorsed_by`, `reviewed_at` and `version` change.
 
