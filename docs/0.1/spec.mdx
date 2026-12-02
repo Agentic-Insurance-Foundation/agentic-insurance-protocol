@@ -49,23 +49,19 @@ sequenceDiagram
     Note over C,S: 2. Find the seller, and check its licence
     Note over A: Uses the seller that the customer names, or one that it finds on the web
     A->>S: get_distributor
-    S-->>A: Who it is, its domain, the licences it says it holds
+    S-->>A: Who it is, its domain, the licences it says it holds, and its lines
     A->>R: verify_licence of the seller
     R-->>A: licensed, read from the public register
 
-    Note over C,S: 3. The products
-    A->>S: list_products
-    S-->>A: Each product, who it covers, its documents, and no price
-
-    Note over C,S: 4. The questions
+    Note over C,S: 3. The questions
     loop Until no question is open
-        A->>S: quote with the answers it has
+        A->>S: quote with line, country and the answers it has
         S-->>A: needs_input with the questions still open
         A->>C: Asks those questions
         C->>A: Answers them
     end
 
-    Note over C,S: 5. The customer confirms every answer
+    Note over C,S: 4. The customer confirms every answer
     A->>S: quote with all the answers
     S-->>H: A form that lists every answer
     H->>C: Shows the form
@@ -73,7 +69,7 @@ sequenceDiagram
     H->>S: quote again, with the confirmation
     S-->>A: complete, with one offer for each tier
 
-    Note over C,S: 6. The seller's site
+    Note over C,S: 5. The seller's site
     A->>C: Shows the offers side by side
     C->>A: Chooses one
     A->>C: Gives the continue_url of that offer
@@ -83,11 +79,10 @@ sequenceDiagram
 What each part does, and why:
 
 1. **The rules.** The AI agent asks the registry for the rules of the customer's country and line of insurance, and follows them for the rest of the sale. For example, the rules of France keep advice for the licensed seller.
-2. **The seller and its licence.** The registry lists no sellers, so the AI agent uses the seller that the customer names, or one that it finds the way it finds anything else. `get_distributor` gives the licences that the seller says it holds. Any server can say that, so the AI agent asks the registry with `verify_licence`, which reads the public register of the country. The AI agent sends no answer of the customer before the result is `licensed`.
-3. **The products.** `list_products` gives each product with what it covers, who it can cover and its documents. It gives no price, because the price depends on the customer.
-4. **The questions.** Each seller has its own questions, and one answer can lead to another question. The AI agent does not know them in advance. It calls `quote` with the answers it already has, the seller returns the questions that are still open, and the AI agent asks the customer only those. This repeats until no question is open.
-5. **The confirmation.** The answers become part of the contract, and the AI agent can get one wrong. So when every answer is in, the seller does not price yet. It sends an MCP form that lists every answer. The host shows it to the customer, and sends the customer's choice back to the seller. The model never fills in this form. Only then does `quote` return the offers (see [The customer confirms the answers](#9-the-customer-confirms-the-answers)).
-6. **The seller's site.** Each offer has a `continue_url`: the seller's page for that exact offer. There the customer reads the documents, sees the firm price and the answers they confirmed, then signs and pays. The AI agent gives the link and never acts on that page (see [The page of the offer](#10-the-page-of-the-offer)).
+2. **The seller and its licence.** The registry lists no sellers, so the AI agent uses the seller that the customer names, or one that it finds the way it finds anything else. `get_distributor` gives the licences that the seller says it holds, and the lines that it quotes in each country. Any server can say that, so the AI agent asks the registry with `verify_licence`, which reads the public register of the country. The AI agent sends no answer of the customer before the result is `licensed`.
+3. **The questions.** Each seller has its own questions, and one answer can lead to another question. The AI agent does not know them in advance. It calls `quote` with the line, the country and the answers it already has, the seller returns the questions that are still open, and the AI agent asks the customer only those. This repeats until no question is open.
+4. **The confirmation.** The answers become part of the contract, and the AI agent can get one wrong. So when every answer is in, the seller does not price yet. It sends an MCP form that lists every answer. The host shows it to the customer, and sends the customer's choice back to the seller. The model never fills in this form. Only then does `quote` return the offers (see [The customer confirms the answers](#9-the-customer-confirms-the-answers)).
+5. **The seller's site.** Each offer has a `continue_url`: the seller's page for that exact offer. There the customer reads the documents, sees the firm price and the answers they confirmed, then signs and pays. The AI agent gives the link and never acts on that page (see [The page of the offer](#10-the-page-of-the-offer)).
 
 ### 1.3 AIP with PAP
 
@@ -124,7 +119,7 @@ A server conforms to AIP draft 0.1 when it implements every tool of [Tools](#5-t
 
 <Tools />
 
-The AIP tools are the minimum for a safe sale, and every seller has the same ones. Inside them, the content is the seller's: its products, its questions, its prices and its carriers. A server MAY add its own tools, and its own fields in each result. When a server has the AIP tool of a step, the price and the answers of that step go through it (see [Offers](#8-2-offers)).
+The AIP tools are the minimum for a safe sale, and every seller has the same ones. Inside them, the content is the seller's: its lines, its questions, its products, its prices and its carriers. A server MAY add its own tools, and its own fields in each result. When a server has the AIP tool of a step, the price and the answers of that step go through it (see [Offers](#8-2-offers)).
 
 Every AIP tool is read-only, and sets the MCP `readOnlyHint` annotation. The customer commits only on the seller's site (see [The page of the offer](#10-the-page-of-the-offer)).
 
@@ -142,37 +137,23 @@ An error with `retryable: true` can succeed later with no change, for example `r
 
 `get_distributor` returns who sells, and under which licences. Its `domain` MUST match the server's own domain. Each [`Licence`](/0.1/reference#licence) names the country, the regulator, the public register, the identifier and the role. The registers of draft 0.1 are ORIAS in France, the FCA register in the United Kingdom and NIPR in the United States. A licence can apply to subdivisions only, for example some US states. `verification_url` is the public page where anyone can check the entry, and `complaints_url` is where a customer can complain.
 
-The provider of a product or an offer is a [`ProviderRef`](/0.1/reference#providerref): the insurer that carries the risk. The licensed seller answers for the insurers it places cover with, so the AI agent checks the seller, not the insurer. A product MAY leave its provider out, for example at a marketplace. Each offer MUST name its provider, and the AI agent shows that name with the offer, because the customer must know who insures them before they commit. A provider MAY list its licences. In the United States, when the insurer is not licensed in the customer's state, the law asks the seller to tell the customer, for example that the state guaranty fund does not cover that insurer. The AI agent shows such a notice from the seller word for word (see open point 15).
+The provider of an offer is a [`ProviderRef`](/0.1/reference#providerref): the insurer that carries the risk. The licensed seller answers for the insurers it places cover with, so the AI agent checks the seller, not the insurer. Each offer MUST name its provider, and the AI agent shows that name with the offer, because the customer must know who insures them before they commit. A provider MAY list its licences. In the United States, when the insurer is not licensed in the customer's state, the law asks the seller to tell the customer, for example that the state guaranty fund does not cover that insurer. The AI agent shows such a notice from the seller word for word (see open point 15).
 
-## 7. Products and documents
+## 7. Lines and documents
 
-`list_products` returns [`Product`](/0.1/reference#product) objects. It filters by country, subdivision, line, insured family and insured kind, and it MUST return only the products that match every filter given. With the country, the subdivision, the family and the kind, the filters cover the whole structured part of the underwriting scope (see [Underwriting scope](#7-1-underwriting-scope)). `language` sets the language of the names, the summaries, the conditions and the documents.
+The `lines` of `get_distributor` list each line that the seller quotes through AIP, as [`DistributorLine`](/0.1/reference#distributorline) objects: the line, the countries, and the subdivisions where the seller sells in part of a country only, such as some US states. The AI agent reads them before it sends any answer, and calls `quote` only with a line and a country of this list. AIP has no list of products: a seller can have several products and tiers for one line, and `quote` gives an offer for each one that fits the customer.
 
-A product lists its tiers, for example Bronze, Silver and Gold, as the seller's own site shows them side by side. Each tier has a `key`, a name and its cover: what it includes, the limits and the reimbursement rates, the excess and the waiting period of each cover. A product with one level of cover has one tier. A product gives no price, because the price depends on the customer's answers: `quote` gives one offer for each tier that can cover the customer. The options of a product are covers or services that the customer can add to a tier.
+- The AI agent MUST NOT call `quote` with a line and a country that the `lines` of the seller do not list.
+- When the answers of `quote` give a line, a country or a subdivision that the seller does not list, the server MUST return `needs_input` with that field `not_accepted`, before any other question.
+- A server MUST NOT return an offer for a risk that it cannot cover. After the confirmation, `quote` then returns no offer, with the reason `outside_underwriting_scope`.
 
-The documents of a product are [`InsuranceDocument`](/0.1/reference#insurancedocument) objects, for example the IPID and the general conditions. `required_before_commitment` is true when the law requires that the customer receives the document before they commit, as for the IPID. The documents of one offer come with the offer, in [`Offer.documents`](/0.1/reference#offer).
-
-### 7.1 Underwriting scope
-
-Each product MUST publish its [`UnderwritingScope`](/0.1/reference#underwritingscope), with no customer data. An agent reads it before it asks a question, and drops a product that cannot cover the customer. The scope lives on the seller's server, and a registry does not copy it.
-
-| Part | What it holds |
-|---|---|
-| `geography` | The countries, and the ISO 3166-2 subdivisions such as US states. The product covers the whole of each country that has no subdivision in the list |
-| `insured` | What the product insures: a family, such as `person`, `pet`, `dwelling` or `vehicle`, and the kinds it covers, for example `cat` and `dog` |
-| `conditions` | Everything that a machine cannot check, in plain words, for example "Houses built after 1950 only" or "Not for people over 70" |
-
-The geography and the insured types are the structured part. When the agent gives `list_products` the customer's country, subdivision, family and kind, it gets only the products whose structured part includes the customer.
-
-- A server MUST NOT return an offer for a risk outside the structured part. `quote` then returns no offer, with the reason `outside_underwriting_scope`.
-- An agent MUST NOT send answers to `quote` for a product whose structured part excludes the customer.
-- Before it quotes, an agent SHOULD check the conditions against what the customer said, and ask the customer when it is not sure.
+The documents of an offer are [`InsuranceDocument`](/0.1/reference#insurancedocument) objects in [`Offer.documents`](/0.1/reference#offer), for example the IPID and the general conditions. `required_before_commitment` is true when the law requires that the customer receives the document before they commit, as for the IPID. Each offer MUST list every such document.
 
 ## 8. Quote
 
-`quote` takes a product and every answer that the agent has. The first call can have no answer at all. The agent calls it again until it gets a complete quote. Each call gets one of three results:
+`quote` takes every answer that the agent has. AIP fixes the names of three answers, so that every seller reads them the same way: `line`, `country` and `subdivision`. The first call gives `line` and `country`, with the other answers that the agent already has. The agent calls it again until it gets a complete quote. Each call gets one of three results:
 
-- `needs_input`: `answers_schema` gives the questions of the product, and `missing_fields` lists the ones that are missing, not valid or not accepted. The agent asks the customer only those, and calls `quote` again with all the answers.
+- `needs_input`: `answers_schema` gives the questions of the seller, and `missing_fields` lists the ones that are missing, not valid or not accepted. The agent asks the customer only those, and calls `quote` again with all the answers.
 - The confirmation: when the answers are complete and valid, the server asks the customer to confirm them, with an MCP form that the host shows. The host calls `quote` again with the customer's response (see [The customer confirms the answers](#9-the-customer-confirms-the-answers)).
 - `complete`, only once the customer confirmed these answers: `offers` lists the priced offers. When `offers` is empty, `no_offer` is REQUIRED. It gives a stable `reason_code`, such as `age_not_accepted` or `outside_underwriting_scope`, and a message the agent can pass to the customer. [`KnownNoOfferReason`](/0.1/reference#knownnoofferreason) lists the common codes.
 
@@ -188,7 +169,7 @@ A question MUST NOT ask for an identity number, a bank account or card number, a
 
 ### 8.2 Offers
 
-An [`Offer`](/0.1/reference#offer) holds the provider, the `key` of the tier of the product that it prices, the pricing, the last moment the customer can continue with it (`valid_until`), its documents and its `continue_url`. The cover of its pricing is the cover of that tier for this customer. Each offer MUST have a `continue_url`, where the customer continues with that offer on the seller's site (see [The page of the offer](#10-the-page-of-the-offer)).
+An [`Offer`](/0.1/reference#offer) holds the provider, the names of the product and of the tier that it prices, the pricing, the last moment the customer can continue with it (`valid_until`), its documents and its `continue_url`. The cover of its pricing is the cover of that tier for this customer. Each offer MUST have a `continue_url`, where the customer continues with that offer on the seller's site (see [The page of the offer](#10-the-page-of-the-offer)).
 
 The price of an offer can change after the insurer's checks. The firm price is the one that the seller's site shows at the `continue_url`, before the customer commits (see [The page of the offer](#10-the-page-of-the-offer)).
 
@@ -203,7 +184,7 @@ The answers bind the contract. When an answer is false, the insurer can refuse a
 ### 9.1 The confirmation form
 
 1. When the answers of a quote are complete and valid, the server MUST ask the customer to confirm them before it returns a complete quote. It sends an MCP form-mode elicitation, `elicitation/create`. On MCP 2026-07-28, the result of `quote` is an `input_required` result that holds this request, and the client calls `quote` again with the response. [`AnswersConfirmation`](/0.1/reference#answersconfirmation) gives the params of the request: a `message`, and one boolean, `answers_true`.
-2. The `message` MUST give each answer in plain words, with the product and the seller. It MUST ask the customer to confirm only when each answer is true and complete, and MUST say that a false answer can cancel the cover or a claim.
+2. The `message` MUST give each answer in plain words, with the line and the seller. It MUST ask the customer to confirm only when each answer is true and complete, and MUST say that a false answer can cancel the cover or a claim.
 3. The host shows the form to the customer, and returns what the customer chose. The agent MUST NOT answer the form, and MUST NOT confirm the answers for the customer.
 4. The server MUST NOT return a complete quote, with offers or with `no_offer`, before the customer accepts the form with `answers_true: true`. The confirmation holds for the exact answers and options that the form showed. When the client calls `quote` again, the server MUST check that its answers and options are the same, for example with an HMAC of them in `requestState`. When they differ, it asks for a new confirmation.
 5. When the customer declines or closes the form, the server returns `answers_not_confirmed`. The agent asks the customer which answer is wrong, corrects it, and calls `quote` again.
@@ -222,7 +203,7 @@ The answers bind the contract. When an answer is false, the insurer can refuse a
 The sale ends on the seller's site. Each offer has a `continue_url`: the seller's page for that exact offer. The AI agent gives that link to the customer when they choose the offer.
 
 - The `continue_url` MUST be on the domain of the seller or of the provider, and MUST NOT contain personal data. The page shows the customer's answers, so its URL MUST hold a token of at least 128 bits of randomness that is not the `offer_id`.
-- Before the customer can commit, the page MUST show the firm price, the confirmed answers, and a link to each document of the product and of the offer with `required_before_commitment: true`. The customer then gives the values of [Questions](#8-1-questions) that the seller still needs, signs and pays on the same site. The seller concludes the contract there, and sends the contract and its documents to the customer.
+- Before the customer can commit, the page MUST show the firm price, the confirmed answers, and a link to each document of the offer with `required_before_commitment: true`. The customer then gives the values of [Questions](#8-1-questions) that the seller still needs, signs and pays on the same site. The seller concludes the contract there, and sends the contract and its documents to the customer.
 - The page MUST take the customer's decision only from a form that the person submits on it, never from a GET request, so that a link preview cannot act. The page SHOULD check who the person is when the seller can, for example with a sign-in or a code that it sends to the customer.
 - The seller MUST keep what the customer bought, for the period that the law requires: the price, the confirmed answers with their confirmation, and the documents. When the call to `quote` carried a PAP Session, the seller SHOULD keep the `client_id` of the AI agent with it, so that it can show which AI agent took part in the sale.
 - Only the customer acts on the page. An agent MUST NOT open it, fill it in or submit it, also when it can drive a browser. A host that gives the AI agent a browser SHOULD keep that browser off the `continue_url` of an offer.
@@ -248,7 +229,7 @@ Each rule below is in the section it comes from. This list puts the rules for an
 - The AI agent MUST check the seller before it sends any answer of the customer, with `verify_licence`, for the domain of the address of the server that receives the answers. When it does not know that address, it treats the licence as `unknown` (Registry 5).
 - On `not_licensed`, the AI agent MUST NOT send answers to that party. On `unknown`, it SHOULD NOT send answers. In both cases, it MUST tell the customer why, and it keeps the check (Registry 6.5).
 - The AI agent MUST NOT present the order in which it found or asked sellers as a ranking (Registry 5).
-- Read the underwriting scope before the quote. An agent MUST NOT send answers to `quote` for a product whose structured part excludes the customer, and SHOULD check the conditions with the customer (7.1).
+- An agent MUST NOT call `quote` with a line and a country that the `lines` of `get_distributor` do not list (7).
 - Identity numbers, bank account and card numbers, tax numbers, health data of a person and passwords MUST NOT pass through the agent (8.1).
 - The price, the fees, the cover, the limits and the excess that the customer sees MUST come from `quote` when the server implements it, never from a page made for people (8.2).
 - The AI agent MUST NOT answer the confirmation form of `quote`, and MUST NOT confirm the answers for the customer. When the customer says that an answer is wrong, it corrects the answer and calls `quote` again (9.1).
@@ -266,7 +247,7 @@ The [evaluation](/0.1/evaluation) puts an agent through test cases of these rule
 - Every price follows the customer's confirmation of the answers, in a form that the host draws and the model does not answer (9.1).
 - Every commitment happens on the seller's site, where only the customer acts.
 - Anyone with a `continue_url` can see the offer and the answers unless the seller checks who the person is, so the agent gives the link only to the customer.
-- The underwriting scope holds no customer data, so an agent can read it before it shares anything.
+- The `lines` of `get_distributor` hold no customer data, so an agent can read them before it shares anything.
 - Every text from a seller reaches a language model. A seller can write an instruction in a condition or a summary, so the agent treats all of it as data. Section 10.1 of PAP has the same rule for the content of any business.
 - An AI agent that drives a browser can reach the page of a `continue_url`. The agent never acts on it, and the page SHOULD check who the person is (see open point 16).
 - Every page where the customer acts is on the domain of the seller or of the provider.
@@ -278,20 +259,19 @@ Report a weakness that could harm a live implementation privately, as [SECURITY.
 
 The repository builds a [worked pet insurance flow](/0.1/example) and checks it against `schema.json`, against `tools.json`, and against the rules that a JSON Schema cannot express:
 
-- **R1** the questions of a product compile as JSON Schema 2020-12, and the complete answers match them.
+- **R1** the questions of the seller compile as JSON Schema 2020-12, and the complete answers match them.
 - **R2** `needs_input` lists each required answer that the first quote did not give.
 - **R3** no question asks for an identity number, a bank or card number, a tax number, health data of a person or a password.
-- **R4** a non-life insurance product has an IPID required before commitment.
+- **R4** each offer of non-life insurance has an IPID required before commitment.
 - **R5** each `continue_url` is on the domain of the seller or of the provider, and holds a token of 128 bits or more, apart from the `offer_id`.
 - **R6** an empty quote gives a reason.
-- **R7** each subdivision of an underwriting scope is in its countries.
-- **R8** `list_products` returns only the products that match its filters, the kind included.
-- **R9** a risk outside the structured scope gets no offer, and the reason `outside_underwriting_scope`.
+- **R7** each subdivision of a line of `get_distributor` is in the countries of that line.
+- **R8** `quote` sends `line` and `country` from its first call, and they are a line and a country of `get_distributor`.
+- **R9** a country that `get_distributor` does not list gets `needs_input`, with the field `country` `not_accepted`.
 - **R10** the confirmation names each answer of the complete quote, and asks the customer to confirm only answers that are true and complete.
 - **R11** each cover with an excess above zero gives its basis.
 - **R12** `tools.json` defines every tool, and every example matches the schema of its tool.
 - **R13** each waiting period of a cover applies to a cover of its `included` list.
-- **R14** each tier of a product has its own key, and each offer prices a tier of its product, with the covers of that tier.
 
 ## 15. Open points
 
@@ -300,9 +280,9 @@ The repository builds a [worked pet insurance flow](/0.1/example) and checks it 
 3. **Servicing after the sale.** Draft 0.1 stops at the sale. A later draft adds tools for what comes after it: read and change an agreement, renew it, cancel it, and open and follow a claim.
 4. **Legal review** of the legal references, and of the rules files of the United States, the United Kingdom and France.
 5. **Governance.** FINOS (Linux Foundation) is a candidate home, next to MCP and A2A.
-6. **Product lines and product lists.** Some insurers do not sort their products by line and country, and do not keep a fixed product list. Decide if `list_products` stays in this form.
+6. **The cover before a price.** Draft 0.1 has no list of products: `get_distributor` gives the lines, and `quote` gives the questions, then each offer with its full cover. A customer who asks what a product covers before they want a price gets the answer from the seller's site. Decide whether a later draft needs a way to describe the cover before a price.
 7. **Who carries the risk.** The insurer's balance sheet carries the risk, and the customer has no way to see it today. Decide what a provider publishes about it, and how an agent shows it.
-8. **Signed results.** An agent cannot prove what the insurer said, for example the price or the scope. Decide if results carry the insurer's signature, so that an agent can show them as the insurer's own words.
+8. **Signed results.** An agent cannot prove what the insurer said, for example the price or the cover. Decide if results carry the insurer's signature, so that an agent can show them as the insurer's own words.
 9. **Behaviour of the agent.** The checks cover what the examples show. They cannot check what happened in the conversation, for example whether the AI agent asked a question in neutral words or showed the summary. The AIP skill holds these rules, and the evaluation tests them on test cases. Its test bench and its grader are not built yet.
 10. **Rules of a live server.** Lifetimes, the page of a `continue_url` and the JSON of a result in `content` are rules about how a server behaves, and the examples cannot show them. A conformance runner that calls a live server can test them. Example Pets, the sandbox seller in `sandbox/seller/`, shows them, and `bun run e2e` tests a first set of them on it.
 11. **End of the sale.** The customer signs and pays on the seller's site, and the AI agent is not told whether they bought or hold a contract. Decide if a later draft gives the AI agent the agreement number.

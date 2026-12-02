@@ -2,8 +2,6 @@ import { join } from "node:path";
 import type {
   AnswersConfirmation,
   GetDistributorResult,
-  ListProductsParams,
-  ListProductsResult,
   QuoteParams,
   QuoteResult,
 } from "@spec/schema";
@@ -19,15 +17,13 @@ export const EXAMPLES_DIR = join(import.meta.dir, "..", "spec", "examples");
 /** Each example file, by name, with the schema type it must match. */
 export interface Examples {
   "insurance-01-get_distributor.result": GetDistributorResult;
-  "insurance-02-list_products.params": ListProductsParams;
-  "insurance-03-list_products.result": ListProductsResult;
   "insurance-04-quote.params.first": QuoteParams;
   "insurance-05-quote.result.needs_input": QuoteResult;
   "insurance-06-quote.params.complete": QuoteParams;
   "insurance-06-quote.confirmation": AnswersConfirmation;
   "insurance-07-quote.result.offers": QuoteResult;
   "insurance-08-quote.result.no_offer": QuoteResult;
-  "insurance-09-quote.result.outside_scope": QuoteResult;
+  "insurance-09-quote.result.country_not_accepted": QuoteResult;
   "registry-01-get_country_rules.params": GetCountryRulesParams;
   "registry-02-get_country_rules.result": GetCountryRulesResult;
   "registry-05-verify_licence.params.licensed": VerifyLicenceParams;
@@ -45,15 +41,13 @@ export type ExampleName = keyof Examples;
 /** The `schema.json` definition that each example file must match. */
 export const EXAMPLE_DEFINITIONS: { [K in ExampleName]: string } = {
   "insurance-01-get_distributor.result": "GetDistributorResult",
-  "insurance-02-list_products.params": "ListProductsParams",
-  "insurance-03-list_products.result": "ListProductsResult",
   "insurance-04-quote.params.first": "QuoteParams",
   "insurance-05-quote.result.needs_input": "QuoteResult",
   "insurance-06-quote.params.complete": "QuoteParams",
   "insurance-06-quote.confirmation": "AnswersConfirmation",
   "insurance-07-quote.result.offers": "QuoteResult",
   "insurance-08-quote.result.no_offer": "QuoteResult",
-  "insurance-09-quote.result.outside_scope": "QuoteResult",
+  "insurance-09-quote.result.country_not_accepted": "QuoteResult",
   "registry-01-get_country_rules.params": "GetCountryRulesParams",
   "registry-02-get_country_rules.result": "GetCountryRulesResult",
   "registry-05-verify_licence.params.licensed": "VerifyLicenceParams",

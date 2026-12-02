@@ -1,4 +1,4 @@
-// A bare MCP server for an insurance seller, with the three tools of the
+// A bare MCP server for an insurance seller, with the two tools of the
 // Agentic Insurance Protocol (AIP), draft 0.1. Each tool is a shell: replace
 // each TODO with your own data and systems. The specification gives the rules
 // and the types of each tool: https://docs.agenticinsuranceprotocol.org/0.1/spec
@@ -11,8 +11,7 @@ const PORT = Number(process.env.PORT ?? 3000);
 const PUBLIC_URL = process.env.PUBLIC_URL ?? `http://localhost:${PORT}`;
 const DOMAIN = new URL(PUBLIC_URL).hostname;
 
-// TODO: your lines and your countries.
-const AIP = { version: "0.1", lines: ["pet"], countries: ["FR"] };
+const AIP = { version: "0.1" };
 
 /** The data in `structuredContent`, and the same JSON in `content` for hosts that show only `content`. */
 function ok(data: object): CallToolResult {
@@ -45,50 +44,30 @@ function createServer(): McpServer {
         domain: DOMAIN,
         roles: ["broker"],
         licences: [{ country: "FR", regulator: "ACPR", register: "ORIAS", identifier_type: "orias_number", identifier: "00000000", role: "broker" }],
-        countries: ["FR"],
+        // TODO: each line that you quote, and the countries where you sell it.
+        lines: [{ line: "pet", countries: ["FR"] }],
         aip: AIP,
       }),
-  );
-
-  server.registerTool(
-    "list_products",
-    {
-      description:
-        "The products, each with its underwriting scope, its tiers and its documents, and no price. Filter by country, subdivision, line, insured family and kind. Read the conditions of the scope before you ask the customer any question.",
-      inputSchema: z.object({
-        country: z.string().optional(),
-        subdivision: z.string().optional(),
-        line: z.string().optional(),
-        insured_family: z.string().optional(),
-        insured_kind: z.string().optional(),
-        language: z.string().optional(),
-      }),
-      annotations: { readOnlyHint: true },
-    },
-    () =>
-      // TODO: your products that match the filters.
-      ok({ products: [] }),
   );
 
   server.registerTool(
     "quote",
     {
       description:
-        "Price a product. Send all the answers you have, even none. When answers are missing, the result gives the questions as a JSON Schema and the missing answers. When all answers are in, the customer confirms them in a form that the host shows, and only then the result gives the offers, or the reason for no offer. Each offer has a continue_url, where the customer continues on the seller's site to sign and pay. The price of an offer can change after the insurer's checks.",
+        "Price a risk. Send every answer you have in each call, with line and country from get_distributor. When answers are missing, the result gives the questions as a JSON Schema and the missing answers. When all answers are in, the customer confirms them in a form that the host shows, and only then the result gives the offers, or the reason for no offer. Each offer has a continue_url, where the customer continues on the seller's site to sign and pay. The price of an offer can change after the insurer's checks.",
       inputSchema: z.object({
-        product_id: z.string(),
         answers: z.record(z.string(), z.unknown()),
-        options: z.array(z.string()).optional(),
         language: z.string().optional(),
       }),
       annotations: { readOnlyHint: true },
     },
     () =>
-      // TODO: the questions that are missing. When the answers are complete, ask the customer to
+      // TODO: answers.line and answers.country come first: refuse a line or a country that you do not
+      // sell with needs_input and the field not_accepted. Then the questions that are missing. When the answers are complete, ask the customer to
       // confirm them with a form-mode elicitation (AnswersConfirmation in the AIP schema), and only
       // then give one offer for each tier, from your rating. Keep the confirmed answers with each offer,
       // and give each offer a continue_url: your page for that offer, with a random token of 128 bits.
-      fail("product_not_found", "This server has no product yet."),
+      fail("unavailable", "This server gives no price yet."),
   );
 
   return server;

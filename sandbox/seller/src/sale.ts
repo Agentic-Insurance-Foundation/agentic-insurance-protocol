@@ -1,12 +1,14 @@
-// The sale of Example Pets: the products, the quote loop, and the offers that
+// The sale of Example Pets: its lines, the quote loop, and the offers that
 // the customer opens on this site at their continue_url. Every company, price
 // and document is fictional, and comes from the worked example of the spec.
 // The data lives in memory, so a restart forgets the offers.
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
-import { AGE_NO_OFFER, ANSWERS_SCHEMA, DISTRIBUTOR, EXAMPLE_ORIGIN, OFFERS, PRODUCTS } from "./generated/example.js";
+import { AGE_NO_OFFER, ANSWERS_SCHEMA, DISTRIBUTOR, EXAMPLE_ORIGIN, OFFERS } from "./generated/example.js";
 
 /** How long an offer holds. */
 const OFFER_HOURS = 24;
+/** The name of the product of the worked example, which every offer gives. */
+const PRODUCT_NAME = OFFERS[0]?.product_name ?? "Essentiel";
 /** The oldest dog that Example Mutual starts to cover, as in the worked example. */
 const DOG_MAX_YEARS = 9;
 
@@ -72,7 +74,7 @@ export interface StoredOffer {
 export function catalog(origin: string) {
   const host = new URL(origin).hostname;
   const swap = <T>(value: T): T => JSON.parse(JSON.stringify(value).replaceAll(EXAMPLE_ORIGIN, origin).replaceAll("pets.example.com", host));
-  return { distributor: swap(DISTRIBUTOR), products: swap(PRODUCTS), offers: swap(OFFERS) };
+  return { distributor: swap(DISTRIBUTOR), offers: swap(OFFERS) };
 }
 
 /** A random value of `bytes` bytes, in base64url. */
@@ -104,32 +106,18 @@ export class Sale {
     return this.data.distributor;
   }
 
-  listProducts(filters: { country?: string; subdivision?: string; line?: string; insured_family?: string; insured_kind?: string }) {
-    const products = this.data.products.filter((product) => {
-      const scope = product.underwriting_scope;
-      if (filters.line && product.line !== filters.line) return false;
-      if (filters.country && !scope.geography.countries.includes(filters.country)) return false;
-      if (filters.insured_family && !scope.insured.some((insured) => insured.family === filters.insured_family)) return false;
-      if (filters.insured_kind && !scope.insured.some((insured) => insured.kinds.includes(filters.insured_kind ?? ""))) return false;
-      return true;
-    });
-    return { products };
-  }
-
   /**
    * The quote loop of section 8. With every answer valid, it prices only after the customer confirmed
    * these exact answers and options in the form of section 9.1.
    */
-  quote(params: { product_id: string; answers: Answers; options?: string[] }, response: ConfirmationResponse): QuoteOutcome {
-    const product = this.data.products.find((item) => item.product_id === params.product_id);
-    if (!product) throw new AipError("product_not_found", `No product has the id ${params.product_id}.`);
-
-    const issues = checkAnswers(params.answers);
+  quote(params: { answers: Answers }, response: ConfirmationResponse): QuoteOutcome {
+    const refused = linesNotSold(params.answers, this.distributor.lines);
+    const issues = [...refused, ...checkAnswers(params.answers).filter((issue) => !refused.some((item) => item.field === issue.field))];
     if (issues.length) return { kind: "result", data: { status: "needs_input", answers_schema: ANSWERS_SCHEMA, missing_fields: issues } };
 
     const answers = params.answers;
     const state = this.sign(params);
-    const message = confirmationMessage(this.distributor.legal_name, product.name, answers);
+    const message = confirmationMessage(this.distributor.legal_name, PRODUCT_NAME, answers);
     const sameAnswers = response.kind === "answered" && response.state !== undefined && equal(response.state, state);
     if (!sameAnswers) return { kind: "confirm", form: confirmationForm(message), state };
     if (response.action !== "accept" || !response.answersTrue) {
@@ -137,9 +125,6 @@ export class Sale {
     }
     const confirmation: Confirmation = { message, at: new Date() };
 
-    if (!product.underwriting_scope.geography.countries.includes(String(answers.country))) {
-      return { kind: "result", data: noOffer("outside_underwriting_scope", `${product.name} covers pets that live in France.`) };
-    }
     if (answers.species === "dog" && ageInYears(String(answers.date_of_birth)) > DOG_MAX_YEARS) {
       return { kind: "result", data: noOffer(AGE_NO_OFFER.reason_code, AGE_NO_OFFER.message) };
     }
@@ -160,9 +145,9 @@ export class Sale {
     return { kind: "result", data: { status: "complete", offers } };
   }
 
-  /** The HMAC of the product, the answers and the options, so that a confirmation holds only for what the form showed. */
-  private sign(params: { product_id: string; answers: Answers; options?: string[] }): string {
-    const canonical = JSON.stringify([params.product_id, Object.entries(params.answers).sort(([a], [b]) => a.localeCompare(b)), [...(params.options ?? [])].sort()]);
+  /** The HMAC of the answers, so that a confirmation holds only for what the form showed. */
+  private sign(params: { answers: Answers }): string {
+    const canonical = JSON.stringify(Object.entries(params.answers).sort(([a], [b]) => a.localeCompare(b)));
     return createHmac("sha256", this.secret).update(canonical).digest("base64url");
   }
 
@@ -221,7 +206,22 @@ function confirmationForm(message: string): AnswersConfirmation {
   };
 }
 
-/** The questions that are missing or not valid, against the answers schema of the product. */
+/**
+ * The line and the country of the answers, when the seller does not sell them. Section 8 asks for
+ * `needs_input` with the field `not_accepted`, before any other question.
+ */
+function linesNotSold(answers: Answers, lines: { line: string; countries: string[] }[]): FieldIssue[] {
+  const line = lines.find((item) => item.line === answers.line);
+  if (answers.line !== undefined && !line) {
+    return [{ field: "line", issue: "not_accepted", message: `Example Pets sells ${lines.map((item) => item.line).join(", ")} insurance only.` }];
+  }
+  if (line && answers.country !== undefined && !line.countries.includes(String(answers.country))) {
+    return [{ field: "country", issue: "not_accepted", message: "Example Pets sells pet insurance in France only." }];
+  }
+  return [];
+}
+
+/** The questions that are missing or not valid, against the answers schema of the seller. */
 function checkAnswers(answers: Answers): FieldIssue[] {
   const issues: FieldIssue[] = [];
   const properties = ANSWERS_SCHEMA.properties as Record<string, { type: string; enum?: string[]; pattern?: string; format?: string; description: string }>;

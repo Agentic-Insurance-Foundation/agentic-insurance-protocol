@@ -53,12 +53,6 @@ export const ProductLine = z
   .describe('Product line, for example "pet" or "home".');
 export type ProductLine = z.infer<typeof ProductLine>;
 
-export const InsuredFamily = z
-  .string()
-  .regex(/^[a-z][a-z0-9_]*$/)
-  .describe('Family of what a product insures, for example "pet" or "dwelling".');
-export type InsuredFamily = z.infer<typeof InsuredFamily>;
-
 export const ProviderRole = z.literal("insurer").describe("Role of the party that carries the risk.");
 export type ProviderRole = z.infer<typeof ProviderRole>;
 

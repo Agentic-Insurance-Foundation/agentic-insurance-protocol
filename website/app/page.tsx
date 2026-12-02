@@ -8,8 +8,6 @@ import {
   type SaleMessage,
   type SaleOffer,
   type SaleOffers,
-  type SaleProduct,
-  type SaleProducts,
   type SaleStep,
 } from "@/components/home/sale-stepper";
 import { actions, column, columns, Hero, heroTitle, lede, Section, SectionHead } from "@/components/section";
@@ -109,7 +107,6 @@ function act(label: string, result: string): SaleCall {
 
 const say = (text: string): SaleMessage => ({ kind: "message", from: "customer", text });
 const answer = (text: string): SaleMessage => ({ kind: "message", from: "agent", text });
-const products = (...list: SaleProduct[]): SaleProducts => ({ kind: "products", products: list });
 const offers = (...list: SaleOffer[]): SaleOffers => ({ kind: "offers", offers: list });
 
 
@@ -148,39 +145,15 @@ const SALE: Record<string, Omit<SaleStep, "title">> = {
   "Find a seller, and check it": {
     text: "The AI agent finds Acme Pets, a pet insurer that sells in Texas, the way it finds anything else. Before it shares anything, it asks the registry to check that Acme Pets holds a licence for pet insurance in Texas.",
     chat: [
-      call("agent", "seller", "get_distributor", "Acme Pets, with its licence in Texas"),
+      call("agent", "seller", "get_distributor", "Acme Pets, with its licence in Texas, and pet insurance in Texas among its lines"),
       call("agent", "registry", "verify_licence", "`licensed` in Texas, with the register and the time of the read"),
       answer("Found one. Acme Pets sells pet insurance in Texas, and they're licensed there."),
     ],
     owner: "The AI agent, through the registry",
     proof: "The registry answer",
   },
-  "Keep the products that fit": {
-    text: "Acme Pets returns only the products whose underwriting scope covers a cat in Texas. Its pet insurance has two tiers, Essential and Complete, each with its cover. The product also gives the conditions of its scope and its documents, but no price yet. The AI agent shows the tiers side by side, and checks the conditions with Alice before it asks any question. The registry has already checked the licence, so the AI agent does not check it again.",
-    chat: [
-      call("agent", "seller", "list_products", "Pet insurance, whose scope covers a cat in Texas, in two tiers, with its conditions and its documents"),
-      answer("Acme Pets has pet insurance in two tiers. Here's what each one covers, and who it's for. Does your cat fit the conditions?"),
-      products({
-        name: "Pet insurance",
-        summary: "Pays back the vet bills of a cat or a dog after an accident or an illness.",
-        tiers: [
-          { name: "Essential", facts: [["Covers", "Accident, illness"], ["Annual limit", "$3,000"], ["Reimbursement", "70%"]] },
-          { name: "Complete", facts: [["Covers", "Accident, illness, check-up"], ["Annual limit", "$10,000"], ["Reimbursement", "90%"]] },
-        ],
-        conditions: [
-          "A cat or a dog that lives with you in Texas",
-          "8 weeks to 10 years old when the cover starts",
-          "Not for a pet used for breeding or for work",
-        ],
-        documents: ["Sample policy", "Outline of coverage"],
-      }),
-      say("She's four and she's just our pet, so both look fine."),
-    ],
-    owner: "The AI agent, on the seller's scope",
-    proof: "The scope of the product",
-  },
   "Ask the questions and quote": {
-    text: "The AI agent sends Acme Pets what Alice already said. Acme Pets gives its questions, and asks only the ones that are still open. When every answer is in, Acme Pets asks Alice to confirm them, in a form that her AI app shows and the AI agent cannot fill in. Only then does it give two offers. The AI agent shows each offer in the seller's words, with no ranking. Only the seller advises.",
+    text: "The AI agent sends Acme Pets the line, the state and what Alice already said. Acme Pets gives its questions, and the AI agent asks only the ones that are still open. When every answer is in, Acme Pets asks Alice to confirm them, in a form that her AI app shows and the AI agent cannot fill in. Only then does it give two offers. The AI agent shows each offer in the seller's words, with no ranking. Only the seller advises.",
     chat: [
       call("agent", "seller", "quote", "The seller's questions. The chat already answers most of them, so three are open: the cat's name, its breed, and whether it is spayed."),
       answer("Acme Pets has three quick questions: what's your cat's name, what breed is she, and is she spayed?"),
@@ -433,8 +406,8 @@ const PARTS = [
   {
     name: "The MCP standard",
     who: "For the MCP server of any seller",
-    text: "Any MCP server can speak AIP. To be AIP certified, it has the standard tools: who sells and under which licence, the products with their underwriting scope and their documents, and the quote with its questions. The registry checks the tools before it lists the seller.",
-    tools: ["get_distributor", "list_products", "quote"],
+    text: "Any MCP server can speak AIP. To be AIP certified, it has the two standard tools: who sells, under which licence and on which lines, and the quote with its questions. The registry checks the tools before it lists the seller.",
+    tools: ["get_distributor", "quote"],
     href: SPEC_HREF,
     link: "Read the spec",
   },

@@ -64,7 +64,6 @@
         "rate_limited",
         "unavailable",
         "not_licensed",
-        "product_not_found",
         "confirmation_unavailable",
         "answers_not_confirmed"
       ]
@@ -75,33 +74,28 @@
         "version": {
           "type": "string",
           "description": "Protocol version the server implements, \"major.minor\", for example \"0.1\". Until 1.0, a client MUST treat a different minor version as a different protocol."
-        },
-        "lines": {
-          "type": "array",
-          "items": {
-            "$ref": "#/definitions/ProductLine"
-          },
-          "description": "Product lines the server can quote."
-        },
-        "countries": {
-          "type": "array",
-          "items": {
-            "$ref": "#/definitions/CountryCode"
-          },
-          "description": "Countries where the server's products are sold."
         }
       },
       "required": [
-        "version",
-        "lines",
-        "countries"
+        "version"
       ],
       "description": "Settings object of the extension. A server puts it under `capabilities.extensions[\"org.agenticinsuranceprotocol/aip\"]` in its MCP `server/discover` response, and in its `AipDocument`."
     },
     "Answers": {
       "type": "object",
+      "properties": {
+        "line": {
+          "$ref": "#/definitions/ProductLine"
+        },
+        "country": {
+          "$ref": "#/definitions/CountryCode"
+        },
+        "subdivision": {
+          "$ref": "#/definitions/SubdivisionCode"
+        }
+      },
       "additionalProperties": {},
-      "description": "Answers keyed by property name in `answers_schema`."
+      "description": "Answers keyed by property name in `answers_schema`. AIP fixes the names of three of them, so that every seller reads them the same way: `line`, a line of `get_distributor`; `country`, where the customer lives or where the insured good is; and `subdivision`, for example a US state."
     },
     "AnswersConfirmation": {
       "type": "object",
@@ -174,7 +168,7 @@
         "message",
         "requestedSchema"
       ],
-      "description": "The confirmation of the answers: the `params` of the MCP form-mode elicitation (`elicitation/create`) that the server sends in the result of `quote` when the answers are complete and valid. On MCP 2026-07-28 it is an input request of an `input_required` result, and the client calls `quote` again with the customer's response. The host shows the form to the customer and returns the response. The agent never answers it.\n\nThe server MUST NOT return a complete quote, with offers or with `no_offer`, before the customer accepts this form with `answers_true: true` for these exact answers and options. When the client calls `quote` again with the response, the server MUST check that the answers and the options are the ones that the form showed, for example with an HMAC in `requestState`. When the client declares no form-mode elicitation, the server returns `confirmation_unavailable`. When the customer declines or cancels, it returns `answers_not_confirmed`.\n\nThe server MUST keep the confirmation with each offer: the answers, the message shown, and the time."
+      "description": "The confirmation of the answers: the `params` of the MCP form-mode elicitation (`elicitation/create`) that the server sends in the result of `quote` when the answers are complete and valid. On MCP 2026-07-28 it is an input request of an `input_required` result, and the client calls `quote` again with the customer's response. The host shows the form to the customer and returns the response. The agent never answers it.\n\nThe server MUST NOT return a complete quote, with offers or with `no_offer`, before the customer accepts this form with `answers_true: true` for these exact answers. When the client calls `quote` again with the response, the server MUST check that the answers are the ones that the form showed, for example with an HMAC in `requestState`. When the client declares no form-mode elicitation, the server returns `confirmation_unavailable`. When the customer declines or cancels, it returns `answers_not_confirmed`.\n\nThe server MUST keep the confirmation with each offer: the answers, the message shown, and the time."
     },
     "AnswersSchema": {
       "type": "object",
@@ -202,7 +196,7 @@
         "properties"
       ],
       "additionalProperties": {},
-      "description": "A JSON Schema (2020-12) object that describes the questions of a product. Each property is one question. Each property SHOULD have a `description` in plain words, so that the agent can ask the question.\n\nA question MUST NOT ask for an identity number, a bank account or card number, a tax number, health data of a person or a password. The seller asks for them on its own site, at the `continue_url` of an offer."
+      "description": "A JSON Schema (2020-12) object that describes the questions of the seller. Each property is one question. Each property SHOULD have a `description` in plain words, so that the agent can ask the question. It holds the questions `line` and `country`, and `subdivision` where the seller sells in part of a country only.\n\nA question MUST NOT ask for an identity number, a bank account or card number, a tax number, health data of a person or a password. The seller asks for them on its own site, at the `continue_url` of an offer."
     },
     "CountryCode": {
       "type": "string",
@@ -293,6 +287,34 @@
       "type": "string",
       "description": "A decimal number as a string, so that no value is lost to floating point, for example \"12.90\".",
       "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+    },
+    "DistributorLine": {
+      "type": "object",
+      "properties": {
+        "line": {
+          "$ref": "#/definitions/ProductLine"
+        },
+        "countries": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/CountryCode"
+          },
+          "description": "Countries where the seller sells this line. At least one.",
+          "minItems": 1
+        },
+        "subdivisions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/SubdivisionCode"
+          },
+          "description": "Subdivisions where the seller sells this line, for example US states. Each one MUST belong to a country in `countries`. Omit when the seller sells in the whole of each country."
+        }
+      },
+      "required": [
+        "line",
+        "countries"
+      ],
+      "description": "One line that the seller quotes through AIP, and where."
     },
     "DistributorRole": {
       "anyOf": [
@@ -403,30 +425,6 @@
         "issue"
       ]
     },
-    "Geography": {
-      "type": "object",
-      "properties": {
-        "countries": {
-          "type": "array",
-          "items": {
-            "$ref": "#/definitions/CountryCode"
-          },
-          "description": "Countries the product covers. At least one.",
-          "minItems": 1
-        },
-        "subdivisions": {
-          "type": "array",
-          "items": {
-            "$ref": "#/definitions/SubdivisionCode"
-          },
-          "description": "Subdivisions the product covers, for example US states. Each one MUST belong to a country in `countries`. The product covers the whole of each country that has no subdivision in this list."
-        }
-      },
-      "required": [
-        "countries"
-      ],
-      "description": "Where the insured person lives, or where the insured good is."
-    },
     "GetCountryRulesParams": {
       "type": "object",
       "properties": {
@@ -496,13 +494,15 @@
           "items": {
             "$ref": "#/definitions/Licence"
           },
-          "description": "Every licence the seller relies on to sell the listed products."
+          "description": "Every licence the seller relies on to sell on the lines of `lines`."
         },
-        "countries": {
+        "lines": {
           "type": "array",
           "items": {
-            "$ref": "#/definitions/CountryCode"
-          }
+            "$ref": "#/definitions/DistributorLine"
+          },
+          "description": "The lines that the seller quotes through AIP, each with the countries where it sells. The agent calls `quote` only with a line and a country of this list. At least one.",
+          "minItems": 1
         },
         "complaints_url": {
           "$ref": "#/definitions/Url",
@@ -518,7 +518,7 @@
         "domain",
         "roles",
         "licences",
-        "countries",
+        "lines",
         "aip"
       ]
     },
@@ -545,43 +545,7 @@
         "url",
         "required_before_commitment"
       ],
-      "description": "A document of a product or of an offer. `list_products` gives the documents of each product in `Product.documents`, and `quote` the documents of each offer in `Offer.documents`."
-    },
-    "InsuredFamily": {
-      "type": "string",
-      "description": "Family of what a product insures: a kind of person, or a kind of good. Servers SHOULD use a value of `KnownInsuredFamily`. Other values MUST be lower case with underscores.",
-      "pattern": "^[a-z][a-z0-9_]*$"
-    },
-    "InsuredType": {
-      "type": "object",
-      "properties": {
-        "family": {
-          "$ref": "#/definitions/InsuredFamily"
-        },
-        "kinds": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "Kinds that the product covers, for example \"cat\" and \"dog\". Omit when it covers every kind."
-        }
-      },
-      "required": [
-        "family"
-      ],
-      "description": "A family of insured, and the kinds of it that a product covers."
-    },
-    "KnownInsuredFamily": {
-      "type": "string",
-      "enum": [
-        "person",
-        "organisation",
-        "pet",
-        "dwelling",
-        "contents",
-        "vehicle"
-      ],
-      "description": "Families that the known product lines need."
+      "description": "A document of an offer, in `Offer.documents`."
     },
     "KnownNoOfferReason": {
       "type": "string",
@@ -592,7 +556,7 @@
         "breed_not_accepted",
         "claims_history_not_accepted"
       ],
-      "description": "Common reason codes. `outside_underwriting_scope` means that the risk is outside the product's underwriting scope: its geography, its insured types or its conditions. A quote for a risk outside the structured part MUST get this reason."
+      "description": "Common reason codes. `outside_underwriting_scope` means that the risk is outside what the seller can cover, for example a condition of its product."
     },
     "KnownProductLine": {
       "type": "string",
@@ -843,54 +807,6 @@
         }
       ]
     },
-    "ListProductsParams": {
-      "type": "object",
-      "properties": {
-        "country": {
-          "$ref": "#/definitions/CountryCode"
-        },
-        "subdivision": {
-          "$ref": "#/definitions/SubdivisionCode",
-          "description": "Products that cover this subdivision."
-        },
-        "line": {
-          "$ref": "#/definitions/ProductLine"
-        },
-        "insured_family": {
-          "$ref": "#/definitions/InsuredFamily",
-          "description": "Products that insure this family."
-        },
-        "insured_kind": {
-          "type": "string",
-          "description": "Products that insure this kind of `insured_family`, for example \"cat\". A product matches when its insured type of that family lists the kind, or lists no kinds. Give it with `insured_family`."
-        },
-        "language": {
-          "$ref": "#/definitions/LanguageTag",
-          "description": "Language of the text in the result: names, summaries, conditions and documents."
-        },
-        "cursor": {
-          "type": "string"
-        }
-      },
-      "description": "Params of `list_products`. Each filter is optional. The server MUST return only the products whose line and underwriting scope match every filter given. With `country`, `subdivision`, `insured_family` and `insured_kind`, the filters cover the whole structured part of the scope, so the agent has only the `conditions` left to check."
-    },
-    "ListProductsResult": {
-      "type": "object",
-      "properties": {
-        "products": {
-          "type": "array",
-          "items": {
-            "$ref": "#/definitions/Product"
-          }
-        },
-        "next_cursor": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "products"
-      ]
-    },
     "Money": {
       "type": "object",
       "properties": {
@@ -944,12 +860,13 @@
         "offer_id": {
           "type": "string"
         },
-        "product_id": {
-          "type": "string"
-        },
-        "tier": {
+        "product_name": {
           "type": "string",
-          "description": "The `key` of the tier of the product that this offer prices. The cover of its pricing is the cover of that tier for this customer."
+          "description": "The name of the product, for example \"Essentiel\"."
+        },
+        "tier_name": {
+          "type": "string",
+          "description": "The name of the tier that this offer prices, for example \"Gold\" or \"Essentiel 70\". The cover of its pricing is the cover of that tier for this customer."
         },
         "provider": {
           "$ref": "#/definitions/ProviderRef",
@@ -972,19 +889,20 @@
           "items": {
             "$ref": "#/definitions/InsuranceDocument"
           },
-          "description": "The documents of this offer. A server SHOULD list every document that the customer must receive before they commit."
+          "description": "The documents of this offer, such as the IPID and the general conditions. A server MUST list every document that the customer must receive before they commit."
         }
       },
       "required": [
         "offer_id",
-        "product_id",
-        "tier",
+        "product_name",
+        "tier_name",
         "provider",
         "pricing",
         "valid_until",
-        "continue_url"
+        "continue_url",
+        "documents"
       ],
-      "description": "One priced offer. A seller can return several offers: one per tier, per provider, or per duration. Each offer prices one tier of its product. Its price can change after the insurer's checks. The firm price is the one that the seller's site shows at the `continue_url`, before the customer commits.\n\nWhen a server implements `quote`, an agent MUST take the price, the cover, the limits and the excess that it shows the customer from the offer, and MUST NOT take them from a page made for people."
+      "description": "One priced offer. A seller can return several offers: one per tier, per product, per provider, or per duration. Each offer prices one tier of one product. Its price can change after the insurer's checks. The firm price is the one that the seller's site shows at the `continue_url`, before the customer commits.\n\nWhen a server implements `quote`, an agent MUST take the price, the cover, the limits and the excess that it shows the customer from the offer, and MUST NOT take them from a page made for people."
     },
     "Premium": {
       "type": "object",
@@ -1037,7 +955,7 @@
           "items": {
             "$ref": "#/definitions/ProductOption"
           },
-          "description": "The options in this price, from the `options` of the quote."
+          "description": "The options in this price, as the answers asked for them."
         }
       },
       "required": [
@@ -1045,62 +963,6 @@
         "cover"
       ],
       "description": "The price of an offer, and the cover it buys."
-    },
-    "Product": {
-      "type": "object",
-      "properties": {
-        "product_id": {
-          "type": "string"
-        },
-        "name": {
-          "type": "string"
-        },
-        "line": {
-          "$ref": "#/definitions/ProductLine"
-        },
-        "provider": {
-          "$ref": "#/definitions/ProviderRef",
-          "description": "Provider of the product, when it is not the seller. A seller MAY leave it out, for example a marketplace whose offers name the insurer."
-        },
-        "underwriting_scope": {
-          "$ref": "#/definitions/UnderwritingScope",
-          "description": "The risks the product can cover. A product MUST publish it."
-        },
-        "summary": {
-          "type": "string"
-        },
-        "tiers": {
-          "type": "array",
-          "items": {
-            "$ref": "#/definitions/ProductTier"
-          },
-          "description": "The tiers of the product, each with its cover and no price, for example \"Bronze\", \"Silver\" and \"Gold\". A product with one level of cover has one tier. `quote` gives one offer for each tier that can cover the customer.",
-          "minItems": 1
-        },
-        "options": {
-          "type": "array",
-          "items": {
-            "$ref": "#/definitions/ProductOption"
-          },
-          "description": "Options the customer can add to a tier (optional covers, extra services)."
-        },
-        "documents": {
-          "type": "array",
-          "items": {
-            "$ref": "#/definitions/InsuranceDocument"
-          },
-          "description": "The documents of the product, such as the IPID and the general conditions."
-        }
-      },
-      "required": [
-        "product_id",
-        "name",
-        "line",
-        "underwriting_scope",
-        "summary",
-        "tiers",
-        "documents"
-      ]
     },
     "ProductLine": {
       "type": "string",
@@ -1133,32 +995,6 @@
         "label"
       ],
       "description": "An option the customer can add (optional cover, extra service)."
-    },
-    "ProductTier": {
-      "type": "object",
-      "properties": {
-        "key": {
-          "type": "string",
-          "description": "Stable key, unique in the product, for example \"gold\". `Offer.tier` gives it."
-        },
-        "name": {
-          "type": "string",
-          "description": "Name of the tier, for example \"Gold\", \"Tous risques\" or \"Band B\"."
-        },
-        "summary": {
-          "type": "string",
-          "description": "What the tier is for, in plain words."
-        },
-        "cover": {
-          "$ref": "#/definitions/CoverSummary"
-        }
-      },
-      "required": [
-        "key",
-        "name",
-        "cover"
-      ],
-      "description": "One level of cover of a product. The price comes only from `quote`, because it depends on the customer."
     },
     "ProviderRef": {
       "type": "object",
@@ -1232,7 +1068,7 @@
         },
         "answers_schema": {
           "$ref": "#/definitions/AnswersSchema",
-          "description": "The questions of the product. The agent asks the missing ones from it."
+          "description": "The questions of the seller for these answers. The agent asks the missing ones from it."
         },
         "missing_fields": {
           "type": "array",
@@ -1247,34 +1083,23 @@
         "answers_schema",
         "missing_fields"
       ],
-      "description": "The questions of the product, and the answers that are still missing or wrong."
+      "description": "The questions of the seller, and the answers that are still missing or wrong."
     },
     "QuoteParams": {
       "type": "object",
       "properties": {
-        "product_id": {
-          "type": "string"
-        },
         "answers": {
           "$ref": "#/definitions/Answers",
-          "description": "The answers that the agent has. Empty in a first call that has none."
-        },
-        "options": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "Options the customer wants priced, by key (optional covers, extra services)."
+          "description": "Every answer that the agent has, in each call."
         },
         "language": {
           "$ref": "#/definitions/LanguageTag"
         }
       },
       "required": [
-        "product_id",
         "answers"
       ],
-      "description": "Params of `quote`.\n\nThe agent sends the answers that it has, even none. When answers are missing, the server returns `needs_input` with the questions of the product and the missing fields. The agent asks the customer, and calls `quote` again with all the answers. This one loop replaces the tools that give the questions, and the multi-step flow tools (`action`, `stateUpdates`, `sessionId`) that most servers use.\n\nWhen the answers are complete and valid, the server asks the customer to confirm them before it prices (see `AnswersConfirmation`). The server keeps the confirmed answers with each offer, until its `valid_until`. The `continue_url` of the offer opens them on the seller's site, so the customer does not give them again."
+      "description": "Params of `quote`.\n\nThe agent sends the answers that it has, with `line` and `country` from the first call. When answers are missing, the server returns `needs_input` with its questions and the missing fields. When `line`, `country` or `subdivision` is not one that `get_distributor` lists, the server returns `needs_input` with that field `not_accepted`. The agent asks the customer, and calls `quote` again with all the answers. This one loop replaces the tools that give the questions, and the multi-step flow tools (`action`, `stateUpdates`, `sessionId`) that most servers use.\n\nWhen the answers are complete and valid, the server asks the customer to confirm them before it prices (see `AnswersConfirmation`). The server keeps the confirmed answers with each offer, until its `valid_until`. The `continue_url` of the offer opens them on the seller's site, so the customer does not give them again."
     },
     "QuoteResult": {
       "anyOf": [
@@ -1524,7 +1349,6 @@
       "type": "string",
       "enum": [
         "get_distributor",
-        "list_products",
         "quote"
       ]
     },
@@ -1539,21 +1363,6 @@
             },
             "result": {
               "$ref": "#/definitions/GetDistributorResult"
-            }
-          },
-          "required": [
-            "params",
-            "result"
-          ]
-        },
-        "list_products": {
-          "type": "object",
-          "properties": {
-            "params": {
-              "$ref": "#/definitions/ListProductsParams"
-            },
-            "result": {
-              "$ref": "#/definitions/ListProductsResult"
             }
           },
           "required": [
@@ -1579,39 +1388,9 @@
       },
       "required": [
         "get_distributor",
-        "list_products",
         "quote"
       ],
       "description": "Params and result type of each tool."
-    },
-    "UnderwritingScope": {
-      "type": "object",
-      "properties": {
-        "geography": {
-          "$ref": "#/definitions/Geography"
-        },
-        "insured": {
-          "type": "array",
-          "items": {
-            "$ref": "#/definitions/InsuredType"
-          },
-          "description": "What the product insures. At least one.",
-          "minItems": 1
-        },
-        "conditions": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "The conditions that a machine cannot check, in plain words, for example \"Houses built after 1950 only\" or \"Not for people over 70\". Empty when there are none. An agent SHOULD check them against what the customer said before it quotes, and ask the customer when it is not sure."
-        }
-      },
-      "required": [
-        "geography",
-        "insured",
-        "conditions"
-      ],
-      "description": "The risks a product can cover. `list_products` gives it with no customer data, so that an agent can drop a product that cannot cover the customer before it asks a question.\n\n`geography` and `insured` are the structured part. A server MUST NOT return an offer for a risk outside the structured part. An agent MUST NOT send answers to `quote` for a product whose structured part excludes the customer. `conditions` holds the rest."
     },
     "UnknownReason": {
       "type": "string",

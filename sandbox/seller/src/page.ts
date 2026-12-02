@@ -52,7 +52,7 @@ export function offerPage(stored: StoredOffer, state: OfferState): string {
   const body = `
 <h1>Your offer</h1>
 <section class="band">
-  <p>${escape(offer.provider.legal_name)} · tier ${escape(offer.tier)}</p>
+  <p>${escape(offer.provider.legal_name)} · ${escape(offer.tier_name)}</p>
   <p class="price">${escape(premium.amount.amount)} ${escape(premium.amount.currency)} a ${escape(premium.period)}</p>
   <p class="note">The firm price, ${premium.taxes_included ? "taxes included" : "taxes not included"}. ${fees.length ? "Fees apply." : "No fees."} Excess: ${escape(cover.excess.amount)} ${escape(cover.excess.currency)}.</p>
 </section>

@@ -9,8 +9,8 @@ After a sale, the customer, the seller or a regulator can ask what happened: who
 | The rules you followed | `country` and `version` of each rules file, and whether it came from the registry or from the bundled copy | `get_country_rules` |
 | The seller | `legal_name`, `domain`, `licences` and `complaints_url` | `get_distributor` |
 | The licence checks | The whole result of each check: `check_id`, `params`, `subject`, `licences`, `outcome` and `checked_at` | `verify_licence` |
-| The product | `product_id`, each condition you checked, and what the customer said about it | `list_products` |
-| The documents | `title`, `url`, and when you gave each one to the customer | The `documents` of the product and of the offer |
+| The seller's lines | The `line` and the `country` you quoted, from the `lines` of the seller | `get_distributor` |
+| The documents | `title`, `url`, and when you gave each one to the customer | The `documents` of the offer |
 | The need | The customer's statement and its time | The conversation |
 | The answers | Each answer as you sent it in each call, and the time when the customer confirmed them in the form | `quote` |
 | The offers you showed | `offer_id`, `pricing`, `provider` and `valid_until` | `quote` |
@@ -39,7 +39,7 @@ Seller: <legal_name> (<domain>)
 Insurer: <provider name of the offer>
   <the seller's notice about the insurer, word for word, when it gives one>
 
-Product: <product name>, <tier>
+Product: <product_name>, <tier_name>
 Price: <amount> <currency> per <period>, <taxes included | taxes not included>
 Fees: <each fee, its amount and its period | none>
 Cover: <included>

@@ -61,10 +61,6 @@ export interface AipSettings {
    * protocol.
    */
   version: string;
-  /** Product lines the server can quote. */
-  lines: ProductLine[];
-  /** Countries where the server's products are sold. */
-  countries: CountryCode[];
 }
 
 /**
@@ -167,31 +163,6 @@ export type KnownProductLine =
   | "business_owners_policy"
   | "workers_compensation";
 
-/**
- * Family of what a product insures: a kind of person, or a kind of good.
- * Servers SHOULD use a value of `KnownInsuredFamily`. Other values MUST be lower
- * case with underscores.
- * @pattern ^[a-z][a-z0-9_]*$
- */
-export type InsuredFamily = string;
-
-/** Families that the known product lines need. */
-export type KnownInsuredFamily =
-  // People
-  /** A person, for example in travel, health, life, funeral and borrower insurance. */
-  | "person"
-  /** A company or another organisation, in the commercial lines. */
-  | "organisation"
-  // Goods
-  /** A pet. Kinds, for example "cat" and "dog". */
-  | "pet"
-  /** A building where people live. Kinds, for example "house" and "apartment". */
-  | "dwelling"
-  /** The furniture and the belongings in a home. */
-  | "contents"
-  /** A vehicle. Kinds, for example "car", "motorcycle" and "van". */
-  | "vehicle";
-
 /* ========================================================================== */
 /* 3. Distributor                                                             */
 /* ========================================================================== */
@@ -249,6 +220,22 @@ export interface Licence {
   verification_url?: Url;
 }
 
+/** One line that the seller quotes through AIP, and where. */
+export interface DistributorLine {
+  line: ProductLine;
+  /**
+   * Countries where the seller sells this line. At least one.
+   * @minItems 1
+   */
+  countries: CountryCode[];
+  /**
+   * Subdivisions where the seller sells this line, for example US states.
+   * Each one MUST belong to a country in `countries`. Omit when the seller
+   * sells in the whole of each country.
+   */
+  subdivisions?: SubdivisionCode[];
+}
+
 /** Params of `get_distributor`. No params. */
 export interface GetDistributorParams {}
 
@@ -260,9 +247,15 @@ export interface GetDistributorResult {
   /** Legal Entity Identifier, when the seller has one. The registry uses it to match one company across registers. */
   lei?: Lei;
   roles: DistributorRole[];
-  /** Every licence the seller relies on to sell the listed products. */
+  /** Every licence the seller relies on to sell on the lines of `lines`. */
   licences: Licence[];
-  countries: CountryCode[];
+  /**
+   * The lines that the seller quotes through AIP, each with the countries
+   * where it sells. The agent calls `quote` only with a line and a country of
+   * this list. At least one.
+   * @minItems 1
+   */
+  lines: DistributorLine[];
   /** Where a customer can complain. Required by most regulators. */
   complaints_url?: Url;
   /** Settings the server declares for AIP. */
@@ -270,7 +263,7 @@ export interface GetDistributorResult {
 }
 
 /* ========================================================================== */
-/* 4. Products and documents                                                  */
+/* 4. Insurers and documents                                                  */
 /* ========================================================================== */
 
 /** Role of the party that carries the risk. */
@@ -293,90 +286,6 @@ export interface ProviderRef {
   licences?: Licence[];
 }
 
-export interface Product {
-  product_id: string;
-  name: string;
-  line: ProductLine;
-  /**
-   * Provider of the product, when it is not the seller. A seller MAY leave it
-   * out, for example a marketplace whose offers name the insurer.
-   */
-  provider?: ProviderRef;
-  /** The risks the product can cover. A product MUST publish it. */
-  underwriting_scope: UnderwritingScope;
-  summary: string;
-  /**
-   * The tiers of the product, each with its cover and no price, for example
-   * "Bronze", "Silver" and "Gold". A product with one level of cover has one
-   * tier. `quote` gives one offer for each tier that can cover the customer.
-   * @minItems 1
-   */
-  tiers: ProductTier[];
-  /** Options the customer can add to a tier (optional covers, extra services). */
-  options?: ProductOption[];
-  /** The documents of the product, such as the IPID and the general conditions. */
-  documents: InsuranceDocument[];
-}
-
-/** One level of cover of a product. The price comes only from `quote`, because it depends on the customer. */
-export interface ProductTier {
-  /** Stable key, unique in the product, for example "gold". `Offer.tier` gives it. */
-  key: string;
-  /** Name of the tier, for example "Gold", "Tous risques" or "Band B". */
-  name: string;
-  /** What the tier is for, in plain words. */
-  summary?: string;
-  cover: CoverSummary;
-}
-
-/**
- * The risks a product can cover. `list_products` gives it with no customer
- * data, so that an agent can drop a product that cannot cover the customer
- * before it asks a question.
- *
- * `geography` and `insured` are the structured part. A server MUST NOT return
- * an offer for a risk outside the structured part. An agent MUST NOT send
- * answers to `quote` for a product whose structured part excludes the
- * customer. `conditions` holds the rest.
- */
-export interface UnderwritingScope {
-  geography: Geography;
-  /**
-   * What the product insures. At least one.
-   * @minItems 1
-   */
-  insured: InsuredType[];
-  /**
-   * The conditions that a machine cannot check, in plain words, for example
-   * "Houses built after 1950 only" or "Not for people over 70". Empty when there
-   * are none. An agent SHOULD check them against what the customer said before
-   * it quotes, and ask the customer when it is not sure.
-   */
-  conditions: string[];
-}
-
-/** Where the insured person lives, or where the insured good is. */
-export interface Geography {
-  /**
-   * Countries the product covers. At least one.
-   * @minItems 1
-   */
-  countries: CountryCode[];
-  /**
-   * Subdivisions the product covers, for example US states. Each one MUST
-   * belong to a country in `countries`. The product covers the whole of each
-   * country that has no subdivision in this list.
-   */
-  subdivisions?: SubdivisionCode[];
-}
-
-/** A family of insured, and the kinds of it that a product covers. */
-export interface InsuredType {
-  family: InsuredFamily;
-  /** Kinds that the product covers, for example "cat" and "dog". Omit when it covers every kind. */
-  kinds?: string[];
-}
-
 /** Kind of document. */
 export type DocumentType =
   | "pre_contract_information"
@@ -388,11 +297,7 @@ export type DocumentType =
   /** Statement of the customer's demands and needs: IDD art. 20 in France, ICOBS 5.2 in the United Kingdom. */
   | "demands_and_needs";
 
-/**
- * A document of a product or of an offer. `list_products` gives the documents
- * of each product in `Product.documents`, and `quote` the documents of each
- * offer in `Offer.documents`.
- */
+/** A document of an offer, in `Offer.documents`. */
 export interface InsuranceDocument {
   type: DocumentType;
   title: string;
@@ -404,44 +309,16 @@ export interface InsuranceDocument {
   required_before_commitment: boolean;
 }
 
-/**
- * Params of `list_products`. Each filter is optional. The server MUST return
- * only the products whose line and underwriting scope match every filter given.
- * With `country`, `subdivision`, `insured_family` and `insured_kind`, the
- * filters cover the whole structured part of the scope, so the agent has only
- * the `conditions` left to check.
- */
-export interface ListProductsParams {
-  country?: CountryCode;
-  /** Products that cover this subdivision. */
-  subdivision?: SubdivisionCode;
-  line?: ProductLine;
-  /** Products that insure this family. */
-  insured_family?: InsuredFamily;
-  /**
-   * Products that insure this kind of `insured_family`, for example "cat". A
-   * product matches when its insured type of that family lists the kind, or
-   * lists no kinds. Give it with `insured_family`.
-   */
-  insured_kind?: string;
-  /** Language of the text in the result: names, summaries, conditions and documents. */
-  language?: LanguageTag;
-  cursor?: string;
-}
-
-export interface ListProductsResult {
-  products: Product[];
-  next_cursor?: string;
-}
-
 /* ========================================================================== */
 /* 5. Quote                                                                   */
 /* ========================================================================== */
 
 /**
- * A JSON Schema (2020-12) object that describes the questions of a product.
+ * A JSON Schema (2020-12) object that describes the questions of the seller.
  * Each property is one question. Each property SHOULD have a `description` in
- * plain words, so that the agent can ask the question.
+ * plain words, so that the agent can ask the question. It holds the
+ * questions `line` and `country`, and `subdivision` where the seller sells in
+ * part of a country only.
  *
  * A question MUST NOT ask for an identity number, a bank account or card
  * number, a tax number, health data of a person or a password. The seller asks for them on
@@ -454,17 +331,27 @@ export interface AnswersSchema {
   [keyword: string]: unknown;
 }
 
-/** Answers keyed by property name in `answers_schema`. */
+/**
+ * Answers keyed by property name in `answers_schema`. AIP fixes the names of
+ * three of them, so that every seller reads them the same way: `line`, a
+ * line of `get_distributor`; `country`, where the customer lives or where the
+ * insured good is; and `subdivision`, for example a US state.
+ */
 export interface Answers {
+  line?: ProductLine;
+  country?: CountryCode;
+  subdivision?: SubdivisionCode;
   [key: string]: unknown;
 }
 
 /**
  * Params of `quote`.
  *
- * The agent sends the answers that it has, even none. When answers are
- * missing, the server returns `needs_input` with the questions of the product
- * and the missing fields. The agent asks the customer, and calls `quote` again
+ * The agent sends the answers that it has, with `line` and `country` from the
+ * first call. When answers are missing, the server returns `needs_input` with
+ * its questions and the missing fields. When `line`, `country` or
+ * `subdivision` is not one that `get_distributor` lists, the server returns
+ * `needs_input` with that field `not_accepted`. The agent asks the customer, and calls `quote` again
  * with all the answers. This one loop replaces the tools that give the
  * questions, and the multi-step flow tools (`action`, `stateUpdates`,
  * `sessionId`) that most servers use.
@@ -476,11 +363,8 @@ export interface Answers {
  * does not give them again.
  */
 export interface QuoteParams {
-  product_id: string;
-  /** The answers that the agent has. Empty in a first call that has none. */
+  /** Every answer that the agent has, in each call. */
   answers: Answers;
-  /** Options the customer wants priced, by key (optional covers, extra services). */
-  options?: string[];
   language?: LanguageTag;
 }
 
@@ -494,9 +378,8 @@ export interface QuoteParams {
  *
  * The server MUST NOT return a complete quote, with offers or with `no_offer`,
  * before the customer accepts this form with `answers_true: true` for these
- * exact answers and options. When the client calls `quote` again with the
- * response, the server MUST check that the answers and the options are the
- * ones that the form showed, for example with an HMAC in `requestState`.
+ * exact answers. When the client calls `quote` again with the response, the
+ * server MUST check that the answers are the ones that the form showed, for example with an HMAC in `requestState`.
  * When the client declares no form-mode elicitation, the server returns
  * `confirmation_unavailable`. When the customer declines or cancels, it
  * returns `answers_not_confirmed`.
@@ -529,7 +412,8 @@ export interface FieldIssue {
 
 /**
  * One priced offer. A seller can return several offers: one per tier, per
- * provider, or per duration. Each offer prices one tier of its product. Its
+ * product, per provider, or per duration. Each offer prices one tier of one
+ * product. Its
  * price can change after the insurer's checks. The firm price is the one that
  * the seller's site shows at the `continue_url`, before the customer commits.
  *
@@ -539,12 +423,14 @@ export interface FieldIssue {
  */
 export interface Offer {
   offer_id: string;
-  product_id: string;
+  /** The name of the product, for example "Essentiel". */
+  product_name: string;
   /**
-   * The `key` of the tier of the product that this offer prices. The cover of
-   * its pricing is the cover of that tier for this customer.
+   * The name of the tier that this offer prices, for example "Gold" or
+   * "Essentiel 70". The cover of its pricing is the cover of that tier for
+   * this customer.
    */
-  tier: string;
+  tier_name: string;
   /** The insurer of this offer. The agent shows its name with the offer, because the customer must know it before they commit. */
   provider: ProviderRef;
   /**
@@ -569,10 +455,11 @@ export interface Offer {
    */
   continue_url: Url;
   /**
-   * The documents of this offer. A server SHOULD list every document that the
-   * customer must receive before they commit.
+   * The documents of this offer, such as the IPID and the general conditions.
+   * A server MUST list every document that the customer must receive before
+   * they commit.
    */
-  documents?: InsuranceDocument[];
+  documents: InsuranceDocument[];
 }
 
 /** A quote with its priced offers, or with the reason why there is none. */
@@ -583,10 +470,10 @@ export interface QuoteComplete {
   no_offer?: NoOffer;
 }
 
-/** The questions of the product, and the answers that are still missing or wrong. */
+/** The questions of the seller, and the answers that are still missing or wrong. */
 export interface QuoteNeedsInput {
   status: "needs_input";
-  /** The questions of the product. The agent asks the missing ones from it. */
+  /** The questions of the seller for these answers. The agent asks the missing ones from it. */
   answers_schema: AnswersSchema;
   /** Properties of `answers_schema` that are missing, not valid or not accepted. */
   missing_fields: FieldIssue[];
@@ -610,12 +497,10 @@ export type NoOfferReason = string;
 
 /**
  * Common reason codes. `outside_underwriting_scope` means that the risk is
- * outside the product's underwriting scope: its geography, its insured types or
- * its conditions. A quote for a risk outside the structured part MUST get this
- * reason.
+ * outside what the seller can cover, for example a condition of its product.
  */
 export type KnownNoOfferReason =
-  /** The risk is outside the product's underwriting scope. */
+  /** The risk is outside what the seller can cover. */
   | "outside_underwriting_scope"
   /** The insurer does not accept the risk, and gives no more precise reason. */
   | "risk_not_accepted"
@@ -704,7 +589,7 @@ export interface Pricing {
   /** Fees on top of the premium. An empty list means that the customer pays no fee. */
   fees?: Fee[];
   cover: CoverSummary;
-  /** The options in this price, from the `options` of the quote. */
+  /** The options in this price, as the answers asked for them. */
   options?: ProductOption[];
 }
 
@@ -721,8 +606,6 @@ export type AipErrorCode =
   | "unavailable"
   /** The seller holds no licence for this country, subdivision or line. */
   | "not_licensed"
-  /** No product has this `product_id`. */
-  | "product_not_found"
   /** The client declares no MCP form-mode elicitation, so the customer cannot confirm the answers, and the server gives no price. */
   | "confirmation_unavailable"
   /** The customer declined or cancelled the confirmation of the answers. */
@@ -748,7 +631,6 @@ export interface AipError {
 
 export const TOOL_NAMES = {
   get_distributor: "get_distributor",
-  list_products: "list_products",
   quote: "quote",
 } as const;
 
@@ -770,15 +652,10 @@ export const TOOLS: {
     description:
       "Who sells: the legal name, the domain, the licences and the AIP settings of this seller. The licences are a claim. Check them with the AIP registry.",
   },
-  list_products: {
-    readOnlyHint: true,
-    description:
-      "The products, each with its underwriting scope, its tiers and its documents, and no price. Filter by country, subdivision, line, insured family and kind. Read the conditions of the scope before you ask the customer any question.",
-  },
   quote: {
     readOnlyHint: true,
     description:
-      "Price a product. Send all the answers you have, even none. When answers are missing, the result gives the questions as a JSON Schema and the missing answers. When all answers are in, the customer confirms them in a form that the host shows, and only then the result gives the offers, or the reason for no offer. Each offer has a continue_url, where the customer continues on the seller's site to sign and pay. The price of an offer can change after the insurer's checks.",
+      "Price a risk. Send every answer you have in each call, with line and country from get_distributor. When answers are missing, the result gives the questions as a JSON Schema and the missing answers. When all answers are in, the customer confirms them in a form that the host shows, and only then the result gives the offers, or the reason for no offer. Each offer has a continue_url, where the customer continues on the seller's site to sign and pay. The price of an offer can change after the insurer's checks.",
   },
 };
 
@@ -788,13 +665,11 @@ export const COMMON_ERRORS: AipErrorCode[] = ["invalid_params", "rate_limited", 
 /** The errors of each tool, besides `COMMON_ERRORS`. A server MUST NOT return another code. */
 export const TOOL_ERRORS: { [K in ToolName]: AipErrorCode[] } = {
   get_distributor: [],
-  list_products: [],
-  quote: ["product_not_found", "not_licensed", "confirmation_unavailable", "answers_not_confirmed"],
+  quote: ["not_licensed", "confirmation_unavailable", "answers_not_confirmed"],
 };
 
 /** Params and result type of each tool. */
 export interface ToolSignatures {
   get_distributor: { params: GetDistributorParams; result: GetDistributorResult };
-  list_products: { params: ListProductsParams; result: ListProductsResult };
   quote: { params: QuoteParams; result: QuoteResult };
 }

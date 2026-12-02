@@ -2,13 +2,12 @@ import Ajv, { type ErrorObject } from "ajv";
 import addFormats from "ajv-formats";
 import type { CheckId, CheckStep, Distributor, ServerCheck } from "@/lib/listings";
 import { type FetchFailure, type FetchResult, isAllowedUrl, safeFetch } from "@/lib/safe-fetch";
-import { EXTENSION_ID, PROTOCOL_VERSION, TOOLS, type GetDistributorResult, type ListProductsResult, type ToolName } from "@spec/schema";
+import { EXTENSION_ID, PROTOCOL_VERSION, TOOLS, type GetDistributorResult, type ToolName } from "@spec/schema";
 import schema from "@spec/schema.json";
 
 // Steps 2, 3 and 5 of section 8.1 of the registry spec, for the /submit form:
 // read the aip.json of the domain, call get_distributor on the MCP server that
-// it names, and check that it has every AIP tool and that list_products gives
-// a valid result. Step 4, the licences in their registers, stays with the operator.
+// it names, and check that it has every AIP tool. Step 4, the licences in their registers, stays with the operator.
 // Each failure says what to fix, and never shows a body or an error text that
 // the server returned.
 
@@ -224,7 +223,7 @@ export async function checkServer(input: string): Promise<ServerCheck> {
         distributor = {
           legalName: found.legal_name,
           roles: found.roles,
-          countries: found.countries,
+          countries: [...new Set(found.lines.flatMap((line) => line.countries))],
           licences: found.licences.map(({ country, regulator, register, identifier, role }) => ({ country, regulator, register, identifier, role })),
         };
         return { detail: `get_distributor answers for ${domain}.` };
@@ -237,13 +236,7 @@ export async function checkServer(input: string): Promise<ServerCheck> {
         if (!mcp) throw new Error("The aip.json check did not run.");
         const missing = missingTools(await mcp.toolNames());
         if (missing.length > 0) throw new CheckFailed(`Missing: ${missing.join(", ")}.`);
-        const products = await mcp.callTool("list_products", {});
-        expectSchema("ListProductsResult", products, "The result of list_products");
-        // The schema requires the documents of each product, so this check covers them.
-        if ((products as ListProductsResult).products.length === 0) {
-          return { detail: "Every AIP tool is there, and list_products gives a valid result. It lists no product yet." };
-        }
-        return { detail: "Every AIP tool is there, and list_products gives each product with its scope and its documents." };
+        return { detail: "Every AIP tool is there." };
       },
     ],
   ];

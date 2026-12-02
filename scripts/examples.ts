@@ -1,7 +1,8 @@
 // Builds the worked insurance flow. All companies, people and prices are fictional.
-// List the products with their scope, tiers and documents, quote a cat from the answers
-// that Alice already gave, get the questions that are still open, quote with every
-// answer, have Alice confirm them in a form that her host shows, and quote an older dog that gets no offer and a pet outside the scope.
+// Read the lines of the seller, quote a cat from the answers that Alice already gave,
+// get the questions that are still open, quote with every answer, have Alice confirm
+// them in a form that her host shows, and quote an older dog that gets no offer and a pet
+// in a country that the seller does not cover.
 // Alice continues with the first offer on Example Pets' site, at its continue_url, where she signs and pays.
 // Then the registry calls: load the rules of France, check three sellers and the insurer.
 // The AI agent finds a seller itself, and the registry only checks it.
@@ -14,10 +15,7 @@ import type {
   GetDistributorResult,
   InsuranceDocument,
   Offer,
-  Product,
-  ProductOption,
   ProviderRef,
-  UnderwritingScope,
 } from "@spec/schema";
 import type {
   GetCountryRulesParams,
@@ -71,18 +69,14 @@ const distributor: GetDistributorResult = {
       verification_url: "https://www.orias.fr/",
     },
   ],
-  countries: ["FR"],
+  lines: [{ line: "pet", countries: ["FR"] }],
   complaints_url: "https://pets.example.com/complaints",
-  aip: {
-    version: "0.1",
-    lines: ["pet"],
-    countries: ["FR"],
-  },
+  aip: { version: "0.1" },
 };
 
 await write("insurance-01-get_distributor.result", distributor);
 
-/* Products, with their scope, their tiers and their documents */
+/* The cover of the two tiers, the option and the documents */
 
 const vetCosts70: CoverLimit = {
   key: "vet_costs_per_year",
@@ -105,12 +99,6 @@ const cover90: CoverSummary = {
   ...cover70,
   limits: [{ ...vetCosts70, limit: { amount: "2500.00", currency: "EUR" }, reimbursement_rate: 0.9 }],
 };
-const prevention: ProductOption = {
-  key: "prevention",
-  label: "Forfait prévention",
-  price: { amount: { amount: "3.00", currency: "EUR" }, period: "month", taxes_included: true },
-};
-
 const ipid: InsuranceDocument = {
   type: "ipid",
   title: "IPID Example Pets Essentiel",
@@ -124,41 +112,14 @@ const generalConditions: InsuranceDocument = {
   required_before_commitment: true,
 };
 
-const scope: UnderwritingScope = {
-  geography: { countries: ["FR"] },
-  insured: [{ family: "pet", kinds: ["cat", "dog"] }],
-  conditions: [
-    "The pet lives with the subscriber, in France.",
-    "The pet is identified by a microchip or a tattoo.",
-    "Not for a dog of category 1 or 2 under French law (attack, guard and defence dogs).",
-    "Not for a pet kept for breeding or for professional use.",
-  ],
-};
-const product: Product = {
-  product_id: "pet-fr-essentiel",
-  name: "Essentiel",
-  line: "pet",
-  provider: insurer,
-  underwriting_scope: scope,
-  summary: "Pays back the vet costs of a cat or a dog after an accident or an illness, at 70% or 90%.",
-  tiers: [
-    { key: "essentiel-70", name: "Essentiel 70", summary: "70% of the vet costs, up to 1,500 EUR a year.", cover: cover70 },
-    { key: "essentiel-90", name: "Essentiel 90", summary: "90% of the vet costs, up to 2,500 EUR a year.", cover: cover90 },
-  ],
-  options: [prevention],
-  documents: [ipid, generalConditions],
-};
-
-await write("insurance-02-list_products.params", { country: "FR", insured_family: "pet", insured_kind: "cat", language: "fr" });
-await write("insurance-03-list_products.result", { products: [product] });
-
 /* First quote, with the answers that Alice already gave. The agent read the
    breed from her photo. The result gives the questions that are still open. */
 
 const answersSchema: AnswersSchema = {
   type: "object",
   properties: {
-    country: { type: "string", pattern: "^[A-Z]{2}$", description: "Country where the pet lives." },
+    line: { type: "string", enum: ["pet"], description: "The line of insurance." },
+    country: { type: "string", enum: ["FR"], description: "Country where the pet lives." },
     postal_code: { type: "string", description: "Postal code where the pet lives." },
     species: { type: "string", enum: ["dog", "cat"], description: "Is the pet a cat or a dog?" },
     pet_name: { type: "string", description: "Name of the pet." },
@@ -169,13 +130,12 @@ const answersSchema: AnswersSchema = {
     lifestyle: { type: "string", enum: ["indoor", "outdoor"], description: "Does the pet go outside?" },
     currently_insured: { type: "boolean", description: "Is the pet insured with another company today?" },
   },
-  required: ["country", "postal_code", "species", "pet_name", "breed", "sex", "is_neutered", "date_of_birth", "currently_insured"],
+  required: ["line", "country", "postal_code", "species", "pet_name", "breed", "sex", "is_neutered", "date_of_birth", "currently_insured"],
 };
 
-const firstAnswers = { country: "FR", postal_code: "69003", species: "cat", pet_name: "Miso", breed: "European shorthair" };
+const firstAnswers = { line: "pet", country: "FR", postal_code: "69003", species: "cat", pet_name: "Miso", breed: "European shorthair" };
 
 await write("insurance-04-quote.params.first", {
-  product_id: product.product_id,
   answers: firstAnswers,
   language: "en",
 });
@@ -202,7 +162,6 @@ const answers = {
   currently_insured: false,
 };
 await write("insurance-06-quote.params.complete", {
-  product_id: product.product_id,
   answers,
   language: "en",
 });
@@ -213,7 +172,7 @@ await write("insurance-06-quote.params.complete", {
 const confirmation: AnswersConfirmation = {
   mode: "form",
   message:
-    "Example Pets needs you to check your answers for Essentiel cat insurance before it gives you a price. " +
+    "Example Pets needs you to check your answers for Essentiel pet insurance before it gives you a price. " +
     "Miso is a female European shorthair cat, born on 1 April 2023, spayed, who stays indoors. " +
     "She lives in France, postal code 69003, and is not insured today. " +
     "Your answers are part of the contract: if one is false, Example Mutual can refuse to pay a claim or cancel the cover. " +
@@ -231,8 +190,8 @@ await write("insurance-06-quote.confirmation", confirmation);
 
 const offer70: Offer = {
   offer_id: "of-3c81",
-  product_id: product.product_id,
-  tier: "essentiel-70",
+  product_name: "Essentiel",
+  tier_name: "Essentiel 70",
   provider: insurer,
   pricing: {
     premium: { amount: { amount: "14.90", currency: "EUR" }, period: "month", taxes_included: true },
@@ -246,7 +205,7 @@ const offer70: Offer = {
 const offer90: Offer = {
   ...offer70,
   offer_id: "of-3c82",
-  tier: "essentiel-90",
+  tier_name: "Essentiel 90",
   continue_url: "https://pets.example.com/continue/Vb7nQ1sLx4KpZ9cWm2RtYe",
   pricing: {
     ...offer70.pricing,
@@ -257,7 +216,7 @@ const offer90: Offer = {
 
 await write("insurance-07-quote.result.offers", { status: "complete", offers: [offer70, offer90] });
 
-/* Two quotes with no offer */
+/* A quote with no offer, and a country that the seller does not cover */
 
 await write("insurance-08-quote.result.no_offer", {
   status: "complete",
@@ -268,15 +227,13 @@ await write("insurance-08-quote.result.no_offer", {
   },
 });
 
-// An agent that follows the rules does not send this quote, because the
-// geography of the scope excludes the United Kingdom. The server refuses it anyway.
-await write("insurance-09-quote.result.outside_scope", {
-  status: "complete",
-  offers: [],
-  no_offer: {
-    reason_code: "outside_underwriting_scope",
-    message: "Essentiel covers pets that live in France. Pixel lives in the United Kingdom.",
-  },
+// An agent that follows the rules does not send this quote, because the lines of
+// get_distributor give France only. The server refuses the country anyway, before
+// any other question.
+await write("insurance-09-quote.result.country_not_accepted", {
+  status: "needs_input",
+  answers_schema: answersSchema,
+  missing_fields: [{ field: "country", issue: "not_accepted", message: "Example Pets sells pet insurance in France only." }],
 });
 
 /* Registry: load the rules of France, find Example Pets with its licence check, check three sellers, check the insurer */
