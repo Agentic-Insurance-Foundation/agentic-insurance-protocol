@@ -257,12 +257,14 @@ function licenceStop(): SaleStep[] {
   const check = readRepoJson<VerifyLicenceResult>("spec/examples/registry-08-verify_licence.result.no_licence.json");
   const listed = readRepoJson<AipDocument>("spec/examples/insurance-00-aip.json");
   const named = readRepoJson<VerifyLicenceResult>("spec/examples/registry-06-verify_licence.result.licensed.json");
-  const { params, outcome } = check;
-  if (!params.subject.legal_name || !params.subject.identifier || outcome.verdict !== "not_licensed" || named.outcome.verdict !== "licensed") {
+  const { params, outcome, licences } = check;
+  const identifier = licences[0]?.identifier;
+  if (!identifier || outcome.verdict !== "not_licensed" || named.outcome.verdict !== "licensed") {
     throw new Error("app/page.tsx: the licence check of the example no longer gives not_licensed for a named seller");
   }
-  const { domain, legal_name: name, identifier } = params.subject;
+  const { domain } = params;
   const seller = "Pet Cover Online";
+  const name = `${seller} SARL`;
   const found = listed.seller.trading_name ?? listed.seller.legal_name;
   const role = listed.seller.roles[0] ?? "seller";
   return [
@@ -280,9 +282,9 @@ function licenceStop(): SaleStep[] {
     },
     {
       title: "Check the seller",
-      text: `The seller's aip.json says that it is ${name}, with the ORIAS number ${identifier.identifier}. The registry looks for this number and this name in ORIAS, and finds neither.`,
+      text: `The seller's aip.json says that it is ${name}, with the ORIAS number ${identifier}. The registry looks for this number and this name in ORIAS, and finds neither.`,
       chat: [
-        call("agent", "seller", "/.well-known/aip.json", `${name}, with the ORIAS number ${identifier.identifier}`),
+        call("agent", "seller", "/.well-known/aip.json", `${name}, with the ORIAS number ${identifier}`),
         call("agent", "registry", "verify_licence", `\`${outcome.verdict}\`, for the reason \`${outcome.reason}\``, true),
       ],
       owner: "The AI agent, through the registry",

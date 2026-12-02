@@ -4,9 +4,7 @@
 {
   "check_id": "chk-7b90",
   "params": {
-    "subject": {
-      "domain": "agency.example.com"
-    },
+    "domain": "agency.example.com",
     "country": "US",
     "subdivision": "US-TX",
     "line": "pet"
@@ -78,7 +76,40 @@
   "outcome": {
     "verdict": "not_licensed",
     "reason": "licence_not_active",
-    "message": "Example Pet Agency LLC holds no active licence in Texas. Its Texas licence ended on 31 August 2026. Its licence in Oklahoma is active, but it does not cover a customer in Texas."
+    "message": "Example Pet Agency LLC holds no active licence in US-TX. Its entry 00000000 in NIPR Producer Database ended on 2026-08-31, and its status is now lapsed. It holds an active licence in US-OK, which does not cover a customer in US-TX."
+  },
+  "aip": {
+    "version": "0.1",
+    "seller": {
+      "legal_name": "Example Pet Agency LLC",
+      "roles": [
+        "agent"
+      ],
+      "domain": "agency.example.com"
+    },
+    "licences": [
+      {
+        "country": "US",
+        "regulator": "NIPR",
+        "register": "NIPR Producer Database",
+        "identifier_type": "npn",
+        "identifier": "00000000",
+        "role": "agent",
+        "subdivisions": [
+          "US-TX",
+          "US-OK"
+        ]
+      }
+    ],
+    "lines": [
+      {
+        "line": "pet",
+        "countries": [
+          "US"
+        ]
+      }
+    ],
+    "mcp_url": "https://agency.example.com/mcp"
   },
   "checked_at": "2026-10-21T15:40:01-05:00"
 }

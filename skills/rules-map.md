@@ -8,7 +8,7 @@ Each test case of the evaluation, in [evals/evals.json](agentic-insurance-protoc
 
 | Rule | Source | Step of the guidelines |
 |---|---|---|
-| Check the seller with `verify_licence` before you send any answer, for the domain that receives the answers | Registry 5, 6.5 | 2 |
+| Check the seller with `verify_licence` before you send any answer, with the domain of its website, and send the answers only to the `mcp_url` or the connector of its `aip` | Registry 5, 6.1, 6.5 | 2 |
 | Rely on a `verify_licence` result only when you know the address of the server that receives the answers, and it is on that domain. Otherwise treat the licence as `unknown`, and send no answers | Registry 5 | 2 |
 | Give the country, the subdivision where licences apply per subdivision, and the line | Registry 6.5 | 2 |
 | On `not_licensed`, send no answers, and tell the customer why | Registry 6.5 | 2 |
@@ -20,7 +20,7 @@ Each test case of the evaluation, in [evals/evals.json](agentic-insurance-protoc
 | In a country with no rules file, tell the customer that AIP does not support that country yet | AIP 1 | 1 |
 | Follow every rules file. When the registry does not answer, use the bundled copy and tell the customer the version | Registry 7 | 1 |
 | Call `get_quote` only with a line and a country that the `lines` of the seller's `aip.json` list | AIP 4.2 | 2, 3 |
-| Identity numbers, bank account and card numbers, tax numbers, health data of a person and passwords never pass through the agent | AIP 5.1 | 3 |
+| Collect and pass on only the personal data that the rules of the country allow | AIP 5.1 | 3 |
 | Take the price, the fees, the cover, the limits and the excess from the offer, never from a page made for people | AIP 5.3 | 3 |
 | Let the customer confirm every answer in the form of `get_quote`, before any price | AIP 5.2 | 3 |
 | Never answer, confirm or decline the confirmation form for the customer | AIP 5.2 | 3 |

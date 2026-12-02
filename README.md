@@ -83,7 +83,7 @@ A seller declares AIP and its lines under `capabilities.extensions["org.agentici
 
 ## Registry
 
-One central MCP server helps a buying agent before it sends anything to a seller. It never chooses a seller and never sees a price: the customer names the seller, or the AI agent finds it. `verify_licence` checks that seller in the public registers, and gives a verdict: `licensed`, `not_licensed` or `unknown`. `get_country_rules` returns the rules of a country for the AIP skill. The registry needs no customer data and no session. `verify_licence` works for any seller, listed or not, because an agent can find a seller anywhere on the web.
+One central MCP server helps a buying agent before it sends anything to a seller. It never chooses a seller and never sees a price: the customer names the seller, or the AI agent finds it. `verify_licence` reads the seller's `aip.json`, checks that it names the server that will receive the answers, checks the licence in the public registers, and gives a verdict: `licensed`, `not_licensed` or `unknown`. `get_country_rules` returns the rules of a country for the AIP skill. The registry needs no customer data and no session. `verify_licence` works for any seller, listed or not, because an agent can find a seller anywhere on the web.
 
 Listing confirms that a domain belongs to the holder of a licence, because most registers do not give domains. It puts no seller in a list that an AI agent reads. The registry lists a server only when the server proves its domain with `/.well-known/aip.json`, holds an active licence in a public register, and has every AIP tool. A seller asks at the `listing_url` of the registry, the form of the [`/submit`](https://agenticinsuranceprotocol.org/submit) page for now, with its website and its MCP server or `aip.json`. The operator checks each step, and answers listed, on hold or refused, with each step that did not pass. The operator reads the registers and adds no judgement of its own, and the regulators can take it over country by country. [`docs/0.1/registry.mdx`](docs/0.1/registry.mdx) gives the rules and the public registers of the United States, the United Kingdom and France. Checks RG1 to RG10 cover its rules.
 
@@ -123,7 +123,7 @@ The evaluation tests that an AI agent with the skill follows the rules of each c
 
 **The price comes from the tools.** A page made for people can leave out the excess or show the price of another profile. An agent takes the price, the fees, the cover, the limits and the excess from the offer, and the seller's page shows the firm price.
 
-**Sensitive values never pass through the agent.** No question asks for an identity number, a bank or card number, a tax number, health data of a person or a password. The customer gives them on the seller's own site, where they also sign and pay.
+**The country decides what personal data passes through the agent.** AIP does not limit what a question asks for. The rules file of each country says which values an AI agent may collect, and a seller can ask for any value on its own site, where the customer also signs and pays.
 
 **Open results.** A client ignores the fields of a result that it does not know, and `schema.json` leaves result objects open, so that a server can add a field without breaking a client. The params of the registry tools stay closed, because a field that the draft does not define could carry customer data.
 
@@ -131,7 +131,7 @@ The evaluation tests that an AI agent with the skill follows the rules of each c
 
 ## Rules the checks cover
 
-`scripts/validate.ts` checks the rules that a JSON Schema cannot express. The docs list them: R1 to R14 for the seller tools in [section 3.2 of the specification](https://docs.agenticinsuranceprotocol.org/0.1/spec#3-2-checks), RG1 to RG10 for the registry in [section 13 of the registry](https://docs.agenticinsuranceprotocol.org/0.1/registry#13-checks), and SK1 to SK5 for the skill on the [page of the AIP skill](https://docs.agenticinsuranceprotocol.org/0.1/skill#checks).
+`scripts/validate.ts` checks the rules that a JSON Schema cannot express. The docs list them: R1 to R13 for the seller tools in [section 3.2 of the specification](https://docs.agenticinsuranceprotocol.org/0.1/spec#3-2-checks), RG1 to RG10 for the registry in [section 13 of the registry](https://docs.agenticinsuranceprotocol.org/0.1/registry#13-checks), and SK1 to SK5 for the skill on the [page of the AIP skill](https://docs.agenticinsuranceprotocol.org/0.1/skill#checks).
 
 ## Open points
 

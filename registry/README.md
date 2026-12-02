@@ -4,7 +4,7 @@ The registry of the [Agentic Insurance Protocol](https://agenticinsuranceprotoco
 
 | Tool | What it answers |
 |---|---|
-| `verify_licence` | Does this seller, or the insurer behind an offer, hold an active licence for this country and line? |
+| `verify_licence` | Does this seller hold an active licence for this country and line, and is the MCP server that receives the answers its own? |
 | `get_country_rules` | Which rules does an AI agent follow in this country? |
 
 [`src/schema.ts`](src/schema.ts) defines the tools and their types, in zod. The server checks each call and each result with it, and lists each tool from it. `bun run check` at the root copies it into [`spec/schema.json`](../spec/schema.json) and [`spec/tools.json`](../spec/tools.json). [`docs/0.1/registry.mdx`](../docs/0.1/registry.mdx) gives the rules.

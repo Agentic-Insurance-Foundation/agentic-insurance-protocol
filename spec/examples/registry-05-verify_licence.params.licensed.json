@@ -1,7 +1,5 @@
 {
-  "subject": {
-    "domain": "pets.example.com"
-  },
+  "domain": "pets.example.com",
   "country": "FR",
   "line": "pet"
 }

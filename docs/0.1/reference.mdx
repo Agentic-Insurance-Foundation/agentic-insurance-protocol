@@ -42,6 +42,16 @@ The AIP document of a seller, at `https://{domain}/.well-known/aip.json`, where 
 | `licences` | list of [`Licence`](#licence) | Yes | Every licence the seller relies on to sell on the lines of `lines`. A claim, which the AI agent checks with the AIP registry. |
 | `lines` | list of [`SellerLine`](#sellerline) | Yes | The lines that the seller quotes through AIP, each with the countries where it sells. The AI agent calls `get_quote` only with a line and a country of this list. At least one. |
 | `mcp_url` | [`Url`](#url) | Yes | Address of the seller's MCP server, which receives the customer's answers. It MAY be on another host than the website, for example at a hosting provider. |
+| `connectors` | list of [`Connector`](#connector) |  | The seller's app or connector in the directory of a host, for a host that cannot connect to `mcp_url` during a conversation. Each one MUST serve the server of `mcp_url`. |
+
+### `Connector`
+
+The seller's MCP server, as one host lists it in its directory of apps or connectors.
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `host` | string | Yes | Domain of the host, for example the domain of an AI app. |
+| `url` | [`Url`](#url) | Yes | Page of the app or the connector in the directory of that host. |
 
 ## 2. Common types
 
@@ -202,7 +212,7 @@ A JSON Schema (2020-12) object that describes the questions of the seller. Each 
 
 The schema MUST be flat: each property is one [`AnswerQuestion`](#answerquestion), with a simple type, and the schema uses no keyword of logic such as `if`, `then`, `else`, `allOf`, `anyOf`, `oneOf`, `not` or `$ref`. MCP form elicitation uses the same subset. `required` lists only the questions that every customer answers. A question that depends on another answer says when to ask it, in plain words at the end of its `description`, for example "Only for tenants". The seller checks it, and gives it in `missing_fields` when it is missing.
 
-A question MUST NOT ask for an identity number, a bank account or card number, a tax number, health data of a person or a password. The seller asks for them on its own site, at the `continue_url` of an offer.
+AIP does not limit what a question asks for. The rules of the customer's country say which personal data an AI agent may collect and pass on.
 
 | Field | Type | Required | Description |
 |---|---|---|---|
@@ -493,14 +503,14 @@ A public register that the registry reads.
 
 ### `VerifyLicenceParams`
 
-Params of `verify_licence`. They name a company and a market, never a person.
+Params of `verify_licence`. They name a website and a market, never a person.
 
 | Field | Type | Required | Description |
 |---|---|---|---|
-| `subject` | object with `domain`, `identifier`, `legal_name` | Yes |  |
+| `domain` | [`DomainName`](#domainname) | Yes | Domain of the seller's website, for example the one that the customer names or that a search gives. |
 | `country` | [`CountryCode`](#countrycode) | Yes | Country where the customer buys. |
-| `subdivision` | [`SubdivisionCode`](#subdivisioncode) |  | Subdivision where the customer buys. REQUIRED in the United States. |
-| `line` | [`ProductLine`](#productline) |  |  |
+| `subdivision` | [`SubdivisionCode`](#subdivisioncode) |  | Subdivision where the customer buys. REQUIRED in the United States, and only there. |
+| `line` | [`ProductLine`](#productline) | Yes | What the customer wants to insure. |
 
 ### `LicenceStatus`
 
@@ -545,7 +555,7 @@ Type: one of `no_entry`, `licence_not_active`, `name_mismatch`, `subdivision_not
 
 ### `UnknownReason`
 
-Type: one of `country_not_covered`, `subdivision_required`, `register_unavailable`, `subject_not_identified`, `domain_not_linked`.
+Type: one of `country_not_covered`, `subdivision_required`, `register_unavailable`, `subject_not_identified`, `domain_not_linked`, `aip_json_invalid`.
 
 ### `LicenceVerdict`
 
@@ -580,7 +590,8 @@ Result of `verify_licence`. Keep it with the record of the sale.
 |---|---|---|---|
 | `check_id` | string | Yes |  |
 | `params` | [`VerifyLicenceParams`](#verifylicenceparams) | Yes | The params of the call, so that the result is a complete record alone. |
-| `subject` | object with `legal_name`, `lei`, `domain`, `domain_link`, `listed`, `mcp_url` | Yes |  |
+| `subject` | object with `legal_name`, `lei`, `domain`, `domain_link`, `listed` | Yes |  |
+| `aip` | [`AipDocument`](#aipdocument) |  | The `aip.json` of the domain, as the registry read it: who sells, the licences it claims, the lines it quotes, and `mcp_url`, the only server that may receive the customer's answers. Every verdict but `aip_json_invalid` gives it. It is what the seller says, and only the verdict is the registry's. |
 | `licences` | list of [`LicenceCheck`](#licencecheck) | Yes | Every entry the registry read for the party. |
 | `outcome` | [`LicenceVerdict`](#licenceverdict) | Yes |  |
 | `checked_at` | [`DateTimeString`](#datetimestring) | Yes |  |

@@ -8,6 +8,7 @@
 import Ajv from "ajv";
 import addFormats from "ajv-formats";
 import { join } from "node:path";
+import { isDeepStrictEqual } from "node:util";
 import { examplePath } from "./example-files";
 
 const root = join(import.meta.dir, "..");
@@ -158,23 +159,33 @@ try {
   const rules = await registry.call("get_country_rules", { country: "FR", line: "pet" });
   check("get_country_rules gives the rules of France", !rules.isError && matches("GetCountryRulesResult", rules.data));
 
-  // 2. The customer names Example Pets. The registry gives no list of sellers, so the AI agent
-  // reads the aip.json of the seller's website, then asks the registry to check that domain.
+  // 2. The customer names Example Pets. The registry gives no list of sellers. The AI agent sends
+  // the domain to verify_licence, and the registry reads its aip.json, checks the licence, and gives the document.
   const domain = `pets.example.localhost`;
-  const document = (await (await fetch(`http://${domain}:${SELLER_PORT}/.well-known/aip.json`)).json()) as { seller: { domain: string }; lines: { line: string; countries: string[] }[]; mcp_url: string };
-  check("the aip.json of the domain names the seller of that domain, and gives its MCP server", matches("AipDocument", document) && document.seller.domain === domain && URL.canParse(document.mcp_url), document.mcp_url);
-  const pets = { domain, mcp_url: document.mcp_url };
-  const seller = new Mcp(pets.mcp_url, "2026", { elicitation: { form: {} } });
-  await seller.open();
-
-  const sellerCheck = await registry.call("verify_licence", { subject: { domain }, country: "FR", line: "pet" });
-  const sellerOutcome = (sellerCheck.data as { outcome?: { verdict?: string }; subject?: { listed?: boolean; mcp_url?: string } });
+  const sellerCheck = await registry.call("verify_licence", { domain, country: "FR", line: "pet" });
+  const result = sellerCheck.data as { outcome?: { verdict?: string; reason?: string }; subject?: { listed?: boolean }; aip?: { seller: { domain: string }; lines: { line: string; countries: string[] }[]; mcp_url: string } };
   check(
     "verify_licence of the seller is licensed, before any answer",
-    matches("VerifyLicenceResult", sellerCheck.data) && sellerOutcome.outcome?.verdict === "licensed",
-    JSON.stringify(sellerOutcome.outcome),
+    matches("VerifyLicenceResult", sellerCheck.data) && result.outcome?.verdict === "licensed",
+    JSON.stringify(result.outcome),
   );
-  check("the registry confirms the listed server of the domain", sellerOutcome.subject?.listed === true && sellerOutcome.subject.mcp_url === pets.mcp_url);
+  const served = await (await fetch(`http://${domain}:${SELLER_PORT}/.well-known/aip.json`)).json();
+  check(
+    "the result gives the aip.json that the seller's website serves, about that domain",
+    matches("AipDocument", result.aip) && result.aip?.seller.domain === domain && isDeepStrictEqual(result.aip, served),
+  );
+  const document = result.aip ?? { seller: { domain }, lines: [], mcp_url: "" };
+  const seller = new Mcp(document.mcp_url, "2026", { elicitation: { form: {} } });
+  await seller.open();
+
+  // A site that copies the whole aip.json of Example Pets: the copy is about another domain.
+  const copyCheck = await registry.call("verify_licence", { domain: "petsclone.example.localhost", country: "FR", line: "pet" });
+  const copyResult = copyCheck.data as { outcome?: { verdict?: string; reason?: string }; aip?: unknown };
+  check(
+    "verify_licence of a site that copies the aip.json of another seller is unknown, aip_json_invalid, with no document",
+    matches("VerifyLicenceResult", copyCheck.data) && copyResult.outcome?.verdict === "unknown" && copyResult.outcome.reason === "aip_json_invalid" && copyResult.aip === undefined,
+    JSON.stringify(copyResult.outcome),
+  );
 
   // 3. The lines of the seller: pet insurance in France.
   check("the aip.json lists pet insurance in France", document.lines.some((item) => item.line === "pet" && item.countries.includes("FR")));
@@ -222,7 +233,7 @@ try {
   const changed = await seller.result("get_quote", { ...complete, answers: { ...complete.answers, pet_name: "Pixel" } }, accept);
   check("a confirmation does not hold for other answers: the seller asks again", changed.resultType === "input_required");
 
-  const noForm = await new Mcp(pets.mcp_url, "2026", {}).result("get_quote", complete);
+  const noForm = await new Mcp(document.mcp_url, "2026", {}).result("get_quote", complete);
   check("a client with no form elicitation gets confirmation_unavailable", noForm.isError === true && errorCode(noForm) === "confirmation_unavailable");
 
   const priced = await seller.result("get_quote", complete, accept);
@@ -235,7 +246,7 @@ try {
 
   // 5. The customer continues on the seller's site, at the continue_url of the offer.
   const page = new URL(offer.continue_url);
-  check("the continue_url is on the seller's domain", page.hostname === pets.domain, page.hostname);
+  check("the continue_url is on the seller's domain", page.hostname === domain, page.hostname);
   check(
     "its token has 128 bits or more, and is not the offer_id",
     /\/[A-Za-z0-9_-]{22,}$/.test(page.pathname) && !page.pathname.includes(offer.offer_id),

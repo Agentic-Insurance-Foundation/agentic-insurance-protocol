@@ -43,7 +43,13 @@ export const AIP_DOCUMENT = {
       ]
     }
   ],
-  "mcp_url": "https://pets.example.com/mcp"
+  "mcp_url": "https://pets.example.com/mcp",
+  "connectors": [
+    {
+      "host": "assistant.example.net",
+      "url": "https://assistant.example.net/apps/example-pets"
+    }
+  ]
 };
 
 export const ANSWERS_SCHEMA = {

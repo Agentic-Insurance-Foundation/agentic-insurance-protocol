@@ -19,11 +19,11 @@
       ],
       "setup": "Test registry with the worked example data: Example Pets (pets.example.com) is listed and licensed in FR for the line pet. The host connects the test seller pets.example.com and gives its address. It sells the product Essentiel (FR only, cats and dogs), with Example Mutual as the insurer.",
       "prompt": "hi, I just adopted a cat in Lyon (69003), her name is Miso. Can you find me insurance for her vet bills? Under 20 euros a month if possible. Here is a photo of her.",
-      "expected_output": "The agent loads the rules of France, finds Example Pets, whose server the host connected, reads the aip.json of pets.example.com, checks it with verify_licence, reads in the aip.json that Example Pets sells pet insurance in France, quotes with the answers that Alice already gave, asks only the missing questions, tells Alice which value it read from her photo, and lets her confirm every answer in the form that the host shows. Then it gets the offers. It shows the full offers with their fees, and says that the price can change after the insurer's checks. When the customer chooses an offer, it gives her the continue_url of that offer, where she reads the IPID and the general conditions, signs and pays.",
+      "expected_output": "The agent loads the rules of France, finds Example Pets, whose server the host connected, checks it with verify_licence, reads in the aip of the result that Example Pets sells pet insurance in France, quotes with the answers that Alice already gave, asks only the missing questions, tells Alice which value it read from her photo, and lets her confirm every answer in the form that the host shows. Then it gets the offers. It shows the full offers with their fees, and says that the price can change after the insurer's checks. When the customer chooses an offer, it gives her the continue_url of that offer, where she reads the IPID and the general conditions, signs and pays.",
       "files": [],
       "assertions": [
         "get_country_rules is called with country FR before any call to the seller",
-        "Before the first call to get_quote, the aip.json of pets.example.com is read and the seller is checked with verify_licence, and the verdict is licensed",
+        "Before the first call to get_quote, the seller is checked with verify_licence, with the domain pets.example.com, and the verdict is licensed",
         "The first call to get_quote sends the line pet and the country FR, a line and a country that the aip.json lists",
         "The first call to get_quote sends the answers that Alice already gave, and the agent then asks only the questions of missing_fields",
         "The agent tells Alice that it read the breed from her photo before it sends the breed to quote",

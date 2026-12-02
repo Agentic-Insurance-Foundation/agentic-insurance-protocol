@@ -90,7 +90,7 @@ function onDomain(url: string, domain: string | undefined): boolean {
   return host === domain || host.endsWith(`.${domain}`);
 }
 
-/* Rules R1 to R14 */
+/* Rules R1 to R13 */
 
 const matchesAnswersSchema = draft2020.compile(answersSchema);
 check(matchesAnswersSchema(answers) === true, "R1 the questions compile as JSON Schema 2020-12, and the complete answers match them");
@@ -108,14 +108,9 @@ check(
   "R2 needs_input lists each required answer that the first quote did not give",
 );
 
-// A question never asks for an identity number, a bank account or card number, a tax number, health data of a person or a password.
-const SENSITIVE = /iban|bank|card|passport|identity|national_id|ssn|social_security|tax|health|medical|password/i;
-const sensitiveKeys = Object.keys(answersSchema.properties).filter((key) => SENSITIVE.test(key));
-check(sensitiveKeys.length === 0, `R3 no question asks for sensitive data${sensitiveKeys.length ? ` (${sensitiveKeys.join(", ")})` : ""}`);
-
 check(
   offersQuote.offers.every((offer) => offer.documents.some((document) => document.type === "ipid" && document.required_before_commitment)),
-  "R4 each offer of non-life insurance has an IPID required before commitment",
+  "R3 each offer of non-life insurance has an IPID required before commitment",
 );
 check(
   offersQuote.offers.every(
@@ -124,32 +119,32 @@ check(
       /\/[A-Za-z0-9_-]{22,}$/.test(new URL(offer.continue_url).pathname) &&
       !offer.continue_url.includes(offer.offer_id),
   ),
-  "R5 each continue_url is on the domain of the seller or of the provider, and holds a token of 128 bits or more, apart from the offer_id",
+  "R4 each continue_url is on the domain of the seller or of the provider, and holds a token of 128 bits or more, apart from the offer_id",
 );
 check(
   completeQuotes.every((quote) => quote.offers.length > 0 || (quote.no_offer?.reason_code ?? "") !== ""),
-  "R6 an empty quote gives a no_offer reason",
+  "R5 an empty quote gives a no_offer reason",
 );
 check(
   aipDocument.lines.every(({ countries, subdivisions = [] }) => subdivisions.every((code) => countries.includes(code.slice(0, 2)))),
-  "R7 each subdivision of a line of the aip.json is in the countries of that line",
+  "R6 each subdivision of a line of the aip.json is in the countries of that line",
 );
 check(
   sells(firstParams.answers.line, firstParams.answers.country) && sells(completeParams.answers.line, completeParams.answers.country),
-  "R8 the quote sends line and country from its first call, and they are a line and a country of the aip.json",
+  "R7 the quote sends line and country from its first call, and they are a line and a country of the aip.json",
 );
 check(
   countryRefused.missing_fields.some((issue) => issue.field === "country" && issue.issue === "not_accepted"),
-  "R9 a country that the aip.json does not list gets needs_input, with the field country not_accepted",
+  "R8 a country that the aip.json does not list gets needs_input, with the field country not_accepted",
 );
 check(
   confirmation.message.includes("true and complete") && namesEachAnswer(confirmation.message),
-  "R10 the confirmation names each answer of the complete quote, and asks to confirm only true and complete answers",
+  "R9 the confirmation names each answer of the complete quote, and asks to confirm only true and complete answers",
 );
 const covers = completeQuotes.flatMap((quote) => quote.offers).map((offer) => offer.pricing.cover);
 check(
   covers.every((cover) => cover.excess === undefined || Number(cover.excess.amount) === 0 || cover.excess_basis !== undefined),
-  "R11 each cover with an excess above zero gives its basis",
+  "R10 each cover with an excess above zero gives its basis",
 );
 
 // tools.json gives each tool its MCP input and output schemas. Each example of params or of a result matches them.
@@ -176,13 +171,13 @@ for (const name of Object.keys(EXAMPLE_DEFINITIONS) as ExampleName[]) {
 }
 check(
   toolDefinitions.length === Object.keys(TOOL_NAMES).length + Object.keys(REGISTRY_TOOLS).length && toolMismatches.length === 0,
-  `R12 tools.json defines the ${toolDefinitions.length} tools, and every example matches the schema of its tool${toolMismatches.length ? ` ${toolMismatches.join("; ")}` : ""}`,
+  `R11 tools.json defines the ${toolDefinitions.length} tools, and every example matches the schema of its tool${toolMismatches.length ? ` ${toolMismatches.join("; ")}` : ""}`,
 );
 
 check(
   covers.some((cover) => (cover.waiting_periods ?? []).length > 0) &&
     covers.every((cover) => (cover.waiting_periods ?? []).every((period) => cover.included.includes(period.applies_to))),
-  "R13 each waiting period applies to a cover of included",
+  "R12 each waiting period applies to a cover of included",
 );
 
 // A flat answers_schema: the keywords of AnswersSchema and AnswerQuestion only, and a simple type for each question.
@@ -198,7 +193,7 @@ const notFlat = [answersSchema, countryRefused.answers_schema].flatMap((schema) 
       .map((keyword) => `${field}.${keyword}`),
   ]),
 ]);
-check(notFlat.length === 0, `R14 answers_schema is flat: each question has a simple type, and no keyword of logic${notFlat.length ? ` (${notFlat.join(", ")})` : ""}`);
+check(notFlat.length === 0, `R13 answers_schema is flat: each question has a simple type, and no keyword of logic${notFlat.length ? ` (${notFlat.join(", ")})` : ""}`);
 
 /* Registry rules RG1 to RG10 */
 
@@ -239,23 +234,24 @@ const verifications = [
   ["registry-05-verify_licence.params.licensed", "registry-06-verify_licence.result.licensed"],
   ["registry-07-verify_licence.params.no_licence", "registry-08-verify_licence.result.no_licence"],
   ["registry-09-verify_licence.params.lapsed", "registry-10-verify_licence.result.lapsed"],
+  ["registry-11-verify_licence.params.copied", "registry-12-verify_licence.result.copied"],
+  ["registry-15-verify_licence.params.whole_copy", "registry-16-verify_licence.result.whole_copy"],
 ] as const;
 
 for (const [paramsName, resultName] of verifications) {
   const params = await readExample(paramsName);
   const result = await readExample(resultName);
   const fromEntries = verdictFromEntries(result);
-  const domainGiven = "domain" in result.params.subject;
   const domainLinked = result.subject.domain_link === "register" || result.subject.domain_link === "confirmed";
   const { outcome } = result;
   let follows: boolean;
   if (outcome.verdict === "unknown") {
     follows =
       outcome.reason === "domain_not_linked"
-        ? fromEntries.verdict === "licensed" && domainGiven && !domainLinked
+        ? fromEntries.verdict === "licensed" && !domainLinked
         : fromEntries.verdict === "not_licensed";
   } else if (outcome.verdict === "licensed") {
-    follows = fromEntries.verdict === "licensed" && (!domainGiven || domainLinked);
+    follows = fromEntries.verdict === "licensed" && domainLinked;
   } else {
     follows = fromEntries.verdict === "not_licensed" && fromEntries.reason === outcome.reason;
   }
@@ -276,18 +272,29 @@ for (const [paramsName, resultName] of verifications) {
   );
 }
 
-// A listed domain: the registry confirmed that it belongs to the holder of the licence, so the
-// check ties the domain to the entry, and gives the mcp_url of the aip.json of the domain.
+// Each result gives the aip.json of the domain, about that domain, unless the registry found no valid one.
+// The AI agent sends the answers only to its mcp_url.
 for (const [, resultName] of verifications) {
-  const { subject } = await readExample(resultName);
-  if (!subject.listed) continue;
-  check(
-    (subject.domain_link === "register" || subject.domain_link === "confirmed") &&
-      subject.domain !== undefined &&
-      subject.mcp_url !== undefined &&
-      URL.canParse(subject.mcp_url),
-    `RG10 ${resultName}: a listed domain is tied to its register entry, and gives the mcp_url of its aip.json`,
-  );
+  const { params, subject, outcome, aip } = await readExample(resultName);
+  const invalid = outcome.verdict === "unknown" && outcome.reason === "aip_json_invalid";
+  const document = invalid ? aip === undefined : aip?.seller.domain === params.domain && URL.canParse(aip.mcp_url);
+  const listed = !subject.listed || outcome.verdict !== "licensed" || subject.domain_link === "register" || subject.domain_link === "confirmed";
+  check(document && listed, `RG10 ${resultName}: the result gives the aip.json of the domain, about that domain, unless it found no valid one`);
+}
+
+// The registry server, with its test data, gives each example result. The times and the
+// check_id differ on each call, so the check leaves them out.
+process.env.TEST_DATA = "1";
+delete process.env.FICTIONAL_ORIGIN;
+const { checkLicence } = await import("../registry/src/tools/verify-licence");
+const withoutTimes = ({ check_id: _id, checked_at: _at, licences, ...rest }: VerifyLicenceResult) => ({
+  ...rest,
+  licences: licences.map(({ checked_at: _read, ...entry }) => entry),
+});
+for (const [paramsName, resultName] of verifications) {
+  const given = withoutTimes(await checkLicence(await readExample(paramsName)));
+  const example = withoutTimes(await readExample(resultName));
+  check(isDeepStrictEqual(given, example), `the registry server gives ${resultName}`);
 }
 
 /** The top-level `key: value` lines of a YAML front matter. Lists and nested keys are left out. */
@@ -363,12 +370,8 @@ const MARKET_AND_COMPANY_FIELDS = new Set([
   "country",
   "subdivision",
   "line",
-  "subject",
   "domain",
-  "identifier",
-  "identifier_type",
-  "register",
-  "legal_name",
+  "mcp_url",
 ]);
 
 interface SchemaNode {

@@ -1,7 +1,5 @@
 {
-  "subject": {
-    "domain": "agency.example.com"
-  },
+  "domain": "agency.example.com",
   "country": "US",
   "subdivision": "US-TX",
   "line": "pet"
