@@ -43,7 +43,7 @@ A regulator decides who holds a licence, and the operator reads that decision in
 The operator changes in three stages:
 
 1. **Draft 0.1.** The AIP maintainers run a test registry, with fictional register entries. They take the requests to be listed, and answer them.
-2. **An independent body.** A body with a public charter runs the registry. Insurers, distributors, makers of AI agents and consumer groups can be members, and regulators can be members or observers. No member decides a listing, because the rules on this page decide.
+2. **An independent body.** A body with a public charter runs the registry. Insurers, distributors, AI labs and consumer groups can be members, and regulators can be members or observers. No member decides a listing, because the rules on this page decide.
 3. **The regulators.** Each regulator can take over its country. It opens its register through an API, owns the rules file of its country in the skill, and can run the part of the registry for its country.
 
 The rules files of the skill take the same path, from the AIP maintainers to the independent body. A regulator can review and endorse the file of its country at any stage, or take it over.
@@ -272,7 +272,7 @@ The registry maps the labels of each register to a [`LicenceStatus`](/0.1/refere
 
 ## 11. Errors
 
-A registry tool returns its result in `structuredContent`, and the same JSON as text in `content`, as the [specification](/0.1/spec#1-overview) says. It returns an error in an MCP tool result with `isError: true`, as a [`RegistryError`](/0.1/reference#registryerror) in `structuredContent.error`, and the same JSON as text in `content`.
+A registry tool returns its result in `structuredContent`, and the same JSON as text in `content`, as the [specification](/0.1/spec#1-introduction) says. It returns an error in an MCP tool result with `isError: true`, as a [`RegistryError`](/0.1/reference#registryerror) in `structuredContent.error`, and the same JSON as text in `content`.
 
 <RegistryErrors />
 
