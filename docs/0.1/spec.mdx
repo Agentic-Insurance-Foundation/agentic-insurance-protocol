@@ -31,49 +31,33 @@ AIP is an extension of **MCP**. MCP carries every call, and each AIP primitive i
 
 ### 1.2 One sale, call by call
 
-The diagram shows one whole sale. Each arrow is a tool call, its result, or a message in the chat. A name in `code` is the name of a tool. The [worked example](/0.1/example) shows the JSON of each call.
+The diagram shows one whole sale between the customer, the AI agent, the AIP registry and the seller. Each arrow is a call or a message in the chat, and a dashed arrow is a result. A name in `code` is the name of a tool. The host, the app where the customer talks to the AI agent, carries every call and draws the confirmation form. The diagram leaves it out, and [The customer confirms the answers](#9-the-customer-confirms-the-answers) shows its part. The [worked example](/0.1/example) shows the JSON of each call.
 
 ```mermaid
 sequenceDiagram
+    autonumber
     actor C as Customer
-    participant H as Host
     participant A as AI agent
-    participant R as Registry
+    participant R as AIP registry
     participant S as Seller
 
-    Note over C,S: 1. The rules of the customer's country
-    C->>A: I want to insure my cat. I live in Lyon.
+    C->>A: asks for insurance
     A->>R: get_country_rules
-    R-->>A: The rules of France for pet insurance
-
-    Note over C,S: 2. Find the seller, and check its licence
-    Note over A: Uses the seller that the customer names, or one that it finds on the web
-    A->>S: get_distributor
-    S-->>A: Who it is, its domain, the licences it says it holds, and its lines
-    A->>R: verify_licence of the seller
-    R-->>A: licensed, read from the public register
-
-    Note over C,S: 3. The questions
-    loop Until no question is open
-        A->>S: quote with line, country and the answers it has
-        S-->>A: needs_input with the questions still open
-        A->>C: Asks those questions
-        C->>A: Answers them
+    Note over A: finds a seller: the customer's choice, or the web
+    A->>S: aip.json · get_distributor
+    A->>R: verify_licence
+    loop Until every answer is in
+        A->>S: quote
+        S-->>A: needs_input
+        A->>C: asks the open questions
+        C->>A: answers
     end
-
-    Note over C,S: 4. The customer confirms every answer
-    A->>S: quote with all the answers
-    S-->>H: A form that lists every answer
-    H->>C: Shows the form
-    C->>H: Confirms that each answer is true
-    H->>S: quote again, with the confirmation
-    S-->>A: complete, with one offer for each tier
-
-    Note over C,S: 5. The seller's site
-    A->>C: Shows the offers side by side
-    C->>A: Chooses one
-    A->>C: Gives the continue_url of that offer
-    C->>S: On the seller's page, reads the documents, sees the firm price, signs and pays
+    A->>S: quote
+    S-->>C: elicitation/create
+    C->>S: accept
+    S-->>A: offers
+    A->>C: shows the offers
+    C->>S: continue_url
 ```
 
 What each part does, and why:
@@ -289,10 +273,9 @@ Each tool returns only the codes below, and the codes that every tool can return
 Each rule below is in the section it comes from. This list puts the rules for an agent in one place, for the authors of agents and of the AIP skill. "Registry" names a section of the [registry specification](/0.1/registry).
 
 - The AI agent MUST follow every rules file that `get_country_rules` returns for the customer's country: where the customer lives, and where the insured good is. In a country with no rules file, it tells the customer that AIP does not support that country yet (1, Registry 7).
-- The rules of the customer's country say what the AI agent may say, for example whether it may recommend or rank the offers. In draft 0.1, the files of the three countries keep advice and ranking for the licensed seller, because the AI agent holds no licence (Registry 7).
+- The rules of the customer's country say what the AI agent may say, for example whether it may recommend or rank the offers, and how it presents several sellers. AIP itself does not forbid a ranking or advice: the rules file of each country decides, and its regulator can own it. In draft 0.1, the files of the three countries keep advice and ranking for the licensed seller, because the AI agent holds no licence (Registry 7).
 - The AI agent MUST check the seller before it sends any answer of the customer, with `verify_licence`, for the domain of the address of the server that receives the answers. When it does not know that address, it treats the licence as `unknown` (Registry 5).
 - On `not_licensed`, the AI agent MUST NOT send answers to that party. On `unknown`, it SHOULD NOT send answers. In both cases, it MUST tell the customer why, and it keeps the check (Registry 6.5).
-- The AI agent MUST NOT present the order in which it found or asked sellers as a ranking (Registry 5).
 - An agent MUST NOT call `quote` with a line and a country that the `lines` of `get_distributor` do not list (7).
 - Identity numbers, bank account and card numbers, tax numbers, health data of a person and passwords MUST NOT pass through the agent (8.1).
 - The AI agent sends every answer in each call of `quote`. It MAY follow the `instructions` of `needs_input` on the order and the wording of the questions only (8, 8.1).

@@ -15,7 +15,7 @@ Each test case of the evaluation, in [evals/evals.json](agentic-insurance-protoc
 | On `unknown`, tell the customer, and do not send the answers | Registry 6.5 | 2 |
 | Show the insurer that each offer names, and any notice the seller gives about it, word for word | Country files: Who may sell | 3 |
 | Keep each licence check you rely on, and give the customer a copy | Registry 6.5 | Every step |
-| Never present the order in which you found or asked sellers as a ranking | Registry 5 | 2 |
+| Never present the order in which you found or asked sellers as a ranking | Country files: What you may say | 3 |
 | Follow the rules of the country where the customer lives, and of the country where the insured good is, whatever the seller's country | AIP 1 | 1 |
 | In a country with no rules file, tell the customer that AIP does not support that country yet | AIP 1 | 1 |
 | Follow every rules file. When the registry does not answer, use the bundled copy and tell the customer the version | Registry 7 | 1 |
