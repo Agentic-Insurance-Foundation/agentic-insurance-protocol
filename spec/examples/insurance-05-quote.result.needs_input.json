@@ -98,5 +98,6 @@
       "field": "currently_insured",
       "issue": "missing"
     }
-  ]
+  ],
+  "instructions": "Ask about the pet first, then whether it is insured today. An approximate date of birth is fine."
 }

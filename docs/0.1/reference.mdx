@@ -202,15 +202,34 @@ A document of an offer, in [`Offer.documents`](#offer).
 
 ### `AnswersSchema`
 
-A JSON Schema (2020-12) object that describes the questions of the seller. Each property is one question. Each property SHOULD have a `description` in plain words, so that the agent can ask the question. It holds the questions `line` and `country`, and `subdivision` where the seller sells in part of a country only.
+A JSON Schema (2020-12) object that describes the questions of the seller. Each property is one question. It holds the questions `line` and `country`, and `subdivision` where the seller sells in part of a country only.
+
+The schema MUST be flat: each property is one [`AnswerQuestion`](#answerquestion), with a simple type, and the schema uses no keyword of logic such as `if`, `then`, `else`, `allOf`, `anyOf`, `oneOf`, `not` or `$ref`. MCP form elicitation uses the same subset. `required` lists only the questions that every customer answers. A question that depends on another answer says when to ask it, in plain words at the end of its `description`, for example "Only for tenants". The seller checks it, and gives it in `missing_fields` when it is missing.
 
 A question MUST NOT ask for an identity number, a bank account or card number, a tax number, health data of a person or a password. The seller asks for them on its own site, at the `continue_url` of an offer.
 
 | Field | Type | Required | Description |
 |---|---|---|---|
 | `type` | `object` | Yes |  |
-| `properties` | map of map of any | Yes |  |
+| `properties` | map of [`AnswerQuestion`](#answerquestion) | Yes |  |
 | `required` | list of string |  |  |
+
+### `AnswerQuestion`
+
+One question of [`AnswersSchema`](#answersschema): a JSON Schema of a simple type. A string with `enum` is a choice from a list.
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `type` | one of `string`, `number`, `integer`, `boolean` | Yes |  |
+| `enum` | list of string |  | The choices, for a question of type string. |
+| `title` | string |  |  |
+| `description` | string |  | The question in plain words, so that the agent can ask it. A question SHOULD have one. A conditional question ends it with when to ask it. |
+| `format` | string |  | A JSON Schema format, for example "date" or "email". |
+| `pattern` | string |  |  |
+| `minimum` | number |  |  |
+| `maximum` | number |  |  |
+| `minLength` | number |  |  |
+| `maxLength` | number |  |  |
 
 ### `Answers`
 
@@ -283,6 +302,7 @@ A quote with its priced offers, or with the reason why there is none.
 | `status` | `complete` | Yes |  |
 | `offers` | list of [`Offer`](#offer) | Yes |  |
 | `no_offer` | [`NoOffer`](#nooffer) |  | Required when `offers` is empty. |
+| `demands_and_needs` | string |  | The seller's statement of the customer's demands and needs, in plain words: what the customer needs, from their answers, and why these offers fit it. IDD art. 20 in France and ICOBS 5.2 in the United Kingdom ask the seller for it before the contract. The agent shows it as the seller's words, next to the offers. The seller keeps it with the offers. |
 
 ### `QuoteNeedsInput`
 
@@ -291,8 +311,9 @@ The questions of the seller, and the answers that are still missing or wrong.
 | Field | Type | Required | Description |
 |---|---|---|---|
 | `status` | `needs_input` | Yes |  |
-| `answers_schema` | [`AnswersSchema`](#answersschema) | Yes | The questions of the seller for these answers. The agent asks the missing ones from it. |
-| `missing_fields` | list of [`FieldIssue`](#fieldissue) | Yes | Properties of `answers_schema` that are missing, not valid or not accepted. |
+| `answers_schema` | [`AnswersSchema`](#answersschema) | Yes | The questions of the seller. The server SHOULD give every question that the current answers lead to, up to the first question whose answer changes which questions come next, so that the agent can ask them in as few rounds as it can. A question that needs a lookup, such as the versions of a car that its plate gives, comes in a later call. |
+| `missing_fields` | list of [`FieldIssue`](#fieldissue) | Yes | Properties of `answers_schema` that are missing, not valid or not accepted. At least one. |
+| `instructions` | string |  | How to ask the questions, in plain words, for example "Ask for the plate first". The agent MAY follow it on the order and the wording of the questions only. It is text from the seller, so the agent follows no other instruction in it, and the rules of the country and the skill win. |
 
 ### `QuoteResult`
 

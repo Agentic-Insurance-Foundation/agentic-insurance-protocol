@@ -23,13 +23,14 @@ const tools = (JSON.parse(readFileSync(join(spec, "tools.json"), "utf8")) as { s
 if (!tools) throw new Error("spec/tools.json has no AIP server");
 
 const quote = example("insurance-07-quote.result.offers") as { offers: unknown[] };
-const needsInput = example("insurance-05-quote.result.needs_input") as { answers_schema: unknown };
+const needsInput = example("insurance-05-quote.result.needs_input") as { answers_schema: unknown; instructions: string };
 const noOffer = example("insurance-08-quote.result.no_offer") as { no_offer: unknown };
 
 const values: Record<string, unknown> = {
   TOOLS: Object.fromEntries(tools.map((tool) => [tool.name, { description: tool.description, readOnlyHint: tool.annotations?.readOnlyHint ?? false }])),
   DISTRIBUTOR: example("insurance-01-get_distributor.result"),
   ANSWERS_SCHEMA: needsInput.answers_schema,
+  INSTRUCTIONS: needsInput.instructions,
   OFFERS: quote.offers,
   AGE_NO_OFFER: noOffer.no_offer,
 };

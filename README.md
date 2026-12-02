@@ -109,7 +109,7 @@ The evaluation tests that an AI agent with the skill follows the rules of each c
 
 ## Design choices
 
-**One `quote` loop.** Most of the servers we looked at use a tool that gives the questions, then multi-step flow tools (`action`, `stateUpdates`, `sessionId`). `quote` accepts the answers that the agent has, with the line and the country, and returns `needs_input` with the questions as a JSON Schema and the missing fields. Some of those servers already work this way. The AI agent often has an answer already, from the conversation or a photo, so it asks only what is missing.
+**One `quote` loop.** Most of the servers we looked at use a tool that gives the questions, then multi-step flow tools (`action`, `stateUpdates`, `sessionId`). `quote` accepts the answers that the agent has, with the line and the country, and returns `needs_input` with the questions as a JSON Schema and the missing fields. Some of those servers already work this way. The AI agent often has an answer already, from the conversation or a photo, so it asks only what is missing. The server keeps no state between two calls, and the model carries no token: the AI agent sends every answer in each call, so a forgotten answer comes back in `missing_fields`. The questions are a flat JSON Schema, and a question that depends on another answer says when to ask it in its description. The seller's form can still have branches, lookups and loops: it runs them from the answers in each call.
 
 **Two seller tools.** `get_distributor` says who sells and the lines that it quotes in each country, and `quote` does the rest. An earlier draft had `list_products`, with each product, its tiers and its underwriting scope before any question. The AI agent then dropped the products that it thought did not fit, which is a choice for the licensed seller. Now the seller asks its own questions in `quote`, and each offer gives the product, the tier and the full cover.
 
@@ -131,7 +131,7 @@ The evaluation tests that an AI agent with the skill follows the rules of each c
 
 ## Rules the checks cover
 
-`scripts/validate.ts` checks the rules that a JSON Schema cannot express. The docs list them: R1 to R13 for the seller tools in [section 14 of the specification](https://docs.agenticinsuranceprotocol.org/0.1/spec#14-checks), RG1 to RG10 for the registry in [section 13 of the registry](https://docs.agenticinsuranceprotocol.org/0.1/registry#13-checks), and SK1 to SK5 for the skill on the [page of the AIP skill](https://docs.agenticinsuranceprotocol.org/0.1/skill#checks).
+`scripts/validate.ts` checks the rules that a JSON Schema cannot express. The docs list them: R1 to R14 for the seller tools in [section 14 of the specification](https://docs.agenticinsuranceprotocol.org/0.1/spec#14-checks), RG1 to RG10 for the registry in [section 13 of the registry](https://docs.agenticinsuranceprotocol.org/0.1/registry#13-checks), and SK1 to SK5 for the skill on the [page of the AIP skill](https://docs.agenticinsuranceprotocol.org/0.1/skill#checks).
 
 ## Open points
 

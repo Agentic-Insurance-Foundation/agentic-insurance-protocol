@@ -90,7 +90,7 @@ function onDomain(url: string, domain: string | undefined): boolean {
   return host === domain || host.endsWith(`.${domain}`);
 }
 
-/* Rules R1 to R13 */
+/* Rules R1 to R14 */
 
 const matchesAnswersSchema = draft2020.compile(answersSchema);
 check(matchesAnswersSchema(answers) === true, "R1 the questions compile as JSON Schema 2020-12, and the complete answers match them");
@@ -184,6 +184,21 @@ check(
     covers.every((cover) => (cover.waiting_periods ?? []).every((period) => cover.included.includes(period.applies_to))),
   "R13 each waiting period applies to a cover of included",
 );
+
+// A flat answers_schema: the keywords of AnswersSchema and AnswerQuestion only, and a simple type for each question.
+const SCHEMA_KEYWORDS = new Set(["type", "properties", "required"]);
+const QUESTION_KEYWORDS = new Set(["type", "enum", "title", "description", "format", "pattern", "minimum", "maximum", "minLength", "maxLength"]);
+const SIMPLE_TYPES = new Set(["string", "number", "integer", "boolean"]);
+const notFlat = [answersSchema, countryRefused.answers_schema].flatMap((schema) => [
+  ...Object.keys(schema).filter((keyword) => !SCHEMA_KEYWORDS.has(keyword)),
+  ...Object.entries(schema.properties).flatMap(([field, question]) => [
+    ...(SIMPLE_TYPES.has(question.type) ? [] : [`${field}.type`]),
+    ...Object.keys(question)
+      .filter((keyword) => !QUESTION_KEYWORDS.has(keyword))
+      .map((keyword) => `${field}.${keyword}`),
+  ]),
+]);
+check(notFlat.length === 0, `R14 answers_schema is flat: each question has a simple type, and no keyword of logic${notFlat.length ? ` (${notFlat.join(", ")})` : ""}`);
 
 /* Registry rules RG1 to RG10 */
 

@@ -45,7 +45,7 @@ Draft. No lawyer and no regulator has reviewed this file. Each rule gives its so
 
 ## Demands and needs
 
-1. Before the contract, the seller states in writing the customer's demands and needs, based on what the customer said, and proposes a contract that matches them, with its reasons. In France this advice is mandatory. Record the customer's need in their own words in step 1 of the procedure. The seller gives its statement of demands and needs on its own site, before the customer commits. Source: Code des assurances, art. L521-4 I; ACPR recommendation 2024-R-03. Not reviewed.
+1. Before the contract, the seller states in writing the customer's demands and needs, based on what the customer said, and proposes a contract that matches them, with its reasons. In France this advice is mandatory. Record the customer's need in their own words in step 1 of the procedure. The seller gives its statement of demands and needs in `demands_and_needs` of `quote`, or on its own site, before the customer commits. Show it as the seller's words. Source: Code des assurances, art. L521-4 I; ACPR recommendation 2024-R-03. Not reviewed.
 2. When the seller gives a personal recommendation, tell the customer that it comes from the seller. You never give one. Source: Code des assurances, art. L521-4 II. Not reviewed.
 3. Ask the customer whether they already hold cover for the same risk, and tell them when the new cover overlaps it. Source: ACPR recommendation 2024-R-03, point 2.1.2.2. Not reviewed.
 

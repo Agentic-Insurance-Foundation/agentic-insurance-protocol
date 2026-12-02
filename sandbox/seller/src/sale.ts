@@ -3,7 +3,7 @@
 // and document is fictional, and comes from the worked example of the spec.
 // The data lives in memory, so a restart forgets the offers.
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
-import { AGE_NO_OFFER, ANSWERS_SCHEMA, DISTRIBUTOR, EXAMPLE_ORIGIN, OFFERS } from "./generated/example.js";
+import { AGE_NO_OFFER, ANSWERS_SCHEMA, DISTRIBUTOR, EXAMPLE_ORIGIN, INSTRUCTIONS, OFFERS } from "./generated/example.js";
 
 /** How long an offer holds. */
 const OFFER_HOURS = 24;
@@ -113,7 +113,9 @@ export class Sale {
   quote(params: { answers: Answers }, response: ConfirmationResponse): QuoteOutcome {
     const refused = linesNotSold(params.answers, this.distributor.lines);
     const issues = [...refused, ...checkAnswers(params.answers).filter((issue) => !refused.some((item) => item.field === issue.field))];
-    if (issues.length) return { kind: "result", data: { status: "needs_input", answers_schema: ANSWERS_SCHEMA, missing_fields: issues } };
+    if (issues.length) {
+      return { kind: "result", data: { status: "needs_input", answers_schema: ANSWERS_SCHEMA, missing_fields: issues, instructions: INSTRUCTIONS } };
+    }
 
     const answers = params.answers;
     const state = this.sign(params);
@@ -142,7 +144,7 @@ export class Sale {
       this.offers.set(token, { offer, answers, confirmation, validUntil, bought: false });
       return offer;
     });
-    return { kind: "result", data: { status: "complete", offers } };
+    return { kind: "result", data: { status: "complete", offers, demands_and_needs: demandsAndNeeds(answers) } };
   }
 
   /** The HMAC of the answers, so that a confirmation holds only for what the form showed. */
@@ -165,6 +167,14 @@ export class Sale {
   buy(stored: StoredOffer): void {
     if (this.state(stored) === "open") stored.bought = true;
   }
+}
+
+/** The statement of the customer's demands and needs, from the answers, as `QuoteComplete.demands_and_needs` asks. */
+function demandsAndNeeds(answers: Answers): string {
+  return (
+    `You want your ${display(answers.species)} ${display(answers.pet_name)}, who lives with you in France, covered for vet costs after an accident or an illness. ` +
+    "Both offers pay back vet costs after an accident or an illness, with no excess. Essentiel 70 pays back 70% up to 1,500 EUR a year, and Essentiel 90 pays back 90% up to 2,500 EUR a year."
+  );
 }
 
 function noOffer(reason_code: string, message: string) {
