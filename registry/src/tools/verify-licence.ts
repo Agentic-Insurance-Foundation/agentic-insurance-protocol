@@ -10,12 +10,12 @@ import {
   type VerifyLicenceParams,
   type VerifyLicenceResult,
 } from "../schema.js";
-import { CLAIMS, COUNTRIES, COUNTRY_NAMES, ENTRIES, LISTED, REGISTERS } from "../data/index.js";
+import { COUNTRIES, COUNTRY_NAMES, ENTRIES, LISTED, REGISTERS, aipJsonOf } from "../data/index.js";
 import type { RegisterEntry } from "../data/test-data.js";
 import { ok } from "./result.js";
 
-export function verifyLicence(params: VerifyLicenceParams): CallToolResult {
-  const result = checkLicence(params);
+export async function verifyLicence(params: VerifyLicenceParams): Promise<CallToolResult> {
+  const result = await checkLicence(params);
   return ok(result, `${result.outcome.verdict}: ${result.outcome.message}`);
 }
 
@@ -47,20 +47,41 @@ function tests(params: VerifyLicenceParams): [NotLicensedReason, (entry: Licence
 }
 
 /** The verdict for the params. */
-export function checkLicence(params: VerifyLicenceParams): VerifyLicenceResult {
+export async function checkLicence(params: VerifyLicenceParams): Promise<VerifyLicenceResult> {
   const checkedAt = new Date().toISOString();
   const checkId = `chk-${crypto.randomUUID().slice(0, 8)}`;
-  const { subject } = params;
-  const domain = subject.domain;
+  const { domain } = params;
   const where = COUNTRY_NAMES[params.country] ?? params.country;
+  const listed = LISTED.some((item) => item.domain === domain);
+  const fail = (message: string): VerifyLicenceResult => ({
+    check_id: checkId,
+    params,
+    subject: { domain, listed },
+    licences: [],
+    outcome: { verdict: "unknown", reason: "aip_json_invalid", message },
+    checked_at: checkedAt,
+  });
+
+  // The aip.json of the domain, read by the registry itself. It must be about that domain, so
+  // that a copy of the document of another seller does not speak for this website.
+  const file = `https://${domain}/.well-known/aip.json`;
+  const claim = await aipJsonOf(domain);
+  if (!claim) {
+    return fail(`The registry could not read a valid aip.json at ${file}. Send no answers to this seller.`);
+  }
+  if (claim.seller.domain !== domain) {
+    return fail(`The aip.json at ${file} is about ${claim.seller.domain}, not ${domain}. It is a copy, so send no answers to its server.`);
+  }
+
   const done = (fields: Pick<VerifyLicenceResult, "subject" | "licences" | "outcome">): VerifyLicenceResult => ({
     check_id: checkId,
     params,
     ...fields,
+    aip: claim,
     checked_at: checkedAt,
   });
-  const unknown = (reason: UnknownReason, message: string, licences: LicenceCheck[] = []) =>
-    done({ subject: { ...(domain ? { domain } : {}), listed: false }, licences, outcome: { verdict: "unknown", reason, message } });
+  const unknown = (reason: UnknownReason, message: string) =>
+    done({ subject: { domain, listed }, licences: [], outcome: { verdict: "unknown", reason, message } });
 
   if (!COUNTRIES.includes(params.country)) {
     return unknown("country_not_covered", `The registry reads no register for ${where}. It cannot say if this party holds a licence there.`);
@@ -69,21 +90,19 @@ export function checkLicence(params: VerifyLicenceParams): VerifyLicenceResult {
     return unknown("subdivision_required", `Licences in ${where} apply per state. Call again with the subdivision, for example US-TX.`);
   }
 
-  // The entries to read: the one that the params give, and the ones that the
-  // aip.json of the domain claims. The legal name that the
-  // document declares counts as the name that the seller shows.
-  const claim = domain ? CLAIMS.find((item) => item.domain === domain) : undefined;
+  // The entries to read: the licences that the aip.json of the domain claims. The
+  // legal name that the document declares counts as the name that the seller shows.
   const asked: RegisterIdentifier[] = [];
-  for (const item of [...(subject.identifier ? [subject.identifier] : []), ...(claim?.licences ?? [])]) {
+  for (const item of claim.licences) {
     if (!asked.some((other) => sameEntry(other, item))) asked.push(item);
   }
-  const legalName = subject.legal_name ?? claim?.legal_name;
+  const legalName = claim.seller.legal_name;
 
   // Every entry of the party: by the register entries it shows or claims, and by its domain.
   // Each row keeps its register entry, so that the domain link is the link of that entry.
   type Row = { entry?: RegisterEntry; check: LicenceCheck };
   const rows: Row[] = ENTRIES.filter(
-    (entry) => asked.some((item) => sameEntry(item, entry)) || (domain && entry.domains.some((item) => item.domain === domain)),
+    (entry) => asked.some((item) => sameEntry(item, entry)) || entry.domains.some((item) => item.domain === domain),
   ).map((entry) => {
     const { legal_name: _name, domains: _domains, ...check } = entry;
     return {
@@ -113,15 +132,15 @@ export function checkLicence(params: VerifyLicenceParams): VerifyLicenceResult {
   if (rows.length === 0) {
     return unknown(
       "subject_not_identified",
-      `The registry could not tie ${domain} to any entry in the registers of ${where}. Ask the seller for its register number, for example its ORIAS number, and check again with it.`,
+      `The aip.json of ${domain} claims no licence, and no register of ${where} gives ${domain}. The registry cannot say who may sell here.`,
     );
   }
 
   /** How the domain of the params is tied to the entry of one row: by the register or the holder, or only by the claim of the domain. */
   const linkOf = (row: Row | undefined): DomainLink =>
     row?.entry?.domains.find((item) => item.domain === domain)?.link ??
-    (row && claim?.licences.some((item) => sameEntry(item, row.check)) ? "claimed" : "not_linked");
-  const linked = (row: Row) => !domain || ["register", "confirmed"].includes(linkOf(row));
+    (row && claim.licences.some((item) => sameEntry(item, row.check)) ? "claimed" : "not_linked");
+  const linked = (row: Row | undefined) => ["register", "confirmed"].includes(linkOf(row));
 
   const covering = rows.filter(({ check }) => tests(params).every(([, test]) => test(check)));
   // An entry makes the party licensed only when that same entry is tied to the domain.
@@ -135,15 +154,17 @@ export function checkLicence(params: VerifyLicenceParams): VerifyLicenceResult {
   }
 
   const basis = licensed ?? covering[0] ?? best?.row;
-  const listed = LISTED.find((item) => item.domain === domain);
+  // The legal name of the holder only when its entry is tied to the domain: a website that copies
+  // the number of another company does not get that company's name.
   const checked = {
-    ...(basis?.entry ? { legal_name: basis.entry.legal_name } : claim ? { legal_name: claim.legal_name } : {}),
-    ...(domain ? { domain, domain_link: linkOf(basis) } : {}),
-    listed: Boolean(listed),
-    ...(listed ? { mcp_url: listed.mcp_url } : {}),
+    ...(basis?.entry && linked(basis) ? { legal_name: basis.entry.legal_name } : {}),
+    domain,
+    domain_link: linkOf(basis),
+    listed,
   };
 
-  const holder = basis?.entry?.legal_name ?? legalName ?? domain ?? "This party";
+  const holder = basis?.entry && linked(basis) ? basis.entry.legal_name : legalName;
+  const place = params.subdivision ?? where;
   let outcome: LicenceVerdict;
   if (licensed) {
     const entry = licensed.check;
@@ -164,9 +185,16 @@ export function checkLicence(params: VerifyLicenceParams): VerifyLicenceResult {
   } else {
     const entry = best?.row.check;
     const reason = best?.reason ?? "no_entry";
+    // Active entries that fail only on the subdivision, for example a licence in another state.
+    const elsewhere = rows
+      .filter(({ check }) => check.status === "active" && tests(params).findIndex(([, test]) => !test(check)) === 1)
+      .flatMap(({ check }) => check.subdivisions ?? []);
+    const ended = entry?.valid_until
+      ? `Its entry ${entry.identifier} in ${entry.register} ended on ${entry.valid_until}, and its status is now ${entry.status}.`
+      : `Its entry ${entry?.identifier} in ${entry?.register} is ${entry?.status}.`;
     const messages: Record<NotLicensedReason, string> = {
-      no_entry: `${entry?.register} has no entry with the number ${entry?.identifier}${legalName ? `, and no entry in the name of ${legalName}` : ""}. This seller is not registered to sell insurance in ${where}.`,
-      licence_not_active: `${holder} holds no active licence for this. Its entry in ${entry?.register} is ${entry?.status}${entry?.valid_until ? ` since ${entry.valid_until}` : ""}.`,
+      no_entry: `${entry?.register} has no entry with the number ${entry?.identifier}, and no entry in the name of ${legalName}. This seller is not registered to sell insurance in ${where}.`,
+      licence_not_active: `${holder} holds no active licence in ${place}. ${ended}${elsewhere.length ? ` It holds an active licence in ${elsewhere.join(", ")}, which does not cover a customer in ${place}.` : ""}`,
       name_mismatch: `The entry ${entry?.identifier} in ${entry?.register} is in the name of ${entry?.name_in_register}, not ${legalName}.`,
       subdivision_not_covered: `${holder} holds an active licence in ${entry?.subdivisions?.join(", ")}, but not in ${params.subdivision}.`,
       line_not_covered: `${holder} holds an active licence, but its categories do not cover ${params.line}.`,

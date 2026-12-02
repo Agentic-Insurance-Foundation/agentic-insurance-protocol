@@ -20,7 +20,7 @@ Keep each item when you get it, and not only at the end. A customer who stops ha
 
 ## What you never keep
 
-- An identity number, a bank account or card number, a tax number, health data of a person or a password. They never pass through you.
+- A personal value that the rules of the country forbid you to collect, such as health data or an identity number in France.
 - Data that the product does not need.
 
 ## Where you keep it

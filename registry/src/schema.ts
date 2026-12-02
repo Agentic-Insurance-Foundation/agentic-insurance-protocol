@@ -66,6 +66,51 @@ export const RegisterIdentifierType = z
   .describe("Kind of public register identifier.");
 export type RegisterIdentifierType = z.infer<typeof RegisterIdentifierType>;
 
+export const Seller = z.object({
+  legal_name: z.string(),
+  trading_name: z.string().optional(),
+  domain: z.string(),
+  lei: Lei.optional(),
+  roles: z.array(SellerRole),
+  complaints_url: Url.optional(),
+});
+export type Seller = z.infer<typeof Seller>;
+
+export const Licence = z.object({
+  country: CountryCode,
+  regulator: z.string(),
+  register: z.string(),
+  identifier_type: RegisterIdentifierType,
+  identifier: z.string(),
+  role: SellerRole,
+  categories: z.array(z.string()).optional(),
+  subdivisions: z.array(SubdivisionCode).optional(),
+  verification_url: Url.optional(),
+});
+export type Licence = z.infer<typeof Licence>;
+
+export const SellerLine = z.object({
+  line: ProductLine,
+  countries: z.array(CountryCode).min(1),
+  subdivisions: z.array(SubdivisionCode).optional(),
+});
+export type SellerLine = z.infer<typeof SellerLine>;
+
+export const Connector = z.object({ host: z.string(), url: Url });
+export type Connector = z.infer<typeof Connector>;
+
+export const AipDocument = z
+  .object({
+    version: z.string(),
+    seller: Seller,
+    licences: z.array(Licence),
+    lines: z.array(SellerLine).min(1),
+    mcp_url: Url,
+    connectors: z.array(Connector).optional(),
+  })
+  .describe("The AIP document of a seller, at `https://{domain}/.well-known/aip.json`.");
+export type AipDocument = z.infer<typeof AipDocument>;
+
 /* ========================================================================== */
 /* 1. Common types                                                            */
 /* ========================================================================== */
@@ -115,16 +160,12 @@ export const PER_SUBDIVISION_COUNTRIES: CountryCode[] = ["US"];
 
 export const VerifyLicenceParams = z
   .strictObject({
-    subject: z.strictObject({
-      domain: DomainName.describe("Domain of the MCP server or the website of the seller, which receives the customer's answers."),
-      identifier: RegisterIdentifier.optional().describe("Register entry that the party shows, for example in the legal notice of its website."),
-      legal_name: z.string().optional().describe("Legal name that the party shows."),
-    }),
+    domain: DomainName.describe("Domain of the seller's website, for example the one that the customer names or that a search gives."),
     country: CountryCode.describe("Country where the customer buys."),
-    subdivision: SubdivisionCode.optional().describe("Subdivision where the customer buys. REQUIRED in the United States."),
-    line: ProductLine.optional(),
+    subdivision: SubdivisionCode.optional().describe("Subdivision where the customer buys. REQUIRED in the United States, and only there."),
+    line: ProductLine.describe("What the customer wants to insure."),
   })
-  .describe("Params of `verify_licence`. They name a company and a market, never a person.");
+  .describe("Params of `verify_licence`. They name a website and a market, never a person.");
 export type VerifyLicenceParams = z.infer<typeof VerifyLicenceParams>;
 
 export const LicenceStatus = z
@@ -176,6 +217,7 @@ export const UnknownReason = z.enum([
   "register_unavailable",
   "subject_not_identified",
   "domain_not_linked",
+  "aip_json_invalid",
 ]);
 export type UnknownReason = z.infer<typeof UnknownReason>;
 
@@ -193,13 +235,15 @@ export const VerifyLicenceResult = z
     check_id: z.string(),
     params: VerifyLicenceParams.describe("The params of the call, so that the result is a complete record alone."),
     subject: z.object({
-      legal_name: z.string().optional(),
+      legal_name: z.string().optional().describe("Legal name of the holder of the entry, only when the entry is tied to the domain."),
       lei: Lei.optional(),
       domain: DomainName.optional(),
       domain_link: DomainLink.optional(),
       listed: z.boolean().describe("True when the registry listed the MCP server of the domain: it confirmed that the domain belongs to the holder of the licence."),
-      mcp_url: Url.optional().describe("MCP endpoint of the listed server."),
     }),
+    aip: AipDocument.optional().describe(
+      "The `aip.json` of the domain, as the registry read it: who sells, the licences it claims, the lines it quotes, and `mcp_url`, the only server that may receive the customer's answers. Every verdict but `aip_json_invalid` gives it. It is what the seller says, and only the verdict is the registry's.",
+    ),
     licences: z.array(LicenceCheck).describe("Every entry the registry read for the party."),
     outcome: LicenceVerdict,
     checked_at: DateTimeString,
@@ -286,7 +330,7 @@ export const REGISTRY_TOOL_ANNOTATIONS = { readOnlyHint: true, destructiveHint: 
 export const REGISTRY_TOOLS = {
   verify_licence: {
     description:
-      "Check in the public registers that a seller, or the insurer behind an offer, holds an active licence for a market. Send a company and a market, never a person.",
+      "Check that the seller of a website holds an active licence for a market, and get its aip.json: who sells, the lines it quotes, and the mcp_url of its MCP server. Send a domain and a market, never a person's data.",
     params: VerifyLicenceParams,
     result: VerifyLicenceResult,
   },

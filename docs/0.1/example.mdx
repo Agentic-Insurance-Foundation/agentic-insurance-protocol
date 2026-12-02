@@ -19,7 +19,7 @@ A broker, Example Pets, sells the pet insurance of an insurer, Example Mutual, i
 
 *aip.json, at `https://pets.example.com/.well-known/aip.json`*
 
-The AI agent reads the AIP document on Example Pets' website: who sells, under which licence, and the address of its MCP server. Example Pets is a broker in the ORIAS register. Its `lines` say that it quotes pet insurance in France, so the AI agent can quote Alice's cat there. The insurer, Example Mutual, comes with each offer. The AI agent does not check it: Example Pets, the licensed broker, answers for the insurers it places cover with.
+The AI agent checks Example Pets with `verify_licence`, and the result gives the AIP document of its website, in `aip`: who sells, under which licence, and the address of its MCP server. Example Pets is a broker in the ORIAS register. Its `lines` say that it quotes pet insurance in France, so the AI agent can quote Alice's cat there. The insurer, Example Mutual, comes with each offer. The AI agent does not check it: Example Pets, the licensed broker, answers for the insurers it places cover with.
 
 <Insurance00 />
 

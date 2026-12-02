@@ -1,13 +1,5 @@
 {
-  "subject": {
-    "domain": "petcover.example.com",
-    "identifier": {
-      "country": "FR",
-      "identifier_type": "orias_number",
-      "identifier": "99031742"
-    },
-    "legal_name": "Pet Cover Online SARL"
-  },
+  "domain": "petcover.example.com",
   "country": "FR",
   "line": "pet"
 }

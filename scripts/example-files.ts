@@ -32,6 +32,10 @@ export interface Examples {
   "registry-08-verify_licence.result.no_licence": VerifyLicenceResult;
   "registry-09-verify_licence.params.lapsed": VerifyLicenceParams;
   "registry-10-verify_licence.result.lapsed": VerifyLicenceResult;
+  "registry-11-verify_licence.params.copied": VerifyLicenceParams;
+  "registry-12-verify_licence.result.copied": VerifyLicenceResult;
+  "registry-15-verify_licence.params.whole_copy": VerifyLicenceParams;
+  "registry-16-verify_licence.result.whole_copy": VerifyLicenceResult;
   "registry-13-get_country_rules.params.state_line": GetCountryRulesParams;
   "registry-14-get_country_rules.result.state_line": GetCountryRulesResult;
 }
@@ -56,6 +60,10 @@ export const EXAMPLE_DEFINITIONS: { [K in ExampleName]: string } = {
   "registry-08-verify_licence.result.no_licence": "VerifyLicenceResult",
   "registry-09-verify_licence.params.lapsed": "VerifyLicenceParams",
   "registry-10-verify_licence.result.lapsed": "VerifyLicenceResult",
+  "registry-11-verify_licence.params.copied": "VerifyLicenceParams",
+  "registry-12-verify_licence.result.copied": "VerifyLicenceResult",
+  "registry-15-verify_licence.params.whole_copy": "VerifyLicenceParams",
+  "registry-16-verify_licence.result.whole_copy": "VerifyLicenceResult",
   "registry-13-get_country_rules.params.state_line": "GetCountryRulesParams",
   "registry-14-get_country_rules.result.state_line": "GetCountryRulesResult",
 };

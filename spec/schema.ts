@@ -115,6 +115,20 @@ export interface AipDocument {
    * hosting provider.
    */
   mcp_url: Url;
+  /**
+   * The seller's app or connector in the directory of a host, for a host that
+   * cannot connect to `mcp_url` during a conversation. Each one MUST serve the
+   * server of `mcp_url`.
+   */
+  connectors?: Connector[];
+}
+
+/** The seller's MCP server, as one host lists it in its directory of apps or connectors. */
+export interface Connector {
+  /** Domain of the host, for example the domain of an AI app. */
+  host: string;
+  /** Page of the app or the connector in the directory of that host. */
+  url: Url;
 }
 
 /* ========================================================================== */
@@ -342,9 +356,8 @@ export interface InsuranceDocument {
  * for tenants". The seller checks it, and gives it in `missing_fields` when
  * it is missing.
  *
- * A question MUST NOT ask for an identity number, a bank account or card
- * number, a tax number, health data of a person or a password. The seller asks for them on
- * its own site, at the `continue_url` of an offer.
+ * AIP does not limit what a question asks for. The rules of the customer's
+ * country say which personal data an AI agent may collect and pass on.
  */
 export interface AnswersSchema {
   type: "object";

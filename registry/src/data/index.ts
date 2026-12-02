@@ -1,4 +1,5 @@
-import type { RegisterIdentifierType, RegisterSource } from "../schema.js";
+import type { AipDocument, RegisterIdentifierType, RegisterSource } from "../schema.js";
+import { fetchAipJson } from "../aip-json.js";
 import { TEST_DATA } from "../config.js";
 import * as test from "./test-data.js";
 
@@ -8,7 +9,15 @@ export const COUNTRIES: string[] = TEST_DATA ? test.COUNTRIES : [];
 export const SOURCES: RegisterSource[] = TEST_DATA ? test.SOURCES : [];
 export const ENTRIES: test.RegisterEntry[] = TEST_DATA ? test.ENTRIES : [];
 export const LISTED: test.Listing[] = TEST_DATA ? test.LISTED : [];
-export const CLAIMS: test.DomainClaim[] = TEST_DATA ? test.CLAIMS : [];
+
+/**
+ * The aip.json of a domain: the copy that the registry keeps of a listed domain,
+ * the fictional one of the test data, or else a live read.
+ */
+export async function aipJsonOf(domain: string): Promise<AipDocument | undefined> {
+  if (TEST_DATA) return test.AIP_JSON[domain];
+  return fetchAipJson(domain);
+}
 
 export const COUNTRY_NAMES: Record<string, string> = { US: "the United States", GB: "the United Kingdom", FR: "France" };
 

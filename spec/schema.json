@@ -32,6 +32,13 @@
         "mcp_url": {
           "$ref": "#/definitions/Url",
           "description": "Address of the seller's MCP server, which receives the customer's answers. It MAY be on another host than the website, for example at a hosting provider."
+        },
+        "connectors": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Connector"
+          },
+          "description": "The seller's app or connector in the directory of a host, for a host that cannot connect to `mcp_url` during a conversation. Each one MUST serve the server of `mcp_url`."
         }
       },
       "required": [
@@ -266,7 +273,25 @@
         "type",
         "properties"
       ],
-      "description": "A JSON Schema (2020-12) object that describes the questions of the seller. Each property is one question. It holds the questions `line` and `country`, and `subdivision` where the seller sells in part of a country only.\n\nThe schema MUST be flat: each property is one `AnswerQuestion`, with a simple type, and the schema uses no keyword of logic such as `if`, `then`, `else`, `allOf`, `anyOf`, `oneOf`, `not` or `$ref`. MCP form elicitation uses the same subset. `required` lists only the questions that every customer answers. A question that depends on another answer says when to ask it, in plain words at the end of its `description`, for example \"Only for tenants\". The seller checks it, and gives it in `missing_fields` when it is missing.\n\nA question MUST NOT ask for an identity number, a bank account or card number, a tax number, health data of a person or a password. The seller asks for them on its own site, at the `continue_url` of an offer."
+      "description": "A JSON Schema (2020-12) object that describes the questions of the seller. Each property is one question. It holds the questions `line` and `country`, and `subdivision` where the seller sells in part of a country only.\n\nThe schema MUST be flat: each property is one `AnswerQuestion`, with a simple type, and the schema uses no keyword of logic such as `if`, `then`, `else`, `allOf`, `anyOf`, `oneOf`, `not` or `$ref`. MCP form elicitation uses the same subset. `required` lists only the questions that every customer answers. A question that depends on another answer says when to ask it, in plain words at the end of its `description`, for example \"Only for tenants\". The seller checks it, and gives it in `missing_fields` when it is missing.\n\nAIP does not limit what a question asks for. The rules of the customer's country say which personal data an AI agent may collect and pass on."
+    },
+    "Connector": {
+      "type": "object",
+      "properties": {
+        "host": {
+          "type": "string",
+          "description": "Domain of the host, for example the domain of an AI app."
+        },
+        "url": {
+          "$ref": "#/definitions/Url",
+          "description": "Page of the app or the connector in the directory of that host."
+        }
+      },
+      "required": [
+        "host",
+        "url"
+      ],
+      "description": "The seller's MCP server, as one host lists it in its directory of apps or connectors."
     },
     "CountryCode": {
       "type": "string",
@@ -1434,7 +1459,8 @@
         "subdivision_required",
         "register_unavailable",
         "subject_not_identified",
-        "domain_not_linked"
+        "domain_not_linked",
+        "aip_json_invalid"
       ]
     },
     "Url": {
@@ -1444,45 +1470,30 @@
     "VerifyLicenceParams": {
       "type": "object",
       "properties": {
-        "subject": {
-          "type": "object",
-          "properties": {
-            "domain": {
-              "description": "Domain of the MCP server or the website of the seller, which receives the customer's answers.",
-              "$ref": "#/definitions/DomainName"
-            },
-            "identifier": {
-              "description": "Register entry that the party shows, for example in the legal notice of its website.",
-              "$ref": "#/definitions/RegisterIdentifier"
-            },
-            "legal_name": {
-              "description": "Legal name that the party shows.",
-              "type": "string"
-            }
-          },
-          "required": [
-            "domain"
-          ],
-          "additionalProperties": false
+        "domain": {
+          "description": "Domain of the seller's website, for example the one that the customer names or that a search gives.",
+          "$ref": "#/definitions/DomainName"
         },
         "country": {
           "description": "Country where the customer buys.",
           "$ref": "#/definitions/CountryCode"
         },
         "subdivision": {
-          "description": "Subdivision where the customer buys. REQUIRED in the United States.",
+          "description": "Subdivision where the customer buys. REQUIRED in the United States, and only there.",
           "$ref": "#/definitions/SubdivisionCode"
         },
         "line": {
+          "description": "What the customer wants to insure.",
           "$ref": "#/definitions/ProductLine"
         }
       },
       "required": [
-        "subject",
-        "country"
+        "domain",
+        "country",
+        "line"
       ],
       "additionalProperties": false,
-      "description": "Params of `verify_licence`. They name a company and a market, never a person."
+      "description": "Params of `verify_licence`. They name a website and a market, never a person."
     },
     "VerifyLicenceResult": {
       "type": "object",
@@ -1498,6 +1509,7 @@
           "type": "object",
           "properties": {
             "legal_name": {
+              "description": "Legal name of the holder of the entry, only when the entry is tied to the domain.",
               "type": "string"
             },
             "lei": {
@@ -1512,15 +1524,15 @@
             "listed": {
               "type": "boolean",
               "description": "True when the registry listed the MCP server of the domain: it confirmed that the domain belongs to the holder of the licence."
-            },
-            "mcp_url": {
-              "description": "MCP endpoint of the listed server.",
-              "$ref": "#/definitions/Url"
             }
           },
           "required": [
             "listed"
           ]
+        },
+        "aip": {
+          "description": "The `aip.json` of the domain, as the registry read it: who sells, the licences it claims, the lines it quotes, and `mcp_url`, the only server that may receive the customer's answers. Every verdict but `aip_json_invalid` gives it. It is what the seller says, and only the verdict is the registry's.",
+          "$ref": "#/definitions/AipDocument"
         },
         "licences": {
           "type": "array",

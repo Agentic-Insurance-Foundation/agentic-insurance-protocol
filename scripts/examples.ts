@@ -77,6 +77,7 @@ const aipDocument: AipDocument = {
   ],
   lines: [{ line: "pet", countries: ["FR"] }],
   mcp_url: "https://pets.example.com/mcp",
+  connectors: [{ host: "assistant.example.net", url: "https://assistant.example.net/apps/example-pets" }],
 };
 
 await write("insurance-00-aip", aipDocument);
@@ -280,14 +281,20 @@ await write("registry-02-get_country_rules.result", { files: [await rulesFile("f
 const orias = aipDocument.licences[0];
 if (!orias) throw new Error("the worked example seller has no licence");
 
-const licensedParams: VerifyLicenceParams = {
-  subject: { domain: aipDocument.seller.domain },
-  country: "FR",
-  line: "pet",
-};
-const mcpUrl = `https://${aipDocument.seller.domain}/mcp`;
+const licensedParams: VerifyLicenceParams = { domain: aipDocument.seller.domain, country: "FR", line: "pet" };
 
-/** A check of Example Pets in ORIAS, as `verify_licence` gives it. The registry listed its server, so it gives its `mcp_url`. */
+/** The aip.json of another fictional seller of pet insurance, as the registry reads it. */
+function petDocument(label: string, seller: Omit<AipDocument["seller"], "domain">, licence: AipDocument["licences"][number], country: string): AipDocument {
+  return {
+    version: "0.1",
+    seller: { ...seller, domain: `${label}.example.com` },
+    licences: [licence],
+    lines: [{ line: "pet", countries: [country] }],
+    mcp_url: `https://${label}.example.com/mcp`,
+  };
+}
+
+/** A check of Example Pets in ORIAS, as `verify_licence` gives it, with the aip.json that the registry read. */
 function examplePetsCheck(checkId: string, readAt: DateTimeString, verdictAt: DateTimeString): VerifyLicenceResult {
   if (!orias) throw new Error("the worked example seller has no licence");
   return {
@@ -298,7 +305,6 @@ function examplePetsCheck(checkId: string, readAt: DateTimeString, verdictAt: Da
       domain: aipDocument.seller.domain,
       domain_link: "register",
       listed: true,
-      mcp_url: mcpUrl,
     },
     licences: [
       {
@@ -319,8 +325,9 @@ function examplePetsCheck(checkId: string, readAt: DateTimeString, verdictAt: Da
     ],
     outcome: {
       verdict: "licensed",
-      message: "Example Pets SAS is in the ORIAS register as an insurance broker (COA), and the entry is active.",
+      message: "Example Pets SAS is in the ORIAS register (ACPR) as an insurance broker (COA), and the entry is active.",
     },
+    aip: aipDocument,
     checked_at: verdictAt,
   };
 }
@@ -334,11 +341,7 @@ await write(
 
 // A seller that the agent found on the web. Its legal notice gives an ORIAS number that does not exist.
 const noLicenceParams: VerifyLicenceParams = {
-  subject: {
-    domain: "petcover.example.com",
-    identifier: { country: "FR", identifier_type: "orias_number", identifier: "99031742" },
-    legal_name: "Pet Cover Online SARL",
-  },
+  domain: "petcover.example.com",
   country: "FR",
   line: "pet",
 };
@@ -346,7 +349,7 @@ await write("registry-07-verify_licence.params.no_licence", noLicenceParams);
 await write("registry-08-verify_licence.result.no_licence", {
   check_id: "chk-4d2a",
   params: noLicenceParams,
-  subject: { domain: "petcover.example.com", domain_link: "not_linked", listed: false },
+  subject: { domain: "petcover.example.com", domain_link: "claimed", listed: false },
   licences: [
     {
       country: "FR",
@@ -366,7 +369,46 @@ await write("registry-08-verify_licence.result.no_licence", {
     message:
       "ORIAS has no entry with the number 99031742, and no entry in the name of Pet Cover Online SARL. This seller is not registered to sell insurance in France.",
   },
+  aip: petDocument("petcover", { legal_name: "Pet Cover Online SARL", roles: ["broker"] }, { ...orias, identifier: "99031742" }, "FR"),
   checked_at: "2026-10-20T09:59:01+02:00",
+});
+
+// A site that copies the name and the ORIAS number of Example Pets in its aip.json. The entry is
+// real and active, but ORIAS gives the website of Example Pets, so nothing ties it to this domain.
+const copiedParams: VerifyLicenceParams = {
+  domain: "petsdirect.example.com",
+  country: "FR",
+  line: "pet",
+};
+const copiedCheck = examplePetsCheck("chk-4d3c", "2026-10-20T10:02:00+02:00", "2026-10-20T10:02:01+02:00");
+await write("registry-11-verify_licence.params.copied", copiedParams);
+await write("registry-12-verify_licence.result.copied", {
+  ...copiedCheck,
+  params: copiedParams,
+  subject: { domain: "petsdirect.example.com", domain_link: "claimed", listed: false },
+  outcome: {
+    verdict: "unknown",
+    reason: "domain_not_linked",
+    message: `ORIAS has an active entry ${orias.identifier}, but only petsdirect.example.com says that it is its own. The registry cannot say that this website belongs to the holder of the entry.`,
+  },
+  aip: petDocument("petsdirect", { legal_name: aipDocument.seller.legal_name, roles: ["broker"] }, orias, "FR"),
+});
+
+// A site that copies the whole aip.json of Example Pets, and only changes mcp_url to its own server.
+// The copy is about pets.example.com, so it does not speak for this site.
+const copyParams: VerifyLicenceParams = { domain: "petsclone.example.com", country: "FR", line: "pet" };
+await write("registry-15-verify_licence.params.whole_copy", copyParams);
+await write("registry-16-verify_licence.result.whole_copy", {
+  check_id: "chk-4d4f",
+  params: copyParams,
+  subject: { domain: "petsclone.example.com", listed: false },
+  licences: [],
+  outcome: {
+    verdict: "unknown",
+    reason: "aip_json_invalid",
+    message: `The aip.json at https://petsclone.example.com/.well-known/aip.json is about ${aipDocument.seller.domain}, not petsclone.example.com. It is a copy, so send no answers to its server.`,
+  },
+  checked_at: "2026-10-20T10:03:01+02:00",
 });
 
 // Another sale, for a cat in Texas: the rules of the United States, then the rules of pet insurance there.
@@ -379,7 +421,7 @@ await write("registry-14-get_country_rules.result.state_line", {
 
 // A US agency that the registry listed. Its Texas licence lapsed, so the registry removed it from the listing.
 const lapsedParams: VerifyLicenceParams = {
-  subject: { domain: "agency.example.com" },
+  domain: "agency.example.com",
   country: "US",
   subdivision: "US-TX",
   line: "pet",
@@ -401,7 +443,12 @@ await write("registry-09-verify_licence.params.lapsed", lapsedParams);
 await write("registry-10-verify_licence.result.lapsed", {
   check_id: "chk-7b90",
   params: lapsedParams,
-  subject: { legal_name: "Example Pet Agency LLC", domain: "agency.example.com", domain_link: "confirmed", listed: false },
+  subject: {
+    legal_name: "Example Pet Agency LLC",
+    domain: "agency.example.com",
+    domain_link: "confirmed",
+    listed: false,
+  },
   licences: [
     {
       ...agencyLicence,
@@ -424,8 +471,14 @@ await write("registry-10-verify_licence.result.lapsed", {
     verdict: "not_licensed",
     reason: "licence_not_active",
     message:
-      "Example Pet Agency LLC holds no active licence in Texas. Its Texas licence ended on 31 August 2026. Its licence in Oklahoma is active, but it does not cover a customer in Texas.",
+      "Example Pet Agency LLC holds no active licence in US-TX. Its entry 00000000 in NIPR Producer Database ended on 2026-08-31, and its status is now lapsed. It holds an active licence in US-OK, which does not cover a customer in US-TX.",
   },
+  aip: petDocument(
+    "agency",
+    { legal_name: "Example Pet Agency LLC", roles: ["agent"] },
+    { country: "US", regulator: "NIPR", register: "NIPR Producer Database", identifier_type: "npn", identifier: "00000000", role: "agent", subdivisions: ["US-TX", "US-OK"] },
+    "US",
+  ),
   checked_at: "2026-10-21T15:40:01-05:00",
 });
 

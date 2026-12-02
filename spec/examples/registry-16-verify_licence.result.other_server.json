@@ -1,0 +1,20 @@
+{
+  "check_id": "chk-4d4f",
+  "params": {
+    "domain": "pets.example.com",
+    "mcp_url": "https://petsdirect.example.com/mcp",
+    "country": "FR",
+    "line": "pet"
+  },
+  "subject": {
+    "domain": "pets.example.com",
+    "listed": true
+  },
+  "licences": [],
+  "outcome": {
+    "verdict": "unknown",
+    "reason": "server_not_linked",
+    "message": "The aip.json of pets.example.com names the server https://pets.example.com/mcp, not https://petsdirect.example.com/mcp. Send no answers to https://petsdirect.example.com/mcp."
+  },
+  "checked_at": "2026-10-20T10:03:01+02:00"
+}

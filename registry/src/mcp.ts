@@ -21,7 +21,7 @@ export const settings = (): RegistrySettings => ({
   listing_url: LISTING_URL,
 });
 
-const handlers: { [K in RegistryToolName]: (params: z.infer<(typeof REGISTRY_TOOLS)[K]["params"]>) => CallToolResult } = {
+const handlers: { [K in RegistryToolName]: (params: z.infer<(typeof REGISTRY_TOOLS)[K]["params"]>) => CallToolResult | Promise<CallToolResult> } = {
   verify_licence: verifyLicence,
   get_country_rules: getCountryRules,
 };
@@ -41,7 +41,7 @@ export function createServer(): McpServer {
     {
       // The list of tools never changes while the registry runs.
       capabilities: { tools: { listChanged: false }, extensions: { [REGISTRY_EXTENSION_ID]: settings() as unknown as JSONObject } },
-      instructions: `The AIP registry of the Agentic Insurance Protocol. It checks in the public registers that a seller, or the insurer behind an offer, holds a licence, and serves the rules of each country. It never chooses a seller and never sees a price. ${
+      instructions: `The AIP registry of the Agentic Insurance Protocol. It checks in the public registers that a seller holds a licence, and that the MCP server named in its aip.json is the one that receives the answers. It serves the rules of each country. It never chooses a seller and never sees a price. ${
         TEST_DATA
           ? "Test data: every register entry is fictional."
           : 'It reads no register yet, so each licence check gives "unknown".'
@@ -55,7 +55,7 @@ export function createServer(): McpServer {
       name,
       { description, inputSchema: params, outputSchema: result, annotations: REGISTRY_TOOL_ANNOTATIONS },
       // McpServer calls it only with params that passed the check.
-      handlers[name as RegistryToolName] as (params: unknown) => CallToolResult,
+      handlers[name as RegistryToolName] as (params: unknown) => CallToolResult | Promise<CallToolResult>,
     );
   }
   return server;
