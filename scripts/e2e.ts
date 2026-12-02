@@ -1,6 +1,6 @@
 // Runs one whole sale on this machine, as an AI agent with the skill would: the
 // registry with its test data, and Example Pets, the sandbox seller that the customer names. It calls
-// each tool in the order of section 1.2 of the spec, checks each result against
+// each tool in the order of section 1.3 of the spec, checks each result against
 // schema.json, confirms the answers in the form of section 9.1 as the host would,
 // and opens the continue_url of an offer as the customer. On the way it checks rules
 // of a live server that the examples cannot show (open point 10).

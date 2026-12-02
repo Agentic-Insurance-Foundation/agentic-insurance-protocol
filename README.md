@@ -32,7 +32,7 @@ MCP does not cover what insurance regulation asks for:
 |---|---|
 | A seller or an insurer with an MCP server | The specification, [`docs/0.1/spec.mdx`](docs/0.1/spec.mdx), then the types in [`spec/schema.ts`](spec/schema.ts) |
 | A seller that builds its MCP server | The skill and the template in [`skills/install-aip-seller-mcp/`](skills/install-aip-seller-mcp/). Or tell your AI agent: "Install the AIP seller MCP server from docs.agenticinsuranceprotocol.org/install.md" |
-| A maker of an AI assistant | The AIP skill in [`skills/`](skills/) |
+| An AI lab | The AIP skill in [`skills/`](skills/) |
 | A regulator | The rules of your country in [`skills/agentic-insurance-protocol/references/countries/`](skills/agentic-insurance-protocol/references/countries/) |
 | The operator of a registry | [`docs/0.1/registry.mdx`](docs/0.1/registry.mdx), then [`registry/src/schema.ts`](registry/src/schema.ts) |
 

@@ -11,6 +11,8 @@ Draft 0.1 covers the sale only. Servicing after the sale comes in a later draft.
 
 AIP is an extension of MCP, which carries every call. It needs no other protocol, and it defines only what is specific to insurance.
 
+AIP also works with [PAP](https://personalagentprotocol.org/docs/1.0/spec), the Personal Agent Protocol. PAP tells a seller which AI agent calls it, and can sign the customer in. AIP adds the rules of an insurance sale on top. A seller that uses PAP lists AIP as an extension in its `poppy.json`, and a seller or an AI agent can use AIP with PAP or without it. [AIP with PAP](/0.1/spec#1-4-aip-with-pap) gives the rules.
+
 Status: **draft 0.1**. A later draft can break this one until 1.0.
 
 Countries: draft 0.1 supports three countries at launch, the United States, the United Kingdom and France. They show the logic on three legal systems. The rules of the customer's country apply, where the customer lives and where the insured good is, whatever the seller's country. The tools and the types do not depend on a country, so a new country needs only its public registers in the [registry](/0.1/registry) and its rules file in the [skill](/0.1/skill). Until then, the AI agent tells the customer that AIP does not support that country yet.
@@ -37,6 +39,6 @@ MCP does not cover what insurance regulation asks for:
 |---|---|
 | A seller or an insurer with an MCP server | The [specification](/0.1/spec), then the [schema reference](/0.1/reference) |
 | A seller that builds its MCP server | The skill and the template in [`skills/install-aip-seller-mcp/`](https://github.com/Agentic-Insurance-Foundation/agentic-insurance-protocol/tree/main/skills/install-aip-seller-mcp). Or tell your AI agent: "Install the AIP seller MCP server from docs.agenticinsuranceprotocol.org/install.md" |
-| A maker of an AI assistant | The [AIP skill](/0.1/skill) |
+| An AI lab | The [AIP skill](/0.1/skill) |
 | A regulator | The rules of your country: [France](/0.1/skill/fr), the [United Kingdom](/0.1/skill/gb) or the [United States](/0.1/skill/us) |
 | The operator of a registry | The [registry](/0.1/registry), then the [schema reference](/0.1/reference#r1-common-types) |

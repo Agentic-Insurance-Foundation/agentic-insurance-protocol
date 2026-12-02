@@ -481,7 +481,7 @@ const COUNTRIES = [
 
 const ISSUE_FORMS = [
   { template: "1-feedback.yml", title: "Spec feedback", text: "A gap, an ambiguity or a risk in the schema or the rules." },
-  { template: "2-implementation-report.yml", title: "Implementation report", text: "What you ran into as the maker of an AI agent or as a seller." },
+  { template: "2-implementation-report.yml", title: "Implementation report", text: "What you ran into as an AI lab or as a seller." },
   { template: "4-proposal.yml", title: "New topic", text: "Something many implementations need that the draft does not cover." },
 ];
 
@@ -684,7 +684,7 @@ export default function Home() {
             {steps.length} steps of the skill. In the United Kingdom, Sam compares two sellers, and the AI agent must not rank their offers. A
             seller found on the web has no licence in France, so the AI agent stops before it sends any data.{" "}
             <a href={`${SKILL_HREF}#what-the-ai-agent-does`}>Read each step of the skill</a>, or{" "}
-            <a href={`${SPEC_HREF}#1-2-one-sale-call-by-call`}>every call of a sale</a>.
+            <a href={`${SPEC_HREF}#1-3-one-sale-call-by-call`}>every call of a sale</a>.
           </p>
         </SectionHead>
         <SaleStepper sales={sales(steps)} />
