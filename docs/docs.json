@@ -36,13 +36,12 @@
         "version": "Draft 0.1",
         "tabs": [
           { "tab": "Introduction", "pages": ["introduction"] },
-          { "tab": "Install", "pages": ["install"] },
+          {
+            "tab": "Install",
+            "pages": ["install", "0.1/skill", { "group": "Country rules", "pages": ["0.1/skill/fr", "0.1/skill/gb", "0.1/skill/us"] }]
+          },
           { "tab": "Specification", "pages": ["0.1/spec"] },
           { "tab": "Registry", "pages": ["0.1/registry"] },
-          {
-            "tab": "AIP skill",
-            "pages": ["0.1/skill", { "group": "Country rules", "pages": ["0.1/skill/fr", "0.1/skill/gb", "0.1/skill/us"] }]
-          },
           { "tab": "Evaluation", "pages": ["0.1/evaluation"] },
           { "tab": "Reference", "pages": ["0.1/reference", "0.1/example"] }
         ]
