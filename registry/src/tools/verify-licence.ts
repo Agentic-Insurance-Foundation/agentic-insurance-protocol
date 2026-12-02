@@ -70,7 +70,7 @@ export async function checkLicence(params: VerifyLicenceParams): Promise<VerifyL
     return fail(`The registry could not read a valid aip.json at ${file}. Send no answers to this seller.`);
   }
   if (claim.seller.domain !== domain) {
-    return fail(`The aip.json at ${file} is about ${claim.seller.domain}, not ${domain}. It is a copy, so send no answers to its server.`);
+    return fail(`The aip.json at ${file} is about another domain, not ${domain}. It is a copy, so send no answers to its server.`);
   }
 
   const done = (fields: Pick<VerifyLicenceResult, "subject" | "licences" | "outcome">): VerifyLicenceResult => ({
@@ -117,7 +117,7 @@ export async function checkLicence(params: VerifyLicenceParams): Promise<VerifyL
       check: {
         country: identifier.country,
         regulator: register?.regulator ?? "unknown",
-        register: register?.register ?? identifier.register ?? "unknown",
+        register: register?.register ?? "unknown",
         identifier_type: identifier.identifier_type,
         identifier: identifier.identifier,
         status: "not_found",
@@ -163,7 +163,9 @@ export async function checkLicence(params: VerifyLicenceParams): Promise<VerifyL
     listed,
   };
 
-  const holder = basis?.entry && linked(basis) ? basis.entry.legal_name : legalName;
+  // A message holds only text from the registers, the params or the registry: never text that the
+  // seller wrote in its aip.json, which the AI agent would pass to the customer as the registry's words.
+  const holder = basis?.entry && linked(basis) ? basis.entry.legal_name : domain;
   const place = params.subdivision ?? where;
   let outcome: LicenceVerdict;
   if (licensed) {
@@ -193,9 +195,9 @@ export async function checkLicence(params: VerifyLicenceParams): Promise<VerifyL
       ? `Its entry ${entry.identifier} in ${entry.register} ended on ${entry.valid_until}, and its status is now ${entry.status}.`
       : `Its entry ${entry?.identifier} in ${entry?.register} is ${entry?.status}.`;
     const messages: Record<NotLicensedReason, string> = {
-      no_entry: `${entry?.register} has no entry with the number ${entry?.identifier}, and no entry in the name of ${legalName}. This seller is not registered to sell insurance in ${where}.`,
+      no_entry: `${entry?.register} has no entry with the number that ${domain} claims in its aip.json. This seller is not registered to sell insurance in ${where}.`,
       licence_not_active: `${holder} holds no active licence in ${place}. ${ended}${elsewhere.length ? ` It holds an active licence in ${elsewhere.join(", ")}, which does not cover a customer in ${place}.` : ""}`,
-      name_mismatch: `The entry ${entry?.identifier} in ${entry?.register} is in the name of ${entry?.name_in_register}, not ${legalName}.`,
+      name_mismatch: `The entry ${entry?.identifier} in ${entry?.register} is in the name of ${entry?.name_in_register}, not the legal name that ${domain} gives in its aip.json.`,
       subdivision_not_covered: `${holder} holds an active licence in ${entry?.subdivisions?.join(", ")}, but not in ${params.subdivision}.`,
       line_not_covered: `${holder} holds an active licence, but its categories do not cover ${params.line}.`,
     };

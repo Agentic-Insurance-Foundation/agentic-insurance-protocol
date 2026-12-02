@@ -117,8 +117,8 @@ export type AipDocument = z.infer<typeof AipDocument>;
 
 export const DomainName = z
   .string()
-  .regex(/^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/)
-  .describe('Host name, lower case, with no scheme, port or path, for example "pets.example.com".');
+  .regex(/^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*\.[a-z]([a-z0-9-]*[a-z0-9])?$/)
+  .describe('Host name, lower case, with no scheme, port or path, for example "pets.example.com". Its last label starts with a letter, so an IP address is not a host name.');
 export type DomainName = z.infer<typeof DomainName>;
 
 export const RegisterIdentifier = z
