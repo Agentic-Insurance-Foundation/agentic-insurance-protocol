@@ -8,12 +8,8 @@ export const TOOLS = {
     "description": "Who sells: the legal name, the domain, the licences and the AIP settings of this seller. The licences are a claim. Check them with the AIP registry.",
     "readOnlyHint": true
   },
-  "list_products": {
-    "description": "The products, each with its underwriting scope, its tiers and its documents, and no price. Filter by country, subdivision, line, insured family and kind. Read the conditions of the scope before you ask the customer any question.",
-    "readOnlyHint": true
-  },
   "quote": {
-    "description": "Price a product. Send all the answers you have, even none. When answers are missing, the result gives the questions as a JSON Schema and the missing answers. When all answers are in, the customer confirms them in a form that the host shows, and only then the result gives the offers, or the reason for no offer. Each offer has a continue_url, where the customer continues on the seller's site to sign and pay. The price of an offer can change after the insurer's checks.",
+    "description": "Price a risk. Send every answer you have in each call, with line and country from get_distributor. When answers are missing, the result gives the questions as a JSON Schema and the missing answers. When all answers are in, the customer confirms them in a form that the host shows, and only then the result gives the offers, or the reason for no offer. Each offer has a continue_url, where the customer continues on the seller's site to sign and pay. The price of an offer can change after the insurer's checks.",
     "readOnlyHint": true
   }
 };
@@ -39,194 +35,35 @@ export const DISTRIBUTOR = {
       "verification_url": "https://www.orias.fr/"
     }
   ],
-  "countries": [
-    "FR"
+  "lines": [
+    {
+      "line": "pet",
+      "countries": [
+        "FR"
+      ]
+    }
   ],
   "complaints_url": "https://pets.example.com/complaints",
   "aip": {
-    "version": "0.1",
-    "lines": [
-      "pet"
-    ],
-    "countries": [
-      "FR"
-    ]
+    "version": "0.1"
   }
 };
-
-export const PRODUCTS = [
-  {
-    "product_id": "pet-fr-essentiel",
-    "name": "Essentiel",
-    "line": "pet",
-    "provider": {
-      "name": "Example Mutual",
-      "legal_name": "Example Mutual Assurances SA",
-      "role": "insurer",
-      "domain": "mutual.example.com",
-      "lei": "EXAMPLEMUTUAL0000042",
-      "licences": [
-        {
-          "country": "FR",
-          "regulator": "ACPR",
-          "register": "REGAFI",
-          "identifier_type": "lei",
-          "identifier": "EXAMPLEMUTUAL0000042",
-          "role": "insurer",
-          "verification_url": "https://www.regafi.fr/"
-        }
-      ]
-    },
-    "underwriting_scope": {
-      "geography": {
-        "countries": [
-          "FR"
-        ]
-      },
-      "insured": [
-        {
-          "family": "pet",
-          "kinds": [
-            "cat",
-            "dog"
-          ]
-        }
-      ],
-      "conditions": [
-        "The pet lives with the subscriber, in France.",
-        "The pet is identified by a microchip or a tattoo.",
-        "Not for a dog of category 1 or 2 under French law (attack, guard and defence dogs).",
-        "Not for a pet kept for breeding or for professional use."
-      ]
-    },
-    "summary": "Pays back the vet costs of a cat or a dog after an accident or an illness, at 70% or 90%.",
-    "tiers": [
-      {
-        "key": "essentiel-70",
-        "name": "Essentiel 70",
-        "summary": "70% of the vet costs, up to 1,500 EUR a year.",
-        "cover": {
-          "included": [
-            "Accident",
-            "Illness",
-            "Surgery"
-          ],
-          "limits": [
-            {
-              "key": "vet_costs_per_year",
-              "label": "Vet costs per year",
-              "limit": {
-                "amount": "1500.00",
-                "currency": "EUR"
-              },
-              "reimbursement_rate": 0.7
-            }
-          ],
-          "excess": {
-            "amount": "0.00",
-            "currency": "EUR"
-          },
-          "main_exclusions": [
-            "Pre-existing conditions"
-          ],
-          "waiting_periods": [
-            {
-              "applies_to": "Accident",
-              "days": 0
-            },
-            {
-              "applies_to": "Illness",
-              "days": 45
-            },
-            {
-              "applies_to": "Surgery",
-              "days": 45
-            }
-          ]
-        }
-      },
-      {
-        "key": "essentiel-90",
-        "name": "Essentiel 90",
-        "summary": "90% of the vet costs, up to 2,500 EUR a year.",
-        "cover": {
-          "included": [
-            "Accident",
-            "Illness",
-            "Surgery"
-          ],
-          "limits": [
-            {
-              "key": "vet_costs_per_year",
-              "label": "Vet costs per year",
-              "limit": {
-                "amount": "2500.00",
-                "currency": "EUR"
-              },
-              "reimbursement_rate": 0.9
-            }
-          ],
-          "excess": {
-            "amount": "0.00",
-            "currency": "EUR"
-          },
-          "main_exclusions": [
-            "Pre-existing conditions"
-          ],
-          "waiting_periods": [
-            {
-              "applies_to": "Accident",
-              "days": 0
-            },
-            {
-              "applies_to": "Illness",
-              "days": 45
-            },
-            {
-              "applies_to": "Surgery",
-              "days": 45
-            }
-          ]
-        }
-      }
-    ],
-    "options": [
-      {
-        "key": "prevention",
-        "label": "Forfait prévention",
-        "price": {
-          "amount": {
-            "amount": "3.00",
-            "currency": "EUR"
-          },
-          "period": "month",
-          "taxes_included": true
-        }
-      }
-    ],
-    "documents": [
-      {
-        "type": "ipid",
-        "title": "IPID Example Pets Essentiel",
-        "url": "https://pets.example.com/docs/ipid-essentiel-2026-09.pdf",
-        "required_before_commitment": true
-      },
-      {
-        "type": "general_conditions",
-        "title": "Conditions générales",
-        "url": "https://pets.example.com/docs/cg-2026-09.pdf",
-        "required_before_commitment": true
-      }
-    ]
-  }
-];
 
 export const ANSWERS_SCHEMA = {
   "type": "object",
   "properties": {
+    "line": {
+      "type": "string",
+      "enum": [
+        "pet"
+      ],
+      "description": "The line of insurance."
+    },
     "country": {
       "type": "string",
-      "pattern": "^[A-Z]{2}$",
+      "enum": [
+        "FR"
+      ],
       "description": "Country where the pet lives."
     },
     "postal_code": {
@@ -280,6 +117,7 @@ export const ANSWERS_SCHEMA = {
     }
   },
   "required": [
+    "line",
     "country",
     "postal_code",
     "species",
@@ -295,8 +133,8 @@ export const ANSWERS_SCHEMA = {
 export const OFFERS = [
   {
     "offer_id": "of-3c81",
-    "product_id": "pet-fr-essentiel",
-    "tier": "essentiel-70",
+    "product_name": "Essentiel",
+    "tier_name": "Essentiel 70",
     "provider": {
       "name": "Example Mutual",
       "legal_name": "Example Mutual Assurances SA",
@@ -384,8 +222,8 @@ export const OFFERS = [
   },
   {
     "offer_id": "of-3c82",
-    "product_id": "pet-fr-essentiel",
-    "tier": "essentiel-90",
+    "product_name": "Essentiel",
+    "tier_name": "Essentiel 90",
     "provider": {
       "name": "Example Mutual",
       "legal_name": "Example Mutual Assurances SA",

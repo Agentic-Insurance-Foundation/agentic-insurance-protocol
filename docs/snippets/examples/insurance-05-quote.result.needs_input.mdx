@@ -6,9 +6,18 @@
   "answers_schema": {
     "type": "object",
     "properties": {
+      "line": {
+        "type": "string",
+        "enum": [
+          "pet"
+        ],
+        "description": "The line of insurance."
+      },
       "country": {
         "type": "string",
-        "pattern": "^[A-Z]{2}$",
+        "enum": [
+          "FR"
+        ],
         "description": "Country where the pet lives."
       },
       "postal_code": {
@@ -62,6 +71,7 @@
       }
     },
     "required": [
+      "line",
       "country",
       "postal_code",
       "species",

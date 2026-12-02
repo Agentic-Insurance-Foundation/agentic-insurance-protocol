@@ -64,29 +64,11 @@ function createServer(): McpServer {
   server.registerTool("get_distributor", { ...tool("get_distributor"), inputSchema: z.object({}) }, () => run(() => sale.distributor));
 
   server.registerTool(
-    "list_products",
-    {
-      ...tool("list_products"),
-      inputSchema: z.object({
-        country: z.string().optional(),
-        subdivision: z.string().optional(),
-        line: z.string().optional(),
-        insured_family: z.string().optional(),
-        insured_kind: z.string().optional(),
-        language: z.string().optional(),
-      }),
-    },
-    (params) => run(() => sale.listProducts(params)),
-  );
-
-  server.registerTool(
     "quote",
     {
       ...tool("quote"),
       inputSchema: z.object({
-        product_id: z.string(),
         answers: z.record(z.string(), z.unknown()),
-        options: z.array(z.string()).optional(),
         language: z.string().optional(),
       }),
     },

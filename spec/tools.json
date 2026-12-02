@@ -69,7 +69,6 @@
                   "rate_limited",
                   "unavailable",
                   "not_licensed",
-                  "product_not_found",
                   "confirmation_unavailable",
                   "answers_not_confirmed"
                 ]
@@ -80,26 +79,10 @@
                   "version": {
                     "type": "string",
                     "description": "Protocol version the server implements, \"major.minor\", for example \"0.1\". Until 1.0, a client MUST treat a different minor version as a different protocol."
-                  },
-                  "lines": {
-                    "type": "array",
-                    "items": {
-                      "$ref": "#/$defs/ProductLine"
-                    },
-                    "description": "Product lines the server can quote."
-                  },
-                  "countries": {
-                    "type": "array",
-                    "items": {
-                      "$ref": "#/$defs/CountryCode"
-                    },
-                    "description": "Countries where the server's products are sold."
                   }
                 },
                 "required": [
-                  "version",
-                  "lines",
-                  "countries"
+                  "version"
                 ],
                 "description": "Settings object of the extension. A server puts it under `capabilities.extensions[\"org.agenticinsuranceprotocol/aip\"]` in its MCP `server/discover` response, and in its `AipDocument`."
               },
@@ -107,6 +90,34 @@
                 "type": "string",
                 "description": "ISO 3166-1 alpha-2 country code, upper case.",
                 "pattern": "^[A-Z]{2}$"
+              },
+              "DistributorLine": {
+                "type": "object",
+                "properties": {
+                  "line": {
+                    "$ref": "#/$defs/ProductLine"
+                  },
+                  "countries": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/CountryCode"
+                    },
+                    "description": "Countries where the seller sells this line. At least one.",
+                    "minItems": 1
+                  },
+                  "subdivisions": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/SubdivisionCode"
+                    },
+                    "description": "Subdivisions where the seller sells this line, for example US states. Each one MUST belong to a country in `countries`. Omit when the seller sells in the whole of each country."
+                  }
+                },
+                "required": [
+                  "line",
+                  "countries"
+                ],
+                "description": "One line that the seller quotes through AIP, and where."
               },
               "DistributorRole": {
                 "anyOf": [
@@ -183,13 +194,15 @@
                     "items": {
                       "$ref": "#/$defs/Licence"
                     },
-                    "description": "Every licence the seller relies on to sell the listed products."
+                    "description": "Every licence the seller relies on to sell on the lines of `lines`."
                   },
-                  "countries": {
+                  "lines": {
                     "type": "array",
                     "items": {
-                      "$ref": "#/$defs/CountryCode"
-                    }
+                      "$ref": "#/$defs/DistributorLine"
+                    },
+                    "description": "The lines that the seller quotes through AIP, each with the countries where it sells. The agent calls `quote` only with a line and a country of this list. At least one.",
+                    "minItems": 1
                   },
                   "complaints_url": {
                     "$ref": "#/$defs/Url",
@@ -205,7 +218,7 @@
                   "domain",
                   "roles",
                   "licences",
-                  "countries",
+                  "lines",
                   "aip"
                 ]
               },
@@ -307,737 +320,59 @@
           }
         },
         {
-          "name": "list_products",
-          "description": "The products, each with its underwriting scope, its tiers and its documents, and no price. Filter by country, subdivision, line, insured family and kind. Read the conditions of the scope before you ask the customer any question.",
-          "inputSchema": {
-            "type": "object",
-            "properties": {
-              "country": {
-                "$ref": "#/$defs/CountryCode"
-              },
-              "subdivision": {
-                "$ref": "#/$defs/SubdivisionCode",
-                "description": "Products that cover this subdivision."
-              },
-              "line": {
-                "$ref": "#/$defs/ProductLine"
-              },
-              "insured_family": {
-                "$ref": "#/$defs/InsuredFamily",
-                "description": "Products that insure this family."
-              },
-              "insured_kind": {
-                "type": "string",
-                "description": "Products that insure this kind of `insured_family`, for example \"cat\". A product matches when its insured type of that family lists the kind, or lists no kinds. Give it with `insured_family`."
-              },
-              "language": {
-                "$ref": "#/$defs/LanguageTag",
-                "description": "Language of the text in the result: names, summaries, conditions and documents."
-              },
-              "cursor": {
-                "type": "string"
-              }
-            },
-            "description": "Params of `list_products`. Each filter is optional. The server MUST return only the products whose line and underwriting scope match every filter given. With `country`, `subdivision`, `insured_family` and `insured_kind`, the filters cover the whole structured part of the scope, so the agent has only the `conditions` left to check.",
-            "$defs": {
-              "CountryCode": {
-                "type": "string",
-                "description": "ISO 3166-1 alpha-2 country code, upper case.",
-                "pattern": "^[A-Z]{2}$"
-              },
-              "InsuredFamily": {
-                "type": "string",
-                "description": "Family of what a product insures: a kind of person, or a kind of good. Servers SHOULD use a value of `KnownInsuredFamily`. Other values MUST be lower case with underscores.",
-                "pattern": "^[a-z][a-z0-9_]*$"
-              },
-              "LanguageTag": {
-                "type": "string",
-                "description": "BCP 47 language tag, for example `fr` or `en-GB`.",
-                "pattern": "^[a-zA-Z]{2,3}(-[a-zA-Z0-9]{2,8})*$"
-              },
-              "ProductLine": {
-                "type": "string",
-                "description": "Product line. Servers SHOULD use a value of `KnownProductLine`. Other values MUST be lower case with underscores.",
-                "pattern": "^[a-z][a-z0-9_]*$"
-              },
-              "SubdivisionCode": {
-                "type": "string",
-                "description": "ISO 3166-2 subdivision code, upper case, for example \"US-CA\" for California.",
-                "pattern": "^[A-Z]{2}-[A-Z0-9]{1,3}$"
-              }
-            }
-          },
-          "outputSchema": {
-            "type": "object",
-            "anyOf": [
-              {
-                "$ref": "#/$defs/ListProductsResult"
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "error": {
-                    "$ref": "#/$defs/AipError"
-                  }
-                },
-                "required": [
-                  "error"
-                ]
-              }
-            ],
-            "$defs": {
-              "AipError": {
-                "type": "object",
-                "properties": {
-                  "code": {
-                    "$ref": "#/$defs/AipErrorCode"
-                  },
-                  "message": {
-                    "type": "string"
-                  },
-                  "fields": {
-                    "type": "array",
-                    "items": {
-                      "$ref": "#/$defs/FieldIssue"
-                    }
-                  },
-                  "retryable": {
-                    "type": "boolean",
-                    "description": "True when the same call can succeed later with no change, as for `rate_limited` and `unavailable`."
-                  },
-                  "retry_after_seconds": {
-                    "type": "number",
-                    "description": "When the agent SHOULD retry, when `retryable` is true."
-                  }
-                },
-                "required": [
-                  "code",
-                  "message",
-                  "retryable"
-                ],
-                "description": "Error returned in an MCP tool result with `isError: true`, in `structuredContent.error`, with the same JSON as text in `content`."
-              },
-              "AipErrorCode": {
-                "type": "string",
-                "enum": [
-                  "invalid_params",
-                  "rate_limited",
-                  "unavailable",
-                  "not_licensed",
-                  "product_not_found",
-                  "confirmation_unavailable",
-                  "answers_not_confirmed"
-                ]
-              },
-              "CountryCode": {
-                "type": "string",
-                "description": "ISO 3166-1 alpha-2 country code, upper case.",
-                "pattern": "^[A-Z]{2}$"
-              },
-              "CoverLimit": {
-                "type": "object",
-                "properties": {
-                  "key": {
-                    "type": "string",
-                    "description": "Stable key, for example \"vet_costs_per_year\"."
-                  },
-                  "label": {
-                    "type": "string"
-                  },
-                  "limit": {
-                    "$ref": "#/$defs/Money"
-                  },
-                  "reimbursement_rate": {
-                    "type": "number",
-                    "description": "Share of a claim paid back, from 0 to 1. Used by pet and health cover."
-                  }
-                },
-                "required": [
-                  "key",
-                  "label"
-                ]
-              },
-              "CoverSummary": {
-                "type": "object",
-                "properties": {
-                  "included": {
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    },
-                    "description": "Covers included, as short labels."
-                  },
-                  "limits": {
-                    "type": "array",
-                    "items": {
-                      "$ref": "#/$defs/CoverLimit"
-                    }
-                  },
-                  "excess": {
-                    "$ref": "#/$defs/Money"
-                  },
-                  "excess_basis": {
-                    "$ref": "#/$defs/ExcessBasis",
-                    "description": "What the excess applies to. Required when `excess` is above zero."
-                  },
-                  "main_exclusions": {
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    },
-                    "description": "Main exclusions. The full list is in the documents."
-                  },
-                  "waiting_periods": {
-                    "type": "array",
-                    "items": {
-                      "$ref": "#/$defs/WaitingPeriod"
-                    },
-                    "description": "The waiting period of each cover. Each `applies_to` MUST be a label of `included`. Give 0 days for a cover that starts at once, so that the wait of an illness does not read as the wait of an accident."
-                  }
-                },
-                "required": [
-                  "included"
-                ]
-              },
-              "CurrencyCode": {
-                "type": "string",
-                "description": "ISO 4217 currency code.",
-                "pattern": "^[A-Z]{3}$"
-              },
-              "Decimal": {
-                "type": "string",
-                "description": "A decimal number as a string, so that no value is lost to floating point, for example \"12.90\".",
-                "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
-              },
-              "DistributorRole": {
-                "anyOf": [
-                  {
-                    "$ref": "#/$defs/ProviderRole"
-                  },
-                  {
-                    "type": "string",
-                    "const": "broker"
-                  },
-                  {
-                    "type": "string",
-                    "const": "agent"
-                  },
-                  {
-                    "type": "string",
-                    "const": "mga"
-                  },
-                  {
-                    "type": "string",
-                    "const": "comparator"
-                  }
-                ],
-                "description": "Role of a party in the distribution chain. The provider roles are in `ProviderRole`."
-              },
-              "DocumentType": {
-                "type": "string",
-                "enum": [
-                  "pre_contract_information",
-                  "terms_of_business",
-                  "other",
-                  "ipid",
-                  "general_conditions",
-                  "demands_and_needs"
-                ],
-                "description": "Kind of document."
-              },
-              "ExcessBasis": {
-                "type": "string",
-                "enum": [
-                  "per_claim",
-                  "per_year",
-                  "per_condition"
-                ],
-                "description": "What one excess applies to."
-              },
-              "FieldIssue": {
-                "type": "object",
-                "properties": {
-                  "field": {
-                    "type": "string"
-                  },
-                  "issue": {
-                    "type": "string",
-                    "enum": [
-                      "missing",
-                      "invalid",
-                      "not_accepted"
-                    ]
-                  },
-                  "message": {
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "field",
-                  "issue"
-                ]
-              },
-              "Geography": {
-                "type": "object",
-                "properties": {
-                  "countries": {
-                    "type": "array",
-                    "items": {
-                      "$ref": "#/$defs/CountryCode"
-                    },
-                    "description": "Countries the product covers. At least one.",
-                    "minItems": 1
-                  },
-                  "subdivisions": {
-                    "type": "array",
-                    "items": {
-                      "$ref": "#/$defs/SubdivisionCode"
-                    },
-                    "description": "Subdivisions the product covers, for example US states. Each one MUST belong to a country in `countries`. The product covers the whole of each country that has no subdivision in this list."
-                  }
-                },
-                "required": [
-                  "countries"
-                ],
-                "description": "Where the insured person lives, or where the insured good is."
-              },
-              "InsuranceDocument": {
-                "type": "object",
-                "properties": {
-                  "type": {
-                    "$ref": "#/$defs/DocumentType"
-                  },
-                  "title": {
-                    "type": "string"
-                  },
-                  "url": {
-                    "$ref": "#/$defs/Url"
-                  },
-                  "required_before_commitment": {
-                    "type": "boolean",
-                    "description": "True when the law requires that the customer receives this document before they commit, for example the IPID."
-                  }
-                },
-                "required": [
-                  "type",
-                  "title",
-                  "url",
-                  "required_before_commitment"
-                ],
-                "description": "A document of a product or of an offer. `list_products` gives the documents of each product in `Product.documents`, and `quote` the documents of each offer in `Offer.documents`."
-              },
-              "InsuredFamily": {
-                "type": "string",
-                "description": "Family of what a product insures: a kind of person, or a kind of good. Servers SHOULD use a value of `KnownInsuredFamily`. Other values MUST be lower case with underscores.",
-                "pattern": "^[a-z][a-z0-9_]*$"
-              },
-              "InsuredType": {
-                "type": "object",
-                "properties": {
-                  "family": {
-                    "$ref": "#/$defs/InsuredFamily"
-                  },
-                  "kinds": {
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    },
-                    "description": "Kinds that the product covers, for example \"cat\" and \"dog\". Omit when it covers every kind."
-                  }
-                },
-                "required": [
-                  "family"
-                ],
-                "description": "A family of insured, and the kinds of it that a product covers."
-              },
-              "Lei": {
-                "type": "string",
-                "description": "Legal Entity Identifier (ISO 17442): 18 letters or digits, then 2 check digits.",
-                "pattern": "^[A-Z0-9]{18}[0-9]{2}$"
-              },
-              "Licence": {
-                "type": "object",
-                "properties": {
-                  "country": {
-                    "$ref": "#/$defs/CountryCode"
-                  },
-                  "regulator": {
-                    "type": "string",
-                    "description": "Supervising authority, for example \"ACPR\", \"FCA\", or a US state insurance department."
-                  },
-                  "register": {
-                    "type": "string",
-                    "description": "Name of the public register, for example \"ORIAS\", \"REGAFI\", \"FCA Register\", \"NIPR\"."
-                  },
-                  "identifier_type": {
-                    "$ref": "#/$defs/RegisterIdentifierType"
-                  },
-                  "identifier": {
-                    "type": "string"
-                  },
-                  "role": {
-                    "$ref": "#/$defs/DistributorRole"
-                  },
-                  "categories": {
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    },
-                    "description": "Register categories, for example ORIAS \"COA\" (insurance broker) or \"AGA\" (tied insurance agent)."
-                  },
-                  "subdivisions": {
-                    "type": "array",
-                    "items": {
-                      "$ref": "#/$defs/SubdivisionCode"
-                    },
-                    "description": "Subdivisions where the licence applies, for example US states as ISO 3166-2 codes (\"US-CA\"). Omit when the licence covers the whole country."
-                  },
-                  "verification_url": {
-                    "$ref": "#/$defs/Url",
-                    "description": "Public page where anyone can check the entry."
-                  }
-                },
-                "required": [
-                  "country",
-                  "regulator",
-                  "register",
-                  "identifier_type",
-                  "identifier",
-                  "role"
-                ],
-                "description": "One entry in a public register that gives the right to sell a product, or to carry its risk."
-              },
-              "ListProductsResult": {
-                "type": "object",
-                "properties": {
-                  "products": {
-                    "type": "array",
-                    "items": {
-                      "$ref": "#/$defs/Product"
-                    }
-                  },
-                  "next_cursor": {
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "products"
-                ]
-              },
-              "Money": {
-                "type": "object",
-                "properties": {
-                  "amount": {
-                    "$ref": "#/$defs/Decimal"
-                  },
-                  "currency": {
-                    "$ref": "#/$defs/CurrencyCode"
-                  }
-                },
-                "required": [
-                  "amount",
-                  "currency"
-                ]
-              },
-              "Premium": {
-                "type": "object",
-                "properties": {
-                  "amount": {
-                    "$ref": "#/$defs/Money"
-                  },
-                  "period": {
-                    "$ref": "#/$defs/PremiumPeriod"
-                  },
-                  "taxes_included": {
-                    "type": "boolean",
-                    "description": "True when taxes and mandatory levies are in `amount`."
-                  }
-                },
-                "required": [
-                  "amount",
-                  "period",
-                  "taxes_included"
-                ]
-              },
-              "PremiumPeriod": {
-                "type": "string",
-                "enum": [
-                  "month",
-                  "quarter",
-                  "half_year",
-                  "year",
-                  "single"
-                ]
-              },
-              "Product": {
-                "type": "object",
-                "properties": {
-                  "product_id": {
-                    "type": "string"
-                  },
-                  "name": {
-                    "type": "string"
-                  },
-                  "line": {
-                    "$ref": "#/$defs/ProductLine"
-                  },
-                  "provider": {
-                    "$ref": "#/$defs/ProviderRef",
-                    "description": "Provider of the product, when it is not the seller. A seller MAY leave it out, for example a marketplace whose offers name the insurer."
-                  },
-                  "underwriting_scope": {
-                    "$ref": "#/$defs/UnderwritingScope",
-                    "description": "The risks the product can cover. A product MUST publish it."
-                  },
-                  "summary": {
-                    "type": "string"
-                  },
-                  "tiers": {
-                    "type": "array",
-                    "items": {
-                      "$ref": "#/$defs/ProductTier"
-                    },
-                    "description": "The tiers of the product, each with its cover and no price, for example \"Bronze\", \"Silver\" and \"Gold\". A product with one level of cover has one tier. `quote` gives one offer for each tier that can cover the customer.",
-                    "minItems": 1
-                  },
-                  "options": {
-                    "type": "array",
-                    "items": {
-                      "$ref": "#/$defs/ProductOption"
-                    },
-                    "description": "Options the customer can add to a tier (optional covers, extra services)."
-                  },
-                  "documents": {
-                    "type": "array",
-                    "items": {
-                      "$ref": "#/$defs/InsuranceDocument"
-                    },
-                    "description": "The documents of the product, such as the IPID and the general conditions."
-                  }
-                },
-                "required": [
-                  "product_id",
-                  "name",
-                  "line",
-                  "underwriting_scope",
-                  "summary",
-                  "tiers",
-                  "documents"
-                ]
-              },
-              "ProductLine": {
-                "type": "string",
-                "description": "Product line. Servers SHOULD use a value of `KnownProductLine`. Other values MUST be lower case with underscores.",
-                "pattern": "^[a-z][a-z0-9_]*$"
-              },
-              "ProductOption": {
-                "type": "object",
-                "properties": {
-                  "key": {
-                    "type": "string"
-                  },
-                  "label": {
-                    "type": "string"
-                  },
-                  "price": {
-                    "anyOf": [
-                      {
-                        "$ref": "#/$defs/Premium"
-                      },
-                      {
-                        "$ref": "#/$defs/Money"
-                      }
-                    ],
-                    "description": "Cost of the option, in the same form as the main price."
-                  }
-                },
-                "required": [
-                  "key",
-                  "label"
-                ],
-                "description": "An option the customer can add (optional cover, extra service)."
-              },
-              "ProductTier": {
-                "type": "object",
-                "properties": {
-                  "key": {
-                    "type": "string",
-                    "description": "Stable key, unique in the product, for example \"gold\". `Offer.tier` gives it."
-                  },
-                  "name": {
-                    "type": "string",
-                    "description": "Name of the tier, for example \"Gold\", \"Tous risques\" or \"Band B\"."
-                  },
-                  "summary": {
-                    "type": "string",
-                    "description": "What the tier is for, in plain words."
-                  },
-                  "cover": {
-                    "$ref": "#/$defs/CoverSummary"
-                  }
-                },
-                "required": [
-                  "key",
-                  "name",
-                  "cover"
-                ],
-                "description": "One level of cover of a product. The price comes only from `quote`, because it depends on the customer."
-              },
-              "ProviderRef": {
-                "type": "object",
-                "properties": {
-                  "name": {
-                    "type": "string"
-                  },
-                  "legal_name": {
-                    "type": "string"
-                  },
-                  "role": {
-                    "$ref": "#/$defs/ProviderRole"
-                  },
-                  "domain": {
-                    "type": "string",
-                    "description": "Domain the provider controls."
-                  },
-                  "lei": {
-                    "$ref": "#/$defs/Lei",
-                    "description": "Legal Entity Identifier, when the provider has one."
-                  },
-                  "licences": {
-                    "type": "array",
-                    "items": {
-                      "$ref": "#/$defs/Licence"
-                    },
-                    "description": "The register entries that allow the provider to carry the risk, for example its authorisation as an insurer."
-                  }
-                },
-                "required": [
-                  "name",
-                  "role"
-                ],
-                "description": "The party that carries the risk. The licensed seller answers for the insurers it places cover with, so an agent does not check their licences. The customer still has to know who insures them before they commit."
-              },
-              "ProviderRole": {
-                "type": "string",
-                "const": "insurer",
-                "description": "Role of the party that carries the risk."
-              },
-              "RegisterIdentifierType": {
-                "type": "string",
-                "enum": [
-                  "orias_number",
-                  "siren",
-                  "fca_frn",
-                  "npn",
-                  "naic_cocode",
-                  "lei",
-                  "other"
-                ],
-                "description": "Kind of public register identifier."
-              },
-              "SubdivisionCode": {
-                "type": "string",
-                "description": "ISO 3166-2 subdivision code, upper case, for example \"US-CA\" for California.",
-                "pattern": "^[A-Z]{2}-[A-Z0-9]{1,3}$"
-              },
-              "UnderwritingScope": {
-                "type": "object",
-                "properties": {
-                  "geography": {
-                    "$ref": "#/$defs/Geography"
-                  },
-                  "insured": {
-                    "type": "array",
-                    "items": {
-                      "$ref": "#/$defs/InsuredType"
-                    },
-                    "description": "What the product insures. At least one.",
-                    "minItems": 1
-                  },
-                  "conditions": {
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    },
-                    "description": "The conditions that a machine cannot check, in plain words, for example \"Houses built after 1950 only\" or \"Not for people over 70\". Empty when there are none. An agent SHOULD check them against what the customer said before it quotes, and ask the customer when it is not sure."
-                  }
-                },
-                "required": [
-                  "geography",
-                  "insured",
-                  "conditions"
-                ],
-                "description": "The risks a product can cover. `list_products` gives it with no customer data, so that an agent can drop a product that cannot cover the customer before it asks a question.\n\n`geography` and `insured` are the structured part. A server MUST NOT return an offer for a risk outside the structured part. An agent MUST NOT send answers to `quote` for a product whose structured part excludes the customer. `conditions` holds the rest."
-              },
-              "Url": {
-                "type": "string",
-                "format": "uri"
-              },
-              "WaitingPeriod": {
-                "type": "object",
-                "properties": {
-                  "applies_to": {
-                    "type": "string",
-                    "description": "The cover it applies to: a label of `included`, for example \"Illness\"."
-                  },
-                  "days": {
-                    "type": "number",
-                    "description": "Days after the start date. 0 when the cover starts at once."
-                  }
-                },
-                "required": [
-                  "applies_to",
-                  "days"
-                ],
-                "description": "The days after the start date before a claim for one cover is paid."
-              }
-            }
-          },
-          "annotations": {
-            "readOnlyHint": true,
-            "destructiveHint": false,
-            "idempotentHint": true
-          }
-        },
-        {
           "name": "quote",
-          "description": "Price a product. Send all the answers you have, even none. When answers are missing, the result gives the questions as a JSON Schema and the missing answers. When all answers are in, the customer confirms them in a form that the host shows, and only then the result gives the offers, or the reason for no offer. Each offer has a continue_url, where the customer continues on the seller's site to sign and pay. The price of an offer can change after the insurer's checks.",
+          "description": "Price a risk. Send every answer you have in each call, with line and country from get_distributor. When answers are missing, the result gives the questions as a JSON Schema and the missing answers. When all answers are in, the customer confirms them in a form that the host shows, and only then the result gives the offers, or the reason for no offer. Each offer has a continue_url, where the customer continues on the seller's site to sign and pay. The price of an offer can change after the insurer's checks.",
           "inputSchema": {
             "type": "object",
             "properties": {
-              "product_id": {
-                "type": "string"
-              },
               "answers": {
                 "$ref": "#/$defs/Answers",
-                "description": "The answers that the agent has. Empty in a first call that has none."
-              },
-              "options": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                },
-                "description": "Options the customer wants priced, by key (optional covers, extra services)."
+                "description": "Every answer that the agent has, in each call."
               },
               "language": {
                 "$ref": "#/$defs/LanguageTag"
               }
             },
             "required": [
-              "product_id",
               "answers"
             ],
-            "description": "Params of `quote`.\n\nThe agent sends the answers that it has, even none. When answers are missing, the server returns `needs_input` with the questions of the product and the missing fields. The agent asks the customer, and calls `quote` again with all the answers. This one loop replaces the tools that give the questions, and the multi-step flow tools (`action`, `stateUpdates`, `sessionId`) that most servers use.\n\nWhen the answers are complete and valid, the server asks the customer to confirm them before it prices (see `AnswersConfirmation`). The server keeps the confirmed answers with each offer, until its `valid_until`. The `continue_url` of the offer opens them on the seller's site, so the customer does not give them again.",
+            "description": "Params of `quote`.\n\nThe agent sends the answers that it has, with `line` and `country` from the first call. When answers are missing, the server returns `needs_input` with its questions and the missing fields. When `line`, `country` or `subdivision` is not one that `get_distributor` lists, the server returns `needs_input` with that field `not_accepted`. The agent asks the customer, and calls `quote` again with all the answers. This one loop replaces the tools that give the questions, and the multi-step flow tools (`action`, `stateUpdates`, `sessionId`) that most servers use.\n\nWhen the answers are complete and valid, the server asks the customer to confirm them before it prices (see `AnswersConfirmation`). The server keeps the confirmed answers with each offer, until its `valid_until`. The `continue_url` of the offer opens them on the seller's site, so the customer does not give them again.",
             "$defs": {
               "Answers": {
                 "type": "object",
+                "properties": {
+                  "line": {
+                    "$ref": "#/$defs/ProductLine"
+                  },
+                  "country": {
+                    "$ref": "#/$defs/CountryCode"
+                  },
+                  "subdivision": {
+                    "$ref": "#/$defs/SubdivisionCode"
+                  }
+                },
                 "additionalProperties": {},
-                "description": "Answers keyed by property name in `answers_schema`."
+                "description": "Answers keyed by property name in `answers_schema`. AIP fixes the names of three of them, so that every seller reads them the same way: `line`, a line of `get_distributor`; `country`, where the customer lives or where the insured good is; and `subdivision`, for example a US state."
+              },
+              "CountryCode": {
+                "type": "string",
+                "description": "ISO 3166-1 alpha-2 country code, upper case.",
+                "pattern": "^[A-Z]{2}$"
               },
               "LanguageTag": {
                 "type": "string",
                 "description": "BCP 47 language tag, for example `fr` or `en-GB`.",
                 "pattern": "^[a-zA-Z]{2,3}(-[a-zA-Z0-9]{2,8})*$"
+              },
+              "ProductLine": {
+                "type": "string",
+                "description": "Product line. Servers SHOULD use a value of `KnownProductLine`. Other values MUST be lower case with underscores.",
+                "pattern": "^[a-z][a-z0-9_]*$"
+              },
+              "SubdivisionCode": {
+                "type": "string",
+                "description": "ISO 3166-2 subdivision code, upper case, for example \"US-CA\" for California.",
+                "pattern": "^[A-Z]{2}-[A-Z0-9]{1,3}$"
               }
             }
           },
@@ -1098,7 +433,6 @@
                   "rate_limited",
                   "unavailable",
                   "not_licensed",
-                  "product_not_found",
                   "confirmation_unavailable",
                   "answers_not_confirmed"
                 ]
@@ -1129,7 +463,7 @@
                   "properties"
                 ],
                 "additionalProperties": {},
-                "description": "A JSON Schema (2020-12) object that describes the questions of a product. Each property is one question. Each property SHOULD have a `description` in plain words, so that the agent can ask the question.\n\nA question MUST NOT ask for an identity number, a bank account or card number, a tax number, health data of a person or a password. The seller asks for them on its own site, at the `continue_url` of an offer."
+                "description": "A JSON Schema (2020-12) object that describes the questions of the seller. Each property is one question. Each property SHOULD have a `description` in plain words, so that the agent can ask the question. It holds the questions `line` and `country`, and `subdivision` where the seller sells in part of a country only.\n\nA question MUST NOT ask for an identity number, a bank account or card number, a tax number, health data of a person or a password. The seller asks for them on its own site, at the `continue_url` of an offer."
               },
               "CountryCode": {
                 "type": "string",
@@ -1333,7 +667,7 @@
                   "url",
                   "required_before_commitment"
                 ],
-                "description": "A document of a product or of an offer. `list_products` gives the documents of each product in `Product.documents`, and `quote` the documents of each offer in `Offer.documents`."
+                "description": "A document of an offer, in `Offer.documents`."
               },
               "Lei": {
                 "type": "string",
@@ -1435,12 +769,13 @@
                   "offer_id": {
                     "type": "string"
                   },
-                  "product_id": {
-                    "type": "string"
-                  },
-                  "tier": {
+                  "product_name": {
                     "type": "string",
-                    "description": "The `key` of the tier of the product that this offer prices. The cover of its pricing is the cover of that tier for this customer."
+                    "description": "The name of the product, for example \"Essentiel\"."
+                  },
+                  "tier_name": {
+                    "type": "string",
+                    "description": "The name of the tier that this offer prices, for example \"Gold\" or \"Essentiel 70\". The cover of its pricing is the cover of that tier for this customer."
                   },
                   "provider": {
                     "$ref": "#/$defs/ProviderRef",
@@ -1463,19 +798,20 @@
                     "items": {
                       "$ref": "#/$defs/InsuranceDocument"
                     },
-                    "description": "The documents of this offer. A server SHOULD list every document that the customer must receive before they commit."
+                    "description": "The documents of this offer, such as the IPID and the general conditions. A server MUST list every document that the customer must receive before they commit."
                   }
                 },
                 "required": [
                   "offer_id",
-                  "product_id",
-                  "tier",
+                  "product_name",
+                  "tier_name",
                   "provider",
                   "pricing",
                   "valid_until",
-                  "continue_url"
+                  "continue_url",
+                  "documents"
                 ],
-                "description": "One priced offer. A seller can return several offers: one per tier, per provider, or per duration. Each offer prices one tier of its product. Its price can change after the insurer's checks. The firm price is the one that the seller's site shows at the `continue_url`, before the customer commits.\n\nWhen a server implements `quote`, an agent MUST take the price, the cover, the limits and the excess that it shows the customer from the offer, and MUST NOT take them from a page made for people."
+                "description": "One priced offer. A seller can return several offers: one per tier, per product, per provider, or per duration. Each offer prices one tier of one product. Its price can change after the insurer's checks. The firm price is the one that the seller's site shows at the `continue_url`, before the customer commits.\n\nWhen a server implements `quote`, an agent MUST take the price, the cover, the limits and the excess that it shows the customer from the offer, and MUST NOT take them from a page made for people."
               },
               "Premium": {
                 "type": "object",
@@ -1528,7 +864,7 @@
                     "items": {
                       "$ref": "#/$defs/ProductOption"
                     },
-                    "description": "The options in this price, from the `options` of the quote."
+                    "description": "The options in this price, as the answers asked for them."
                   }
                 },
                 "required": [
@@ -1636,7 +972,7 @@
                   },
                   "answers_schema": {
                     "$ref": "#/$defs/AnswersSchema",
-                    "description": "The questions of the product. The agent asks the missing ones from it."
+                    "description": "The questions of the seller for these answers. The agent asks the missing ones from it."
                   },
                   "missing_fields": {
                     "type": "array",
@@ -1651,7 +987,7 @@
                   "answers_schema",
                   "missing_fields"
                 ],
-                "description": "The questions of the product, and the answers that are still missing or wrong."
+                "description": "The questions of the seller, and the answers that are still missing or wrong."
               },
               "QuoteResult": {
                 "anyOf": [

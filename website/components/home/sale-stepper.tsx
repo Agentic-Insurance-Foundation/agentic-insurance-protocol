@@ -49,29 +49,6 @@ export interface SaleOffers {
   offers: SaleOffer[];
 }
 
-/** A tier of a product, with its cover and no price. Every tier of a product has the same facts, in the same order. */
-export interface SaleTier {
-  name: string;
-  facts: [label: string, value: string][];
-}
-
-/** A product as `list_products` gives it: its tiers side by side, with no price, then its conditions and its documents. */
-export interface SaleProduct {
-  name: string;
-  summary: string;
-  tiers: SaleTier[];
-  /** The conditions of its underwriting scope, in the seller's words. */
-  conditions: string[];
-  /** The titles of its documents. */
-  documents: string[];
-}
-
-/** The products of a seller, with no ranking. */
-export interface SaleProducts {
-  kind: "products";
-  products: SaleProduct[];
-}
-
 export interface SaleStep {
   title: string;
   /** Set on a step that comes before the procedure of the skill. */
@@ -80,8 +57,8 @@ export interface SaleStep {
   text: string;
   /** The checks of a step that happens outside the chat, in order, with `code` spans. */
   checks?: string[];
-  /** The messages, the calls, the products and the offers of the step, in order. */
-  chat: (SaleMessage | SaleCall | SaleProducts | SaleOffers)[];
+  /** The messages, the calls and the offers of the step, in order. */
+  chat: (SaleMessage | SaleCall | SaleOffers)[];
   owner: string;
   proof: string;
   /** The seller at this step, when it is not the seller of the sale. */
@@ -277,42 +254,6 @@ export function SaleStepper({ sales }: { sales: Sale[] }) {
                   >
                     <span className="sr-only">{entry.from === "customer" ? sale.customer : "AI agent"}: </span>
                     {entry.text}
-                  </li>
-                );
-              }
-              if (entry.kind === "products") {
-                // One card for each product: its tiers side by side, with their cover and no price yet, then its conditions and its documents.
-                return (
-                  <li key={key} data-new={isNew || undefined} className={`grid gap-3 ${isNew ? NEW : ""}`} style={style}>
-                    {entry.products.map((product) => (
-                      <div key={product.name} className="grid content-start gap-1 rounded-md border px-4 py-3">
-                        <p className="text-15/5.5 font-semibold">{product.name}</p>
-                        <p className="text-13 text-ink-subtle">{product.summary}</p>
-                        <div className="my-2 grid gap-4" style={{ gridTemplateColumns: `repeat(${product.tiers.length}, minmax(0, 1fr))` }}>
-                          {product.tiers.map((tier) => (
-                            <div key={tier.name}>
-                              <p className={label}>{tier.name}</p>
-                              <dl className="mt-1 grid text-13">
-                                {tier.facts.map(([name, value]) => (
-                                  <div key={name} className="flex justify-between gap-3 border-t py-1">
-                                    <dt className="text-ink-subtle">{name}</dt>
-                                    <dd className="text-right font-medium">{value}</dd>
-                                  </div>
-                                ))}
-                              </dl>
-                            </div>
-                          ))}
-                        </div>
-                        <p className={label}>Conditions</p>
-                        <ul className="mb-2 grid gap-1 text-13 text-ink-muted">
-                          {product.conditions.map((condition) => (
-                            <li key={condition}>{condition}</li>
-                          ))}
-                        </ul>
-                        <p className={label}>Documents</p>
-                        <p className="text-13 text-ink-muted">{product.documents.join(", ")}</p>
-                      </div>
-                    ))}
                   </li>
                 );
               }

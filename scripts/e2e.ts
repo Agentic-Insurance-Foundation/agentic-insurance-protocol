@@ -179,16 +179,22 @@ try {
   );
   check("the registry confirms the listed server of the domain", sellerOutcome.subject?.listed === true && sellerOutcome.subject.mcp_url === pets.mcp_url);
 
-  // 3. The products for a cat in France.
-  const products = await seller.call("list_products", { country: "FR", line: "pet", insured_family: "pet", insured_kind: "cat" });
-  const product = (products.data.products as { product_id: string }[] | undefined)?.[0];
-  check("list_products gives Essentiel", matches("ListProductsResult", products.data) && product?.product_id === "pet-fr-essentiel");
+  // 3. The lines of the seller: pet insurance in France.
+  const lines = distributor.data.lines as { line: string; countries: string[] }[] | undefined;
+  check("get_distributor lists pet insurance in France", lines?.some((item) => item.line === "pet" && item.countries.includes("FR")) === true);
 
   // 4. The quote loop: the questions that are still open, then the offers.
+  const elsewhere = await seller.call("quote", { answers: { line: "pet", country: "GB" } });
+  const refused = (elsewhere.data.missing_fields as { field: string; issue: string }[] | undefined) ?? [];
+  check(
+    "a country that get_distributor does not list gets needs_input, with country not_accepted",
+    matches("QuoteResult", elsewhere.data) && refused.some((issue) => issue.field === "country" && issue.issue === "not_accepted"),
+  );
+
   const first = await seller.call("quote", await example("insurance-04-quote.params.first"));
   check("the first quote asks for the missing answers", matches("QuoteResult", first.data) && first.data.status === "needs_input");
 
-  const complete = await example<{ product_id: string; answers: Record<string, unknown> }>("insurance-06-quote.params.complete");
+  const complete = await example<{ answers: Record<string, unknown> }>("insurance-06-quote.params.complete");
   const errorCode = (result: ToolResult) => ((result.structuredContent as { error?: { code?: string } } | undefined)?.error?.code);
   const asks = await seller.result("quote", complete);
   const request = asks.inputRequests?.confirm_answers;
@@ -218,9 +224,9 @@ try {
 
   const priced = await seller.result("quote", complete, accept);
   const quote = { data: (priced.structuredContent ?? {}) as Record<string, unknown> };
-  const offers = (quote.data.offers as { offer_id: string; tier: string; continue_url: string }[] | undefined) ?? [];
+  const offers = (quote.data.offers as { offer_id: string; tier_name: string; continue_url: string }[] | undefined) ?? [];
   check("after the customer confirms, the quote gives one offer for each tier", matches("QuoteResult", quote.data) && offers.length === 2);
-  const offer = offers.find((item) => item.tier === "essentiel-70");
+  const offer = offers.find((item) => item.tier_name === "Essentiel 70");
   if (!offer) throw new Error("No offer for Essentiel 70, so the sale stops here");
 
   // 5. The customer continues on the seller's site, at the continue_url of the offer.

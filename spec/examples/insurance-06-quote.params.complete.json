@@ -1,6 +1,6 @@
 {
-  "product_id": "pet-fr-essentiel",
   "answers": {
+    "line": "pet",
     "country": "FR",
     "postal_code": "69003",
     "species": "cat",

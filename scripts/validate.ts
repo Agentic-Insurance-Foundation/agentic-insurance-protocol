@@ -17,7 +17,7 @@ import {
   type VerifyLicenceParams,
   type VerifyLicenceResult,
 } from "@spec/registry";
-import { TOOL_NAMES, type ListProductsParams, type Product, type QuoteResult } from "@spec/schema";
+import { TOOL_NAMES, type QuoteResult } from "@spec/schema";
 import { EXAMPLE_DEFINITIONS, readExample, type ExampleName } from "./example-files";
 
 const schema = await Bun.file(join(import.meta.dir, "..", "spec", "schema.json")).json();
@@ -59,21 +59,6 @@ function namesEachAnswer(text: string): boolean {
   );
 }
 
-function matchesFilters(product: Product, filters: ListProductsParams): boolean {
-  const { countries, subdivisions = [] } = product.underwriting_scope.geography;
-  if (filters.country && !countries.includes(filters.country)) return false;
-  if (filters.subdivision) {
-    const country = filters.subdivision.slice(0, 2);
-    const listed = subdivisions.filter((code) => code.startsWith(`${country}-`));
-    if (!countries.includes(country) || (listed.length > 0 && !listed.includes(filters.subdivision))) return false;
-  }
-  if (filters.line && product.line !== filters.line) return false;
-  if (!filters.insured_family) return filters.insured_kind === undefined;
-  const type = product.underwriting_scope.insured.find((candidate) => candidate.family === filters.insured_family);
-  if (!type) return false;
-  return !filters.insured_kind || type.kinds === undefined || type.kinds.includes(filters.insured_kind);
-}
-
 /* Every example matches its definition in schema.json */
 
 for (const name of Object.keys(EXAMPLE_DEFINITIONS) as ExampleName[]) {
@@ -82,26 +67,21 @@ for (const name of Object.keys(EXAMPLE_DEFINITIONS) as ExampleName[]) {
   check(valid, `${name} is a valid ${definition}${errors}`);
 }
 
-const filters = await readExample("insurance-02-list_products.params");
-const products = (await readExample("insurance-03-list_products.result")).products;
 const firstParams = await readExample("insurance-04-quote.params.first");
 const needsInput = needingInput(await readExample("insurance-05-quote.result.needs_input"));
 const completeParams = await readExample("insurance-06-quote.params.complete");
 const confirmation = await readExample("insurance-06-quote.confirmation");
 const offersQuote = completed(await readExample("insurance-07-quote.result.offers"));
 const noOfferQuote = completed(await readExample("insurance-08-quote.result.no_offer"));
-const outsideScopeQuote = completed(await readExample("insurance-09-quote.result.outside_scope"));
-const distributorDomain = (await readExample("insurance-01-get_distributor.result")).domain;
+const countryRefused = needingInput(await readExample("insurance-09-quote.result.country_not_accepted"));
+const distributor = await readExample("insurance-01-get_distributor.result");
+const distributorDomain = distributor.domain;
 
 const answersSchema = needsInput.answers_schema;
 const answers = completeParams.answers;
-const completeQuotes = [offersQuote, noOfferQuote, outsideScopeQuote];
-
-function productOf(productId: string): Product {
-  const product = products.find((candidate) => candidate.product_id === productId);
-  if (!product) throw new Error(`list_products has no product ${productId}`);
-  return product;
-}
+const completeQuotes = [offersQuote, noOfferQuote];
+const sells = (line: unknown, country: unknown) =>
+  distributor.lines.some((item) => item.line === line && item.countries.includes(String(country)));
 
 /** True when the URL is on the domain, or on one of its subdomains. */
 function onDomain(url: string, domain: string | undefined): boolean {
@@ -110,7 +90,7 @@ function onDomain(url: string, domain: string | undefined): boolean {
   return host === domain || host.endsWith(`.${domain}`);
 }
 
-/* Rules R1 to R14 */
+/* Rules R1 to R13 */
 
 const matchesAnswersSchema = draft2020.compile(answersSchema);
 check(matchesAnswersSchema(answers) === true, "R1 the questions compile as JSON Schema 2020-12, and the complete answers match them");
@@ -134,8 +114,8 @@ const sensitiveKeys = Object.keys(answersSchema.properties).filter((key) => SENS
 check(sensitiveKeys.length === 0, `R3 no question asks for sensitive data${sensitiveKeys.length ? ` (${sensitiveKeys.join(", ")})` : ""}`);
 
 check(
-  products.every((product) => product.documents.some((document) => document.type === "ipid" && document.required_before_commitment)),
-  "R4 a non-life insurance product has an IPID required before commitment",
+  offersQuote.offers.every((offer) => offer.documents.some((document) => document.type === "ipid" && document.required_before_commitment)),
+  "R4 each offer of non-life insurance has an IPID required before commitment",
 );
 check(
   offersQuote.offers.every(
@@ -151,28 +131,22 @@ check(
   "R6 an empty quote gives a no_offer reason",
 );
 check(
-  products.every((product) => {
-    const { countries, subdivisions = [] } = product.underwriting_scope.geography;
-    return subdivisions.every((code) => countries.includes(code.slice(0, 2)));
-  }),
-  "R7 each subdivision of a scope is in its countries",
+  distributor.lines.every(({ countries, subdivisions = [] }) => subdivisions.every((code) => countries.includes(code.slice(0, 2)))),
+  "R7 each subdivision of a line of get_distributor is in the countries of that line",
 );
 check(
-  products.every((product) => matchesFilters(product, filters)),
-  `R8 list_products returns only products that match ${JSON.stringify(filters)}`,
+  sells(firstParams.answers.line, firstParams.answers.country) && sells(completeParams.answers.line, completeParams.answers.country),
+  "R8 the quote sends line and country from its first call, and they are a line and a country of get_distributor",
 );
 check(
-  outsideScopeQuote.offers.length === 0 && outsideScopeQuote.no_offer?.reason_code === "outside_underwriting_scope",
-  "R9 a risk outside the structured scope gets no offer, and the reason outside_underwriting_scope",
+  countryRefused.missing_fields.some((issue) => issue.field === "country" && issue.issue === "not_accepted"),
+  "R9 a country that get_distributor does not list gets needs_input, with the field country not_accepted",
 );
 check(
   confirmation.message.includes("true and complete") && namesEachAnswer(confirmation.message),
   "R10 the confirmation names each answer of the complete quote, and asks to confirm only true and complete answers",
 );
-const covers = [
-  ...products.flatMap((product) => product.tiers.map((tier) => tier.cover)),
-  ...completeQuotes.flatMap((quote) => quote.offers).map((offer) => offer.pricing.cover),
-];
+const covers = completeQuotes.flatMap((quote) => quote.offers).map((offer) => offer.pricing.cover);
 check(
   covers.every((cover) => cover.excess === undefined || Number(cover.excess.amount) === 0 || cover.excess_basis !== undefined),
   "R11 each cover with an excess above zero gives its basis",
@@ -209,16 +183,6 @@ check(
   covers.some((cover) => (cover.waiting_periods ?? []).length > 0) &&
     covers.every((cover) => (cover.waiting_periods ?? []).every((period) => cover.included.includes(period.applies_to))),
   "R13 each waiting period applies to a cover of included",
-);
-check(
-  products.every((product) => new Set(product.tiers.map((tier) => tier.key)).size === product.tiers.length) &&
-    completeQuotes.every((quote) =>
-      quote.offers.every((offer) => {
-        const tier = productOf(offer.product_id).tiers.find((candidate) => candidate.key === offer.tier);
-        return tier !== undefined && isDeepStrictEqual(offer.pricing.cover.included, tier.cover.included);
-      }),
-    ),
-  "R14 each tier of a product has its own key, and each offer prices a tier of its product, with the covers of that tier",
 );
 
 /* Registry rules RG1 to RG10 */
@@ -384,7 +348,6 @@ const MARKET_AND_COMPANY_FIELDS = new Set([
   "country",
   "subdivision",
   "line",
-  "insured_family",
   "subject",
   "domain",
   "identifier",

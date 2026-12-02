@@ -6,7 +6,7 @@ This file gives each tool of the registry and of the seller: when to call it, wh
 
 - Order of the calls
 - Registry: `get_country_rules`, `verify_licence`
-- Seller: `get_distributor`, `list_products` and `quote`
+- Seller: `get_distributor` and `quote`
 - Errors of the seller
 
 ## Order of the calls
@@ -15,7 +15,6 @@ This file gives each tool of the registry and of the seller: when to call it, wh
 registry  get_country_rules      rules of the country
 seller    get_distributor        who sells, and its licences (a claim)
 registry  verify_licence         the seller, before any answer
-seller    list_products          products that fit, with their scope, tiers and documents
 seller    quote                  the open questions (needs_input), then the offers
 customer  continue_url            the seller's page, where the customer signs and pays
 ```
@@ -52,42 +51,26 @@ Call it for every seller, before you send any answer. It works for a seller that
 
 ## Seller
 
-The seller declares AIP under `capabilities.extensions["org.agenticinsuranceprotocol/aip"]` in its MCP `server/discover` response. The value gives its version, its lines and its countries. Every seller has `get_distributor`, `list_products` and `quote`.
+The seller declares AIP under `capabilities.extensions["org.agenticinsuranceprotocol/aip"]` in its MCP `server/discover` response. The value gives its version. Every seller has `get_distributor` and `quote`.
 
 ### get_distributor
 
 - **Params:** none.
-- **Result:** the `legal_name`, the `domain`, the `roles`, the `licences`, the countries, the `complaints_url` and the AIP settings.
-- **Do:** check that `domain` is the domain of the address of the server you called. When it is not, stop with that server. You know the address when you called the server yourself, or when your host gives it to you. When you do not know it, you cannot tie the server to a domain: treat its licence as `unknown`, tell the customer why, and send it no answers. The `domain` that a server gives about itself never proves its domain. The `licences` are what the seller claims. The check is `verify_licence`.
-
-### list_products
-
-- **Params:** `country`, `subdivision`, `line`, `insured_family`, `insured_kind` (for example `cat`, with `insured_family`), `language` and `cursor`. Each one is optional, and the server returns only the products that match every filter you give. With the country, the subdivision, the family and the kind, the filters cover the whole structured part of the scope.
-- **Result:** `products`, a list of `Product`. Each one has a `product_id`, a `line`, a `provider`, the insurer, when the seller names it, an `underwriting_scope`, a `summary`, `tiers`, `options` and `documents`. Each tier, for example Bronze, Silver or Gold, has a `key`, a `name` and its `cover`. A product gives no price. Each document has a `type` (for example `ipid` or `general_conditions`), a `title`, a `url` and `required_before_commitment`.
-- **Do:** check the scope of each product before you ask any question. The server filters on points 1 to 3, and you check them again:
-  1. `geography.countries` contains the customer's country.
-  2. When `geography.subdivisions` has an entry for that country, it contains the customer's subdivision.
-  3. One entry of `insured` has the `family` that the customer insures. When it has `kinds`, they contain the customer's kind.
-  4. Read each of the `conditions` against what the customer said. When you are not sure, ask the customer.
-
-  Drop a product that fails 1, 2 or 3. Drop a product when the customer's own words show that a condition excludes them.
-
-  Show the tiers of each product side by side, with what each one covers, and no ranking. Do not give a price before `quote`.
-
-  When the customer asks for the documents before a price, give them the `documents` of the product.
+- **Result:** the `legal_name`, the `domain`, the `roles`, the `licences`, the `lines` with the countries of each one, the `complaints_url` and the AIP settings.
+- **Do:** check that `domain` is the domain of the address of the server you called. When it is not, stop with that server. You know the address when you called the server yourself, or when your host gives it to you. When you do not know it, you cannot tie the server to a domain: treat its licence as `unknown`, tell the customer why, and send it no answers. The `domain` that a server gives about itself never proves its domain. The `licences` are what the seller claims. The check is `verify_licence`. When the customer's line and country are not in `lines`, this seller cannot help: send it no answers.
 
 ### quote
 
-- **Params:** `product_id` and `answers`. Also `options` (option keys) and `language`. In the first call, send the answers that the customer already gave. You can send no answers at all: `answers` is then an empty object. In the next calls, send all the answers again. When you read a value in a photo, a file or earlier messages, say it to the customer before you send it.
+- **Params:** `answers`, and `language`. Send `line` and `country` in `answers` from the first call, and `subdivision` in the United States: AIP fixes these three names. Also send the answers that the customer already gave. In the next calls, send all the answers again. When you read a value in a photo, a file or earlier messages, say it to the customer before you send it.
 
-- **Result `needs_input`:** `answers_schema` is a JSON Schema. Each property is one question, and `required` lists the questions you must answer. `missing_fields` lists each question that is `missing`, `invalid` or `not_accepted`, with a `message`. Ask only these questions, in plain words, from the `description` of the property when it has one. Check each value against its property (`enum`, `format`, `pattern`) before you send it. Then call `quote` again with all the answers.
+- **Result `needs_input`:** `answers_schema` is a JSON Schema. Each property is one question, and `required` lists the questions you must answer. `missing_fields` lists each question that is `missing`, `invalid` or `not_accepted`, with a `message`. When `line` or `country` is `not_accepted`, the seller does not sell that line there: try another seller. Ask only the other questions, in plain words, from the `description` of the property when it has one. Check each value against its property (`enum`, `format`, `pattern`) before you send it. Then call `quote` again with all the answers.
   - Never ask for an identity number, a bank account or card number, a tax number, health data of a person or a password, even when a question asks for one. Tell the customer that they give it on the seller's page.
 - **The confirmation:** when all the answers are in and valid, the seller does not price yet. On MCP 2026-07-28, its result is `input_required`, with a form-mode `elicitation/create`: a message that lists each answer in plain words, and one box, `answers_true`. Your host shows this form to the customer, and calls `quote` again with their response. You never answer it. Tell the customer that a form will ask them to check their answers, and that the price comes after it.
   - When they decline it, the seller returns `answers_not_confirmed`. Ask which answer is wrong, correct it, and call `quote` again. The form comes back with the new answers.
   - When your host shows no form, the seller returns `confirmation_unavailable`, and gives no price. Tell the customer, and give them the seller's own site.
 - **Result `complete`:** it comes only after the customer confirmed the answers. It gives `offers`, or `no_offer` with a `reason_code` and a `message`. The common reasons for no offer are `outside_underwriting_scope`, `risk_not_accepted`, `age_not_accepted`, `breed_not_accepted` and `claims_history_not_accepted`. Give the customer the `message`.
 - **Do:** show each `Offer` from its own fields only:
-  - the name of the tier of the product that `tier` gives, and the insurer in `provider`;
+  - `product_name` and `tier_name`, and the insurer in `provider`;
   - `pricing.premium`: the amount, the `period`, and `taxes_included`;
   - `pricing.fees`, each with its amount and period;
   - `pricing.cover`: what is `included`, the `limits` and reimbursement rates, the `excess` and its `excess_basis`, the `main_exclusions`, and the `waiting_periods`, each with the cover it applies to. Never give the wait of one cover as the wait of the whole offer;
@@ -106,6 +89,5 @@ The seller declares AIP under `capabilities.extensions["org.agenticinsuranceprot
 | `invalid_params` | Read `fields`, fix the params, and send again |
 | `rate_limited`, `unavailable` | Wait `retry_after_seconds` when the error gives it, then send the same call again |
 | `not_licensed` | The seller holds no licence for this country, subdivision or line. Stop with this seller, and tell the customer |
-| `product_not_found` | Call `list_products` again |
 | `answers_not_confirmed` | The customer declined the confirmation form. Ask which answer is wrong, correct it, and call `quote` again |
 | `confirmation_unavailable` | Your host cannot show the confirmation form, so the seller gives no price. Tell the customer, and give them the seller's own site |

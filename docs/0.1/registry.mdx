@@ -191,7 +191,7 @@ The operator follows these steps:
 2. The registry reads `https://{domain}/.well-known/aip.json`, the seller's [`AipDocument`](/0.1/reference#aipdocument). Its `domain` MUST be the domain. The document comes from that host, so it proves that the seller controls the domain.
 3. It calls `get_distributor` on the MCP server that the document names in `mcp_url`. The `domain` of the result MUST be the domain.
 4. It checks each licence of the result in the public register of its country, as `verify_licence` does. It also confirms with the holder of each entry that the domain is theirs: the register gives the domain, or the operator asks the holder through contact details that the register or the regulator gives.
-5. It checks that the server has every AIP tool, and that the result of `list_products` matches the schema.
+5. It checks that the server has every AIP tool.
 6. It lists the server, and answers the seller.
 
 The operator runs the steps after the request, with a person or a program. Some registers need an agreement or a person to read them.
@@ -217,7 +217,7 @@ Each answer names each step that did not pass. For a licence, it names the regis
 - The registry MUST check each listed server again at least every seven days (`RECHECK_DAYS`), and when the seller or a regulator asks. It SHOULD also check again when anyone reports a problem.
 - When a licence stops being active, the registry MUST remove what that licence covered from the listing before it answers another check of that domain.
 - When `aip.json` or the MCP server goes away, or the server fails step 5, the registry MUST remove the listing.
-- The registry keeps the domain, the MCP endpoint, the legal name and the licences of a listed server. It MUST NOT copy the products, the underwriting scopes, the prices or the documents of a server.
+- The registry keeps the domain, the MCP endpoint, the legal name and the licences of a listed server. It MUST NOT copy the questions, the prices or the documents of a server.
 
 ## 9. Data sources
 

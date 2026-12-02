@@ -5,7 +5,7 @@ description: Use this when the user wants to build an MCP server that sells insu
 
 # Start the MCP server of an insurance seller
 
-`template/` is a small Express app with an MCP server, built with the official MCP TypeScript SDK. `src/server.ts` holds the three tools of AIP draft 0.1 as shells, each with a TODO, and the AIP document at `/.well-known/aip.json`.
+`template/` is a small Express app with an MCP server, built with the official MCP TypeScript SDK. `src/server.ts` holds the two tools of AIP draft 0.1 as shells, each with a TODO, and the AIP document at `/.well-known/aip.json`.
 
 1. Copy `template/` to the folder that the user chooses. Run `bun install`, then `bun run dev`. The MCP server is at `http://localhost:3000/mcp`.
 2. Ask the user what they sell, and fill each TODO with their data and systems. Before you fill a tool, read its section of the specification at https://docs.agenticinsuranceprotocol.org/0.1/spec, and its types at https://docs.agenticinsuranceprotocol.org/0.1/reference.

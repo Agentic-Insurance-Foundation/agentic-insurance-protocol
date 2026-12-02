@@ -19,7 +19,7 @@ One AI agent serves people in every country, and it can reach a seller's website
 MCP does not cover what insurance regulation asks for:
 
 - **Right to sell.** Who holds a licence, from which regulator, in which role. The licensed seller answers for the insurer that carries the risk.
-- **Underwriting scope.** Which risks a product can cover, published before any question, so that an agent does not buy cover that cannot apply to the customer.
+- **Underwriting scope.** Which risks a seller can cover. The seller refuses a risk that it cannot cover before any price, so that an agent does not buy cover that cannot apply to the customer.
 - **Pre-contract information.** The IPID and the general conditions must reach the customer before they commit.
 - **Demands and needs.** The seller records them before the contract (IDD art. 20 in France, ICOBS 5.2 in the United Kingdom) and says if it gave advice.
 - **Declaration.** The answers the customer commits to, with the exact questions they answered, and the customer's confirmation of them.
@@ -55,7 +55,7 @@ In `spec/`:
 | `registry.ts` | The types, the tools and the rules of the registry. The registry server defines them in [`registry/src/schema.ts`](registry/src/schema.ts), and this file exports them again |
 | `schema.json` | JSON Schema generated from `schema.ts` and `registry/src/schema.ts`. Do not edit it by hand |
 | `tools.json` | The MCP definition of each tool: its description, its input and output schemas, its annotations. Generated with `schema.json` |
-| `examples/` | A worked pet insurance flow with fictional data: find the product with its scope, its tiers and its documents, quote a cat from the answers of the chat, get the open questions, quote with every answer, and quote an older dog and a pet outside the scope that get no offer. Each offer gives the `continue_url` where the customer continues on the seller's site. The `registry-` files show the rules of France, the rules of pet insurance in Texas, a search with its licence check, three seller checks and an insurer check |
+| `examples/` | A worked pet insurance flow with fictional data: read the lines of the seller, quote a cat from the answers of the chat, get the open questions, quote with every answer, quote an older dog that gets no offer, and quote a pet in a country that the seller does not cover. Each offer gives the `continue_url` where the customer continues on the seller's site. The `registry-` files show the rules of France, the rules of pet insurance in Texas, a search with its licence check, three seller checks and an insurer check |
 
 Run `bun install`, then `bun run check`. It type-checks the schema, the scripts, the website, the registry and the seller template, so each example must match its schema type. Then it generates `schema.json`, `tools.json`, the files that the registry takes from the spec and the generated parts of the docs, rebuilds the examples, validates them, runs the rule checks, and checks the docs with the Mintlify CLI. CI runs the same command on every push. `website/`, `registry/` and `skills/install-aip-seller-mcp/template/` are workspaces of the root package, so the same `bun install` installs all three. `bun run dev` previews the website, and `bun run build` builds it. `bun run docs` previews the docs at http://localhost:3000.
 
@@ -67,7 +67,7 @@ A sale through an AI agent must leave the same record as a sale on the seller's 
 |---|---|
 | Pre-contract documents | IPID, general conditions, each marked when the law requires it before commitment |
 | Demands and needs | On the seller's site, before the customer commits |
-| Underwriting scope | Geography, insured types, conditions in plain words |
+| Underwriting scope | The lines and the countries of the seller, then the seller's questions, and a reason when it cannot cover the risk |
 | Declaration | Answers, and the customer's confirmation of them before the price |
 | Pricing | Premium, taxes included or not, fees, cover, limits, excess and its basis |
 | Purchase | The customer opens the `continue_url` of the offer, reads the documents and the firm price, then signs and pays on the seller's site. The seller keeps what they bought |
@@ -76,7 +76,7 @@ A sale through an AI agent must leave the same record as a sale on the seller's 
 
 | Server | Tools |
 |---|---|
-| The seller | `get_distributor`, `list_products`, `quote`. Each offer has a `continue_url` to the seller's site |
+| The seller | `get_distributor`, with the lines it quotes in each country, and `quote`. Each offer has a `continue_url` to the seller's site |
 | The registry | `get_country_rules`, `verify_licence` |
 
 A seller declares AIP and its lines under `capabilities.extensions["org.agenticinsuranceprotocol/aip"]` in MCP `server/discover` and in its `/.well-known/aip.json`. A client ignores the fields of a result that it does not know.
@@ -91,7 +91,7 @@ At launch, with no data agreement, a registry can check the insurers of France a
 
 ## The skill
 
-The AIP skill, `agentic-insurance-protocol` in [`skills/`](skills/), tells a buying agent how to use the registry and the seller's tools, in order. It is in the [Agent Skills format](https://agentskills.io/specification), so any assistant that loads skills can install it. SKILL.md stays under 30 lines: where to start, and the three countries. `guidelines.md` holds the checklist and the steps, and each country has a folder of rules. The procedure has five steps, and the customer acts in three of them. Before it sends any answer, the agent checks the seller. It keeps only the products whose underwriting scope fits the customer. The customer confirms every answer in a form that their host shows, before any price. The agent shows the full offer in the seller's words. The customer continues with the offer they choose on the seller's site, where they read the documents and the firm price, then sign and pay. The agent keeps the evidence at every step. The skill holds every rule for the agent of the specification and of the registry, and `skills/rules-map.md` gives the source of each one.
+The AIP skill, `agentic-insurance-protocol` in [`skills/`](skills/), tells a buying agent how to use the registry and the seller's tools, in order. It is in the [Agent Skills format](https://agentskills.io/specification), so any assistant that loads skills can install it. SKILL.md stays under 30 lines: where to start, and the three countries. `guidelines.md` holds the checklist and the steps, and each country has a folder of rules. The procedure has four steps, and the customer acts in three of them. Before it sends any answer, the agent checks the seller, and that the seller quotes the customer's line in the customer's country. The customer confirms every answer in a form that their host shows, before any price. The agent shows the full offer in the seller's words. The customer continues with the offer they choose on the seller's site, where they read the documents and the firm price, then sign and pay. The agent keeps the evidence at every step. The skill holds every rule for the agent of the specification and of the registry, and `skills/rules-map.md` gives the source of each one.
 
 To install the skill in Claude Code, Codex, Cursor or another AI agent, run:
 
@@ -109,13 +109,13 @@ The evaluation tests that an AI agent with the skill follows the rules of each c
 
 ## Design choices
 
-**One `quote` loop.** Most of the servers we looked at use a tool that gives the questions, then multi-step flow tools (`action`, `stateUpdates`, `sessionId`). `quote` accepts the answers that the agent has, even none, and returns `needs_input` with the questions as a JSON Schema and the missing fields. Some of those servers already work this way. The AI agent often has an answer already, from the conversation or a photo, so it asks only what is missing.
+**One `quote` loop.** Most of the servers we looked at use a tool that gives the questions, then multi-step flow tools (`action`, `stateUpdates`, `sessionId`). `quote` accepts the answers that the agent has, with the line and the country, and returns `needs_input` with the questions as a JSON Schema and the missing fields. Some of those servers already work this way. The AI agent often has an answer already, from the conversation or a photo, so it asks only what is missing.
 
-**Tiers before the price.** A product lists its tiers, for example Bronze, Silver and Gold, each with its cover, as the seller's own site does. `list_products` gives no price, because the price depends on the customer's answers.
+**Two seller tools.** `get_distributor` says who sells and the lines that it quotes in each country, and `quote` does the rest. An earlier draft had `list_products`, with each product, its tiers and its underwriting scope before any question. The AI agent then dropped the products that it thought did not fit, which is a choice for the licensed seller. Now the seller asks its own questions in `quote`, and each offer gives the product, the tier and the full cover.
 
-**A list of offers, or a reason.** A quote returns one offer per tier or provider, and each offer names the tier that it prices. When there is none, it returns a `no_offer` reason code, for example when the insurer does not accept the pet's age.
+**A list of offers, or a reason.** A quote returns one offer per product, tier or provider, and each offer names the product and the tier that it prices. When there is none, it returns a `no_offer` reason code, for example when the insurer does not accept the pet's age.
 
-**The underwriting scope comes before the questions.** Each product publishes the countries and subdivisions it covers, what it insures (a family such as `pet` or `dwelling`, and its kinds), and the other conditions in plain words. The geography and the insured types are mandatory and structured, so an agent drops a product that cannot cover the customer before it asks a question, and `quote` refuses a risk outside them with `outside_underwriting_scope`. Conditions such as "Not for people over 70" stay in plain words, because a fixed list cannot hold them all. The agent checks them with the customer. The scope lives on the insurer's server. A registry does not copy it.
+**The seller decides what it can cover.** The lines of `get_distributor` give the line and the countries before any answer. Everything else is a question of `quote`, and the seller checks it: a line or a country that it does not sell gets `not_accepted` before any other question, and a risk that it cannot cover gets no offer, with `outside_underwriting_scope`.
 
 **The customer confirms the answers before the price.** The AI agent writes the chat, so a "yes" in the chat could come from the model. When the answers are complete, `quote` returns an MCP form-mode elicitation (`elicitation/create`) that lists each answer in plain words. The host draws the form, the person confirms, and the host calls `quote` again with the response. Only then does the seller price. The model never answers the form, and the price is always built on answers that the customer confirmed. A host that shows no form gets `confirmation_unavailable`, and no price. An earlier draft had the AI agent label the source of each answer, but that label was only the AI agent's word.
 
@@ -131,7 +131,7 @@ The evaluation tests that an AI agent with the skill follows the rules of each c
 
 ## Rules the checks cover
 
-`scripts/validate.ts` checks the rules that a JSON Schema cannot express. The docs list them: R1 to R14 for the seller tools in [section 14 of the specification](https://docs.agenticinsuranceprotocol.org/0.1/spec#14-checks), RG1 to RG10 for the registry in [section 13 of the registry](https://docs.agenticinsuranceprotocol.org/0.1/registry#13-checks), and SK1 to SK5 for the skill on the [page of the AIP skill](https://docs.agenticinsuranceprotocol.org/0.1/skill#checks).
+`scripts/validate.ts` checks the rules that a JSON Schema cannot express. The docs list them: R1 to R13 for the seller tools in [section 14 of the specification](https://docs.agenticinsuranceprotocol.org/0.1/spec#14-checks), RG1 to RG10 for the registry in [section 13 of the registry](https://docs.agenticinsuranceprotocol.org/0.1/registry#13-checks), and SK1 to SK5 for the skill on the [page of the AIP skill](https://docs.agenticinsuranceprotocol.org/0.1/skill#checks).
 
 ## Open points
 

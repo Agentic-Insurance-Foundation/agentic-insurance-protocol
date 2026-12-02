@@ -16,8 +16,6 @@ Settings object of the extension. A server puts it under `capabilities.extension
 | Field | Type | Required | Description |
 |---|---|---|---|
 | `version` | string | Yes | Protocol version the server implements, "major.minor", for example "0.1". Until 1.0, a client MUST treat a different minor version as a different protocol. |
-| `lines` | list of [`ProductLine`](#productline) | Yes | Product lines the server can quote. |
-| `countries` | list of [`CountryCode`](#countrycode) | Yes | Countries where the server's products are sold. |
 
 ### `AipDocument`
 
@@ -102,18 +100,6 @@ Common product lines.
 
 Type: one of `pet`, `home`, `renters`, `motor`, `travel`, `health`, `life`, `funeral`, `borrower_insurance`, `professional_liability`, `general_liability`, `business_owners_policy`, `workers_compensation`.
 
-### `InsuredFamily`
-
-Family of what a product insures: a kind of person, or a kind of good. Servers SHOULD use a value of [`KnownInsuredFamily`](#knowninsuredfamily). Other values MUST be lower case with underscores.
-
-Type: string. Pattern: `^[a-z][a-z0-9_]*$`.
-
-### `KnownInsuredFamily`
-
-Families that the known product lines need.
-
-Type: one of `person`, `organisation`, `pet`, `dwelling`, `contents`, `vehicle`.
-
 ## 3. Distributor
 
 ### `DistributorRole`
@@ -144,6 +130,16 @@ One entry in a public register that gives the right to sell a product, or to car
 | `subdivisions` | list of [`SubdivisionCode`](#subdivisioncode) |  | Subdivisions where the licence applies, for example US states as ISO 3166-2 codes ("US-CA"). Omit when the licence covers the whole country. |
 | `verification_url` | [`Url`](#url) |  | Public page where anyone can check the entry. |
 
+### `DistributorLine`
+
+One line that the seller quotes through AIP, and where.
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `line` | [`ProductLine`](#productline) | Yes |  |
+| `countries` | list of [`CountryCode`](#countrycode) | Yes | Countries where the seller sells this line. At least one. |
+| `subdivisions` | list of [`SubdivisionCode`](#subdivisioncode) |  | Subdivisions where the seller sells this line, for example US states. Each one MUST belong to a country in `countries`. Omit when the seller sells in the whole of each country. |
+
 ### `GetDistributorParams`
 
 Params of `get_distributor`. No params.
@@ -159,12 +155,12 @@ Type: object.
 | `domain` | string | Yes | Domain the seller controls. It MUST match the server's own domain. |
 | `lei` | [`Lei`](#lei) |  | Legal Entity Identifier, when the seller has one. The registry uses it to match one company across registers. |
 | `roles` | list of [`DistributorRole`](#distributorrole) | Yes |  |
-| `licences` | list of [`Licence`](#licence) | Yes | Every licence the seller relies on to sell the listed products. |
-| `countries` | list of [`CountryCode`](#countrycode) | Yes |  |
+| `licences` | list of [`Licence`](#licence) | Yes | Every licence the seller relies on to sell on the lines of `lines`. |
+| `lines` | list of [`DistributorLine`](#distributorline) | Yes | The lines that the seller quotes through AIP, each with the countries where it sells. The agent calls `quote` only with a line and a country of this list. At least one. |
 | `complaints_url` | [`Url`](#url) |  | Where a customer can complain. Required by most regulators. |
 | `aip` | [`AipSettings`](#aipsettings) | Yes | Settings the server declares for AIP. |
 
-## 4. Products and documents
+## 4. Insurers and documents
 
 ### `ProviderRole`
 
@@ -185,61 +181,6 @@ The party that carries the risk. The licensed seller answers for the insurers it
 | `lei` | [`Lei`](#lei) |  | Legal Entity Identifier, when the provider has one. |
 | `licences` | list of [`Licence`](#licence) |  | The register entries that allow the provider to carry the risk, for example its authorisation as an insurer. |
 
-### `Product`
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `product_id` | string | Yes |  |
-| `name` | string | Yes |  |
-| `line` | [`ProductLine`](#productline) | Yes |  |
-| `provider` | [`ProviderRef`](#providerref) |  | Provider of the product, when it is not the seller. A seller MAY leave it out, for example a marketplace whose offers name the insurer. |
-| `underwriting_scope` | [`UnderwritingScope`](#underwritingscope) | Yes | The risks the product can cover. A product MUST publish it. |
-| `summary` | string | Yes |  |
-| `tiers` | list of [`ProductTier`](#producttier) | Yes | The tiers of the product, each with its cover and no price, for example "Bronze", "Silver" and "Gold". A product with one level of cover has one tier. `quote` gives one offer for each tier that can cover the customer. |
-| `options` | list of [`ProductOption`](#productoption) |  | Options the customer can add to a tier (optional covers, extra services). |
-| `documents` | list of [`InsuranceDocument`](#insurancedocument) | Yes | The documents of the product, such as the IPID and the general conditions. |
-
-### `ProductTier`
-
-One level of cover of a product. The price comes only from `quote`, because it depends on the customer.
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `key` | string | Yes | Stable key, unique in the product, for example "gold". [`Offer.tier`](#offer) gives it. |
-| `name` | string | Yes | Name of the tier, for example "Gold", "Tous risques" or "Band B". |
-| `summary` | string |  | What the tier is for, in plain words. |
-| `cover` | [`CoverSummary`](#coversummary) | Yes |  |
-
-### `UnderwritingScope`
-
-The risks a product can cover. `list_products` gives it with no customer data, so that an agent can drop a product that cannot cover the customer before it asks a question.
-
-`geography` and `insured` are the structured part. A server MUST NOT return an offer for a risk outside the structured part. An agent MUST NOT send answers to `quote` for a product whose structured part excludes the customer. `conditions` holds the rest.
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `geography` | [`Geography`](#geography) | Yes |  |
-| `insured` | list of [`InsuredType`](#insuredtype) | Yes | What the product insures. At least one. |
-| `conditions` | list of string | Yes | The conditions that a machine cannot check, in plain words, for example "Houses built after 1950 only" or "Not for people over 70". Empty when there are none. An agent SHOULD check them against what the customer said before it quotes, and ask the customer when it is not sure. |
-
-### `Geography`
-
-Where the insured person lives, or where the insured good is.
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `countries` | list of [`CountryCode`](#countrycode) | Yes | Countries the product covers. At least one. |
-| `subdivisions` | list of [`SubdivisionCode`](#subdivisioncode) |  | Subdivisions the product covers, for example US states. Each one MUST belong to a country in `countries`. The product covers the whole of each country that has no subdivision in this list. |
-
-### `InsuredType`
-
-A family of insured, and the kinds of it that a product covers.
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `family` | [`InsuredFamily`](#insuredfamily) | Yes |  |
-| `kinds` | list of string |  | Kinds that the product covers, for example "cat" and "dog". Omit when it covers every kind. |
-
 ### `DocumentType`
 
 Kind of document.
@@ -248,7 +189,7 @@ Type: one of `pre_contract_information`, `terms_of_business`, `other`, `ipid`, `
 
 ### `InsuranceDocument`
 
-A document of a product or of an offer. `list_products` gives the documents of each product in [`Product.documents`](#product), and `quote` the documents of each offer in [`Offer.documents`](#offer).
+A document of an offer, in [`Offer.documents`](#offer).
 
 | Field | Type | Required | Description |
 |---|---|---|---|
@@ -257,32 +198,11 @@ A document of a product or of an offer. `list_products` gives the documents of e
 | `url` | [`Url`](#url) | Yes |  |
 | `required_before_commitment` | boolean | Yes | True when the law requires that the customer receives this document before they commit, for example the IPID. |
 
-### `ListProductsParams`
-
-Params of `list_products`. Each filter is optional. The server MUST return only the products whose line and underwriting scope match every filter given. With `country`, `subdivision`, `insured_family` and `insured_kind`, the filters cover the whole structured part of the scope, so the agent has only the `conditions` left to check.
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `country` | [`CountryCode`](#countrycode) |  |  |
-| `subdivision` | [`SubdivisionCode`](#subdivisioncode) |  | Products that cover this subdivision. |
-| `line` | [`ProductLine`](#productline) |  |  |
-| `insured_family` | [`InsuredFamily`](#insuredfamily) |  | Products that insure this family. |
-| `insured_kind` | string |  | Products that insure this kind of `insured_family`, for example "cat". A product matches when its insured type of that family lists the kind, or lists no kinds. Give it with `insured_family`. |
-| `language` | [`LanguageTag`](#languagetag) |  | Language of the text in the result: names, summaries, conditions and documents. |
-| `cursor` | string |  |  |
-
-### `ListProductsResult`
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `products` | list of [`Product`](#product) | Yes |  |
-| `next_cursor` | string |  |  |
-
 ## 5. Quote
 
 ### `AnswersSchema`
 
-A JSON Schema (2020-12) object that describes the questions of a product. Each property is one question. Each property SHOULD have a `description` in plain words, so that the agent can ask the question.
+A JSON Schema (2020-12) object that describes the questions of the seller. Each property is one question. Each property SHOULD have a `description` in plain words, so that the agent can ask the question. It holds the questions `line` and `country`, and `subdivision` where the seller sells in part of a country only.
 
 A question MUST NOT ask for an identity number, a bank account or card number, a tax number, health data of a person or a password. The seller asks for them on its own site, at the `continue_url` of an offer.
 
@@ -294,30 +214,32 @@ A question MUST NOT ask for an identity number, a bank account or card number, a
 
 ### `Answers`
 
-Answers keyed by property name in `answers_schema`.
+Answers keyed by property name in `answers_schema`. AIP fixes the names of three of them, so that every seller reads them the same way: `line`, a line of `get_distributor`; `country`, where the customer lives or where the insured good is; and `subdivision`, for example a US state.
 
-Type: map of any.
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `line` | [`ProductLine`](#productline) |  |  |
+| `country` | [`CountryCode`](#countrycode) |  |  |
+| `subdivision` | [`SubdivisionCode`](#subdivisioncode) |  |  |
 
 ### `QuoteParams`
 
 Params of `quote`.
 
-The agent sends the answers that it has, even none. When answers are missing, the server returns `needs_input` with the questions of the product and the missing fields. The agent asks the customer, and calls `quote` again with all the answers. This one loop replaces the tools that give the questions, and the multi-step flow tools (`action`, `stateUpdates`, `sessionId`) that most servers use.
+The agent sends the answers that it has, with `line` and `country` from the first call. When answers are missing, the server returns `needs_input` with its questions and the missing fields. When `line`, `country` or `subdivision` is not one that `get_distributor` lists, the server returns `needs_input` with that field `not_accepted`. The agent asks the customer, and calls `quote` again with all the answers. This one loop replaces the tools that give the questions, and the multi-step flow tools (`action`, `stateUpdates`, `sessionId`) that most servers use.
 
 When the answers are complete and valid, the server asks the customer to confirm them before it prices (see [`AnswersConfirmation`](#answersconfirmation)). The server keeps the confirmed answers with each offer, until its `valid_until`. The `continue_url` of the offer opens them on the seller's site, so the customer does not give them again.
 
 | Field | Type | Required | Description |
 |---|---|---|---|
-| `product_id` | string | Yes |  |
-| `answers` | [`Answers`](#answers) | Yes | The answers that the agent has. Empty in a first call that has none. |
-| `options` | list of string |  | Options the customer wants priced, by key (optional covers, extra services). |
+| `answers` | [`Answers`](#answers) | Yes | Every answer that the agent has, in each call. |
 | `language` | [`LanguageTag`](#languagetag) |  |  |
 
 ### `AnswersConfirmation`
 
 The confirmation of the answers: the `params` of the MCP form-mode elicitation (`elicitation/create`) that the server sends in the result of `quote` when the answers are complete and valid. On MCP 2026-07-28 it is an input request of an `input_required` result, and the client calls `quote` again with the customer's response. The host shows the form to the customer and returns the response. The agent never answers it.
 
-The server MUST NOT return a complete quote, with offers or with `no_offer`, before the customer accepts this form with `answers_true: true` for these exact answers and options. When the client calls `quote` again with the response, the server MUST check that the answers and the options are the ones that the form showed, for example with an HMAC in `requestState`. When the client declares no form-mode elicitation, the server returns `confirmation_unavailable`. When the customer declines or cancels, it returns `answers_not_confirmed`.
+The server MUST NOT return a complete quote, with offers or with `no_offer`, before the customer accepts this form with `answers_true: true` for these exact answers. When the client calls `quote` again with the response, the server MUST check that the answers are the ones that the form showed, for example with an HMAC in `requestState`. When the client declares no form-mode elicitation, the server returns `confirmation_unavailable`. When the customer declines or cancels, it returns `answers_not_confirmed`.
 
 The server MUST keep the confirmation with each offer: the answers, the message shown, and the time.
 
@@ -337,20 +259,20 @@ The server MUST keep the confirmation with each offer: the answers, the message 
 
 ### `Offer`
 
-One priced offer. A seller can return several offers: one per tier, per provider, or per duration. Each offer prices one tier of its product. Its price can change after the insurer's checks. The firm price is the one that the seller's site shows at the `continue_url`, before the customer commits.
+One priced offer. A seller can return several offers: one per tier, per product, per provider, or per duration. Each offer prices one tier of one product. Its price can change after the insurer's checks. The firm price is the one that the seller's site shows at the `continue_url`, before the customer commits.
 
 When a server implements `quote`, an agent MUST take the price, the cover, the limits and the excess that it shows the customer from the offer, and MUST NOT take them from a page made for people.
 
 | Field | Type | Required | Description |
 |---|---|---|---|
 | `offer_id` | string | Yes |  |
-| `product_id` | string | Yes |  |
-| `tier` | string | Yes | The `key` of the tier of the product that this offer prices. The cover of its pricing is the cover of that tier for this customer. |
+| `product_name` | string | Yes | The name of the product, for example "Essentiel". |
+| `tier_name` | string | Yes | The name of the tier that this offer prices, for example "Gold" or "Essentiel 70". The cover of its pricing is the cover of that tier for this customer. |
 | `provider` | [`ProviderRef`](#providerref) | Yes | The insurer of this offer. The agent shows its name with the offer, because the customer must know it before they commit. |
 | `pricing` | [`Pricing`](#pricing) | Yes | The price and the cover. A server SHOULD give `cover.excess`, `cover.limits` and `fees`. An empty `limits` means that the cover has no limit. |
 | `valid_until` | [`DateTimeString`](#datetimestring) | Yes | Last moment the customer can continue with the offer at its `continue_url`. |
 | `continue_url` | [`Url`](#url) | Yes | Page where the customer continues with this exact offer on the seller's site: they read the documents, see the firm price, give the values that AIP keeps off the chat, then sign and pay. It MUST be on the domain of the seller or of the provider, and MUST NOT contain personal data. The page shows the customer's answers, so its URL MUST hold a token of at least 128 bits of randomness that is not the `offer_id`. The page MUST take the customer's decision only from a form that the person submits on it, never from a GET request, so that a link preview cannot act. Only the customer acts on it: an agent MUST NOT open it, fill it in or submit it, also when it can drive a browser. |
-| `documents` | list of [`InsuranceDocument`](#insurancedocument) |  | The documents of this offer. A server SHOULD list every document that the customer must receive before they commit. |
+| `documents` | list of [`InsuranceDocument`](#insurancedocument) | Yes | The documents of this offer, such as the IPID and the general conditions. A server MUST list every document that the customer must receive before they commit. |
 
 ### `QuoteComplete`
 
@@ -364,12 +286,12 @@ A quote with its priced offers, or with the reason why there is none.
 
 ### `QuoteNeedsInput`
 
-The questions of the product, and the answers that are still missing or wrong.
+The questions of the seller, and the answers that are still missing or wrong.
 
 | Field | Type | Required | Description |
 |---|---|---|---|
 | `status` | `needs_input` | Yes |  |
-| `answers_schema` | [`AnswersSchema`](#answersschema) | Yes | The questions of the product. The agent asks the missing ones from it. |
+| `answers_schema` | [`AnswersSchema`](#answersschema) | Yes | The questions of the seller for these answers. The agent asks the missing ones from it. |
 | `missing_fields` | list of [`FieldIssue`](#fieldissue) | Yes | Properties of `answers_schema` that are missing, not valid or not accepted. |
 
 ### `QuoteResult`
@@ -393,7 +315,7 @@ Type: string. Pattern: `^[a-z][a-z0-9_]*$`.
 
 ### `KnownNoOfferReason`
 
-Common reason codes. `outside_underwriting_scope` means that the risk is outside the product's underwriting scope: its geography, its insured types or its conditions. A quote for a risk outside the structured part MUST get this reason.
+Common reason codes. `outside_underwriting_scope` means that the risk is outside what the seller can cover, for example a condition of its product.
 
 Type: one of `outside_underwriting_scope`, `risk_not_accepted`, `age_not_accepted`, `breed_not_accepted`, `claims_history_not_accepted`.
 
@@ -476,13 +398,13 @@ The price of an offer, and the cover it buys.
 | `premium` | [`Premium`](#premium) | Yes |  |
 | `fees` | list of [`Fee`](#fee) |  | Fees on top of the premium. An empty list means that the customer pays no fee. |
 | `cover` | [`CoverSummary`](#coversummary) | Yes |  |
-| `options` | list of [`ProductOption`](#productoption) |  | The options in this price, from the `options` of the quote. |
+| `options` | list of [`ProductOption`](#productoption) |  | The options in this price, as the answers asked for them. |
 
 ## 7. Errors
 
 ### `AipErrorCode`
 
-Type: one of `invalid_params`, `rate_limited`, `unavailable`, `not_licensed`, `product_not_found`, `confirmation_unavailable`, `answers_not_confirmed`.
+Type: one of `invalid_params`, `rate_limited`, `unavailable`, `not_licensed`, `confirmation_unavailable`, `answers_not_confirmed`.
 
 ### `AipError`
 
@@ -500,7 +422,7 @@ Error returned in an MCP tool result with `isError: true`, in `structuredContent
 
 ### `ToolName`
 
-Type: one of `get_distributor`, `list_products`, `quote`.
+Type: one of `get_distributor`, `quote`.
 
 ### `ToolSignatures`
 
@@ -509,7 +431,6 @@ Params and result type of each tool.
 | Field | Type | Required | Description |
 |---|---|---|---|
 | `get_distributor` | object with `params`, `result` | Yes |  |
-| `list_products` | object with `params`, `result` | Yes |  |
 | `quote` | object with `params`, `result` | Yes |  |
 
 ## R1. Common types
