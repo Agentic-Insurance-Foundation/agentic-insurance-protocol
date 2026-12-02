@@ -4,7 +4,7 @@ sidebarTitle: "Worked example"
 description: "A pet insurance flow from discovery to evidence, as the JSON that each tool sends and returns."
 ---
 
-import Insurance01 from "/snippets/examples/insurance-01-get_seller_info.result.mdx";
+import Insurance00 from "/snippets/examples/insurance-00-aip.mdx";
 import Insurance04 from "/snippets/examples/insurance-04-get_quote.params.first.mdx";
 import Insurance05 from "/snippets/examples/insurance-05-get_quote.result.needs_input.mdx";
 import Insurance06 from "/snippets/examples/insurance-06-get_quote.params.complete.mdx";
@@ -17,11 +17,11 @@ A broker, Example Pets, sells the pet insurance of an insurer, Example Mutual, i
 
 ## 1. Find the seller
 
-*get_seller_info, result*
+*aip.json, at `https://pets.example.com/.well-known/aip.json`*
 
-The AI agent asks who sells and under which licence. Example Pets is a broker in the ORIAS register. Its `lines` say that it quotes pet insurance in France, so the AI agent can quote Alice's cat there. The insurer, Example Mutual, comes with each offer. The AI agent does not check it: Example Pets, the licensed broker, answers for the insurers it places cover with.
+The AI agent reads the AIP document on Example Pets' website: who sells, under which licence, and the address of its MCP server. Example Pets is a broker in the ORIAS register. Its `lines` say that it quotes pet insurance in France, so the AI agent can quote Alice's cat there. The insurer, Example Mutual, comes with each offer. The AI agent does not check it: Example Pets, the licensed broker, answers for the insurers it places cover with.
 
-<Insurance01 />
+<Insurance00 />
 
 ## 2. Quote with the answers from the chat
 

@@ -30,11 +30,11 @@ The docs are public, at docs.agenticinsuranceprotocol.org. Mintlify builds them 
 
 ## Seller template
 
-`skills/install-aip-seller-mcp/template/` is a small Express app with an MCP server, which a seller copies out of this repository. `src/server.ts` holds the two seller tools as shells. Keep it small, and keep its tool names and descriptions the same as in `spec/schema.ts`.
+`skills/install-aip-seller-mcp/template/` is a small Express app with an MCP server, which a seller copies out of this repository. `src/server.ts` holds the seller tool and the AIP document as shells. Keep it small, and keep its tool name and description the same as in `spec/schema.ts`.
 
 ## Sandbox seller
 
-`sandbox/seller/` serves the two tools with the data of the worked example, its `aip.json`, and the page of each offer at its `continue_url`, which follows section 10. Its `get_quote` asks the customer to confirm the answers with an MCP form before it prices (section 9.1), as an `input_required` result of MCP 2026-07-28, so the e2e script speaks MCP 2026-07-28 to it. It ties each confirmation to its answers with an HMAC: set `CONFIRMATION_SECRET` the same on every instance that serves it. It keeps its data in memory. It follows the rules of the registry: Node 24, no Bun APIs in `src/`, and no import from outside its folder. Its tool descriptions come from `tools.json`, so they stay the same as in `spec/schema.ts`. Keep the seller template a shell: the sandbox seller is a separate example, not a starting point for a seller.
+`sandbox/seller/` serves the seller tool with the data of the worked example, its `aip.json`, and the page of each offer at its `continue_url`, which follows section 10. Its `get_quote` asks the customer to confirm the answers with an MCP form before it prices (section 9.1), as an `input_required` result of MCP 2026-07-28, so the e2e script speaks MCP 2026-07-28 to it. It ties each confirmation to its answers with an HMAC: set `CONFIRMATION_SECRET` the same on every instance that serves it. It keeps its data in memory. It follows the rules of the registry: Node 24, no Bun APIs in `src/`, and no import from outside its folder. Its tool descriptions come from `tools.json`, so they stay the same as in `spec/schema.ts`. Keep the seller template a shell: the sandbox seller is a separate example, not a starting point for a seller.
 
 ## Imports
 

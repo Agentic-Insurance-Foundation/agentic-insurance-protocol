@@ -52,7 +52,7 @@ export const PROTOCOL_VERSION = "0.1";
 /**
  * Settings object of the extension. A server puts it under
  * `capabilities.extensions["org.agenticinsuranceprotocol/aip"]` in its MCP
- * `server/discover` response, and in its `AipDocument`.
+ * `server/discover` response.
  */
 export interface AipSettings {
   /**
@@ -61,20 +61,60 @@ export interface AipSettings {
    * protocol.
    */
   version: string;
+  /**
+   * Domain of the seller's website, whose `aip.json` gives this server as its
+   * `mcp_url`. It is a pointer, not a proof: the AI agent fetches that
+   * `aip.json` and checks that its `mcp_url` is the address of this server.
+   */
+  website?: string;
 }
 
 /**
- * The AIP document of a seller, at `https://{domain}/.well-known/aip.json`.
- * It leads from a domain to its MCP server. The seller MUST serve it from that
- * host, with no redirect to another host, so that the document proves that the
- * seller controls the domain.
+ * Who sells: the company that runs the MCP server and sells the insurance.
+ */
+export interface Seller {
+  legal_name: string;
+  trading_name?: string;
+  /** Domain of the seller's website. It MUST be the domain that serves the `AipDocument`. */
+  domain: string;
+  /** Legal Entity Identifier, when the seller has one. The registry uses it to match one company across registers. */
+  lei?: Lei;
+  roles: SellerRole[];
+  /** Where a customer can complain. Required by most regulators. */
+  complaints_url?: Url;
+}
+
+/**
+ * The AIP document of a seller, at `https://{domain}/.well-known/aip.json`,
+ * where `{domain}` is the domain of the seller's website. It gives who sells,
+ * the licences that the seller claims, the lines that it quotes, and the
+ * address of its MCP server. The seller MUST serve it from the domain of its
+ * website, with no redirect to another host, so that the document proves that
+ * the seller controls that domain. The public register ties a licence to the
+ * website, and this document ties the website to the MCP server.
  */
 export interface AipDocument {
-  /** The domain that serves this document. */
-  domain: string;
-  /** MCP endpoint of the server. */
+  /**
+   * Protocol version, "major.minor", for example "0.1". Until 1.0, a client
+   * MUST treat a different minor version as a different protocol.
+   */
+  version: string;
+  seller: Seller;
+  /** Every licence the seller relies on to sell on the lines of `lines`. A claim, which the AI agent checks with the AIP registry. */
+  licences: Licence[];
+  /**
+   * The lines that the seller quotes through AIP, each with the countries
+   * where it sells. The AI agent calls `get_quote` only with a line and a
+   * country of this list. At least one.
+   * @minItems 1
+   */
+  lines: SellerLine[];
+  /**
+   * Address of the seller's MCP server, which receives the customer's
+   * answers. It MAY be on another host than the website, for example at a
+   * hosting provider.
+   */
   mcp_url: Url;
-  aip: AipSettings;
 }
 
 /* ========================================================================== */
@@ -236,32 +276,6 @@ export interface SellerLine {
   subdivisions?: SubdivisionCode[];
 }
 
-/** Params of `get_seller_info`. No params. */
-export interface GetSellerInfoParams {}
-
-export interface GetSellerInfoResult {
-  legal_name: string;
-  trading_name?: string;
-  /** Domain the seller controls. It MUST match the server's own domain. */
-  domain: string;
-  /** Legal Entity Identifier, when the seller has one. The registry uses it to match one company across registers. */
-  lei?: Lei;
-  roles: SellerRole[];
-  /** Every licence the seller relies on to sell on the lines of `lines`. */
-  licences: Licence[];
-  /**
-   * The lines that the seller quotes through AIP, each with the countries
-   * where it sells. The AI agent calls `get_quote` only with a line and a country of
-   * this list. At least one.
-   * @minItems 1
-   */
-  lines: SellerLine[];
-  /** Where a customer can complain. Required by most regulators. */
-  complaints_url?: Url;
-  /** Settings the server declares for AIP. */
-  aip: AipSettings;
-}
-
 /* ========================================================================== */
 /* 4. Insurers and documents                                                  */
 /* ========================================================================== */
@@ -364,7 +378,7 @@ export interface AnswerQuestion {
 /**
  * Answers keyed by property name in `answers_schema`. AIP fixes the names of
  * three of them, so that every seller reads them the same way: `line`, a
- * line of `get_seller_info`; `country`, where the customer lives or where the
+ * line of the seller's `aip.json`; `country`, where the customer lives or where the
  * insured good is; and `subdivision`, for example a US state.
  */
 export interface Answers {
@@ -380,7 +394,7 @@ export interface Answers {
  * The AI agent sends the answers that it has, with `line` and `country` from the
  * first call. When answers are missing, the server returns `needs_input` with
  * its questions and the missing fields. When `line`, `country` or
- * `subdivision` is not one that `get_seller_info` lists, the server returns
+ * `subdivision` is not one that the seller's `aip.json` lists, the server returns
  * `needs_input` with that field `not_accepted`. The AI agent asks the customer, and calls `get_quote` again
  * with all the answers. This one loop replaces the tools that give the
  * questions, and the multi-step flow tools (`action`, `stateUpdates`,
@@ -685,7 +699,6 @@ export interface AipError {
 /* ========================================================================== */
 
 export const TOOL_NAMES = {
-  get_seller_info: "get_seller_info",
   get_quote: "get_quote",
 } as const;
 
@@ -702,15 +715,10 @@ export const TOOLS: {
     description: string;
   };
 } = {
-  get_seller_info: {
-    readOnlyHint: true,
-    description:
-      "Who sells: the legal name, the domain, the licences and the AIP settings of this seller. The licences are a claim. Check them with the AIP registry.",
-  },
   get_quote: {
     readOnlyHint: true,
     description:
-      "Price a risk. Send every answer you have in each call, with line and country from get_seller_info. When answers are missing, the result gives the questions as a JSON Schema and the missing answers. When all answers are in, the customer confirms them in a form that the host shows, and only then the result gives the offers, or the reason for no offer. Each offer has a continue_url, where the customer continues on the seller's site to sign and pay. The price of an offer can change after the insurer's checks.",
+      "Price a risk. Send every answer you have in each call, with a line and a country from the seller's aip.json. When answers are missing, the result gives the questions as a JSON Schema and the missing answers. When all answers are in, the customer confirms them in a form that the host shows, and only then the result gives the offers, or the reason for no offer. Each offer has a continue_url, where the customer continues on the seller's site to sign and pay. The price of an offer can change after the insurer's checks.",
   },
 };
 
@@ -719,12 +727,10 @@ export const COMMON_ERRORS: AipErrorCode[] = ["invalid_params", "rate_limited", 
 
 /** The errors of each tool, besides `COMMON_ERRORS`. A server MUST NOT return another code. */
 export const TOOL_ERRORS: { [K in ToolName]: AipErrorCode[] } = {
-  get_seller_info: [],
   get_quote: ["not_licensed", "confirmation_unavailable", "answers_not_confirmed"],
 };
 
 /** Params and result type of each tool. */
 export interface ToolSignatures {
-  get_seller_info: { params: GetSellerInfoParams; result: GetSellerInfoResult };
   get_quote: { params: GetQuoteParams; result: GetQuoteResult };
 }

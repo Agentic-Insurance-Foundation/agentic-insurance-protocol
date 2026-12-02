@@ -3,7 +3,7 @@
 // and document is fictional, and comes from the worked example of the spec.
 // The data lives in memory, so a restart forgets the offers.
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
-import { AGE_NO_OFFER, ANSWERS_SCHEMA, SELLER_INFO, EXAMPLE_ORIGIN, INSTRUCTIONS, OFFERS } from "./generated/example.js";
+import { AGE_NO_OFFER, AIP_DOCUMENT, ANSWERS_SCHEMA, EXAMPLE_ORIGIN, INSTRUCTIONS, OFFERS } from "./generated/example.js";
 
 /** How long an offer holds. */
 const OFFER_HOURS = 24;
@@ -74,7 +74,7 @@ export interface StoredOffer {
 export function catalog(origin: string) {
   const host = new URL(origin).hostname;
   const swap = <T>(value: T): T => JSON.parse(JSON.stringify(value).replaceAll(EXAMPLE_ORIGIN, origin).replaceAll("pets.example.com", host));
-  return { sellerInfo: swap(SELLER_INFO), offers: swap(OFFERS) };
+  return { aipDocument: swap(AIP_DOCUMENT), offers: swap(OFFERS) };
 }
 
 /** A random value of `bytes` bytes, in base64url. */
@@ -102,8 +102,9 @@ export class Sale {
     this.data = catalog(origin);
   }
 
-  get sellerInfo() {
-    return this.data.sellerInfo;
+  /** The AIP document of section 2, served at /.well-known/aip.json. */
+  get aipDocument() {
+    return this.data.aipDocument;
   }
 
   /**
@@ -111,7 +112,7 @@ export class Sale {
    * these exact answers and options in the form of section 9.1.
    */
   quote(params: { answers: Answers }, response: ConfirmationResponse): QuoteOutcome {
-    const refused = linesNotSold(params.answers, this.sellerInfo.lines);
+    const refused = linesNotSold(params.answers, this.aipDocument.lines);
     const issues = [...refused, ...checkAnswers(params.answers).filter((issue) => !refused.some((item) => item.field === issue.field))];
     if (issues.length) {
       return { kind: "result", data: { status: "needs_input", answers_schema: ANSWERS_SCHEMA, missing_fields: issues, instructions: INSTRUCTIONS } };
@@ -119,7 +120,7 @@ export class Sale {
 
     const answers = params.answers;
     const state = this.sign(params);
-    const message = confirmationMessage(this.sellerInfo.legal_name, PRODUCT_NAME, answers);
+    const message = confirmationMessage(this.aipDocument.seller.legal_name, PRODUCT_NAME, answers);
     const sameAnswers = response.kind === "answered" && response.state !== undefined && equal(response.state, state);
     if (!sameAnswers) return { kind: "confirm", form: confirmationForm(message), state };
     if (response.action !== "accept" || !response.answersTrue) {

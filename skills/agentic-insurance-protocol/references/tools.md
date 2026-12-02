@@ -6,16 +6,16 @@ This file gives each tool of the registry and of the seller: when to call it, wh
 
 - Order of the calls
 - Registry: `get_country_rules`, `verify_licence`
-- Seller: `get_seller_info` and `get_quote`
+- Seller: `aip.json` and `get_quote`
 - Errors of the seller
 
 ## Order of the calls
 
 ```
 registry  get_country_rules      rules of the country
-seller    get_seller_info        who sells, and its licences (a claim)
-registry  verify_licence         the seller, before any answer
-seller    quote                  the open questions (needs_input), then the offers
+seller    aip.json               who sells, its licences (a claim), its lines and mcp_url
+registry  verify_licence         the website's domain, before any answer
+seller    get_quote              the open questions (needs_input), then the offers
 customer  continue_url            the seller's page, where the customer signs and pays
 ```
 
@@ -39,7 +39,7 @@ Call it first, as soon as you know the country.
 
 Call it for every seller, before you send any answer. It works for a seller that the registry does not list. You do not check the insurer: the licensed seller answers for the insurers it places cover with.
 
-- **Params:** `subject` with the `domain` of the server or the website that will receive the answers, from its address as you know it, and the `identifier` of its licence in the customer's country and the `legal_name` that `get_seller_info` gives, or that the seller shows on its website. Then `country`, `subdivision` (required in the United States) and `line`.
+- **Params:** `subject` with the `domain` of the seller's website, whose `aip.json` gives the server that will receive the answers, and the `identifier` of its licence in the customer's country and the `legal_name` that its `aip.json` gives, or that the seller shows on its website. Then `country`, `subdivision` (required in the United States) and `line`.
 - **Result:** a `VerifyLicenceResult` with `check_id`, the `params` of your call, the `subject` (with `domain_link` and `listed`), every register entry the registry read in `licences`, the `outcome` and `checked_at`.
 - **Do:** act on `outcome.verdict`:
 
@@ -51,15 +51,15 @@ Call it for every seller, before you send any answer. It works for a seller that
 
 ## Seller
 
-The seller declares AIP under `capabilities.extensions["org.agenticinsuranceprotocol/aip"]` in its MCP `server/discover` response. The value gives its version. Every seller has `get_seller_info` and `get_quote`.
+The seller publishes its AIP document at `https://{domain}/.well-known/aip.json`, on its website, and has one tool, `get_quote`. Its MCP server declares AIP under `capabilities.extensions["org.agenticinsuranceprotocol/aip"]` in its MCP `server/discover` response. The value gives its version, and can give `website`, the domain whose `aip.json` names this server.
 
-### get_seller_info
+### aip.json
 
-- **Params:** none.
-- **Result:** the `legal_name`, the `domain`, the `roles`, the `licences`, the `lines` with the countries of each one, the `complaints_url` and the AIP settings.
-- **Do:** check that `domain` is the domain of the address of the server you called. When it is not, stop with that server. You know the address when you called the server yourself, or when your host gives it to you. When you do not know it, you cannot tie the server to a domain: treat its licence as `unknown`, tell the customer why, and send it no answers. The `domain` that a server gives about itself never proves its domain. The `licences` are what the seller claims. The check is `verify_licence`. When the customer's line and country are not in `lines`, this seller cannot help: send it no answers.
+- **Where:** `https://{domain}/.well-known/aip.json`, on the domain of the seller's website.
+- **Holds:** the `version`, the `seller` (its `legal_name`, `domain`, `roles` and `complaints_url`), the `licences`, the `lines` with the countries of each one, and `mcp_url`, the address of its MCP server.
+- **Do:** check that `seller.domain` is the domain you fetched the document from. The `licences` are what the seller claims. The check is `verify_licence`, for that domain. Send the customer's answers only to `mcp_url`. When the customer's line and country are not in `lines`, this seller cannot help: send it no answers.
 
-### quote
+### get_quote
 
 - **Params:** `answers`, and `language`. Send `line` and `country` in `answers` from the first call, and `subdivision` in the United States: AIP fixes these three names. Also send the answers that the customer already gave. In the next calls, send all the answers again. When you read a value in a photo, a file or earlier messages, say it to the customer before you send it.
 

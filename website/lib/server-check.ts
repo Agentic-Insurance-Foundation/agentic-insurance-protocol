@@ -2,12 +2,12 @@ import Ajv, { type ErrorObject } from "ajv";
 import addFormats from "ajv-formats";
 import type { CheckId, CheckStep, SellerInfo, ServerCheck } from "@/lib/listings";
 import { type FetchFailure, type FetchResult, isAllowedUrl, safeFetch } from "@/lib/safe-fetch";
-import { EXTENSION_ID, PROTOCOL_VERSION, TOOLS, type GetSellerInfoResult, type ToolName } from "@spec/schema";
+import { EXTENSION_ID, PROTOCOL_VERSION, TOOLS, type AipDocument, type ToolName } from "@spec/schema";
 import schema from "@spec/schema.json";
 
 // Steps 2, 3 and 5 of section 8.1 of the registry spec, for the /submit form:
-// read the aip.json of the domain, call get_seller_info on the MCP server that
-// it names, and check that it has every AIP tool. Step 4, the licences in their registers, stays with the operator.
+// read the aip.json of the domain, with the seller and its licences, reach the
+// MCP server that it names, and check that it has every AIP tool. Step 4, the licences in their registers, stays with the operator.
 // Each failure says what to fix, and never shows a body or an error text that
 // the server returned.
 
@@ -203,11 +203,17 @@ export async function checkServer(input: string): Promise<ServerCheck> {
           throw new CheckFailed(`${aipJsonUrl} is not valid JSON.`);
         }
         expectSchema("AipDocument", document, "The document");
-        const { domain: declared, mcp_url } = document as { domain: string; mcp_url: string };
-        if (declared !== domain) throw new CheckFailed(`The domain field of the document is not ${domain}.`);
-        if (!URL.canParse(mcp_url) || !isAllowedUrl(new URL(mcp_url))) throw new CheckFailed("Its mcp_url must use HTTPS on port 443, on a host name.");
-        mcp = new McpClient(mcp_url);
-        return { detail: `${aipJsonUrl} names your MCP server.` };
+        const found = document as AipDocument;
+        if (found.seller.domain !== domain) throw new CheckFailed(`The seller.domain field of the document is not ${domain}.`);
+        if (!URL.canParse(found.mcp_url) || !isAllowedUrl(new URL(found.mcp_url))) throw new CheckFailed("Its mcp_url must use HTTPS on port 443, on a host name.");
+        mcp = new McpClient(found.mcp_url);
+        sellerInfo = {
+          legalName: found.seller.legal_name,
+          roles: found.seller.roles,
+          countries: [...new Set(found.lines.flatMap((line) => line.countries))],
+          licences: found.licences.map(({ country, regulator, register, identifier, role }) => ({ country, regulator, register, identifier, role })),
+        };
+        return { detail: `${aipJsonUrl} gives your company, your licences and your MCP server.` };
       },
     ],
     [
@@ -216,17 +222,7 @@ export async function checkServer(input: string): Promise<ServerCheck> {
       async () => {
         if (!mcp) throw new Error("The aip.json check did not run.");
         await mcp.initialize();
-        const result = await mcp.callTool("get_seller_info", {});
-        expectSchema("GetSellerInfoResult", result, "The result of get_seller_info");
-        const found = result as GetSellerInfoResult;
-        if (found.domain !== domain) throw new CheckFailed(`The domain of get_seller_info is not ${domain}.`);
-        sellerInfo = {
-          legalName: found.legal_name,
-          roles: found.roles,
-          countries: [...new Set(found.lines.flatMap((line) => line.countries))],
-          licences: found.licences.map(({ country, regulator, register, identifier, role }) => ({ country, regulator, register, identifier, role })),
-        };
-        return { detail: `get_seller_info answers for ${domain}.` };
+        return { detail: "Your MCP server answers." };
       },
     ],
     [

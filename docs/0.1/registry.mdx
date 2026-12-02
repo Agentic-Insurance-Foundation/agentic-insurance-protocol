@@ -76,11 +76,11 @@ Every registry tool is read-only and needs no session, so the registry never lea
 
 The registry has no search, and gives no list of sellers. The AI agent finds a seller as it finds anything else: the customer names it, or the AI agent finds it on the web, in its own index or through its host. A list of every seller of a market would make the registry the front door of insurance, and its order would decide which sellers the AI agent asks. That choice stays with the market.
 
-Before it sends any answer of the customer to a seller, the AI agent MUST check that seller with `verify_licence`, for the domain of the address of the server that receives the answers. The registry MUST NOT give a list of sellers, and no result of a registry tool holds a price (RG1).
+Before it sends any answer of the customer to a seller, the AI agent MUST check that seller with `verify_licence`, for the domain of the seller's website: the domain whose `aip.json` gives, in `mcp_url`, the server that receives the answers. The registry MUST NOT give a list of sellers, and no result of a registry tool holds a price (RG1).
 
-The address of a server is the only proof of its domain. An AI agent MAY rely on a `verify_licence` result for a domain only when it knows the address of the server that receives the answers, and that address is on that domain. It knows the address when it called that address itself, for example the `mcp_url` of the AIP document of the domain, or the `mcp_url` that a check of a listed domain gives, or when its host gives the address of each server that it connected, for example in its instructions or its configuration. The `domain` that the server gives in `get_seller_info` MUST then be that domain. When it is not, the AI agent MUST NOT send the customer's answers to that server.
+The AI agent MUST send the customer's answers only to the `mcp_url` of the `aip.json` of the domain that it checked. It knows that it does so when it calls that `mcp_url` itself after it fetched the `aip.json`, or the `mcp_url` that a check of a listed domain gives, or when its host gives the address of each server that it connected, for example in its instructions or its configuration, and that address is the `mcp_url`. When the address of the server is not that `mcp_url`, the AI agent MUST NOT send the customer's answers to that server.
 
-When the AI agent does not know the address of the server, it cannot tie the server to a domain. It MUST then treat the licence as `unknown`, tell the customer why, and send no answers to that server. The `domain` that a server gives about itself never proves its domain. Many hosts connect MCP servers before the conversation and do not show their address: see the [open points](/0.1/spec#open-points) of the specification.
+When the AI agent does not know the address of the server, it cannot tie the server to a website. It MUST then treat the licence as `unknown`, tell the customer why, and send no answers to that server. What a server says about itself, the `website` of its AIP settings included, never proves its domain. Many hosts connect MCP servers before the conversation and do not show their address: see the [open points](/0.1/spec#open-points) of the specification.
 
 ## 6. Licence check
 
@@ -108,11 +108,11 @@ The result lists every register entry that the registry read for the party, as [
 
 `register_status` keeps the status in the words of the register, for example "Authorised" or "Inscrit".
 
-When the params give a domain, the registry SHOULD read `get_seller_info` on the MCP server of the domain, through its `aip.json`, under the rules of [network reads](#2-1-network-reads). For a listed server, it uses the licences that it keeps and the `mcp_url` that it already checked, and makes no new read. It reads each licence that the server claims in the register, with the domain link `claimed`. A claimed identifier that the register does not have gives `not_licensed` with the reason `no_entry`.
+When the params give a domain, the registry SHOULD read the `aip.json` of the domain, under the rules of [network reads](#2-1-network-reads). For a listed server, it uses the licences that it keeps and the `mcp_url` that it already checked, and makes no new read. It reads each licence that the document claims in the register, with the domain link `claimed`. A claimed identifier that the register does not have gives `not_licensed` with the reason `no_entry`.
 
 ### 6.3 Domains
 
-Any domain can claim any register entry, for example in the `get_seller_info` result of its MCP server. That proves control of the domain and nothing more. [`DomainLink`](/0.1/reference#domainlink) says how the registry tied the domain to the entries:
+Any domain can claim any register entry, for example in its `aip.json`. That proves control of the domain and nothing more. [`DomainLink`](/0.1/reference#domainlink) says how the registry tied the domain to the entries:
 
 | Link | Meaning | Supports `licensed` |
 |---|---|---|
@@ -179,18 +179,18 @@ A regulator that takes over the rules of its country changes one file. Each AI a
 
 Listing confirms that a domain belongs to the holder of a licence. Most registers do not give the domain of a holder, NIPR among them, so a check of a domain that is neither in the register nor listed gives `unknown` (see [Domains](#6-3-domains)). A listing never puts a seller in a list that an AI agent reads, because the registry has none (see [Finding a seller](#5-finding-a-seller)).
 
-A seller that runs an MCP server with the AIP tools asks to be listed at the `listing_url` of the registry. The test registry takes the requests on the [submission form](https://agenticinsuranceprotocol.org/submit) of this site. The form runs steps 2, 3 and 5 of section 8.1 before it sends a request, under the rules of [network reads](#2-1-network-reads), and takes the name, the countries, the roles and the licences from `get_seller_info`.
+A seller that runs an MCP server with the AIP tools asks to be listed at the `listing_url` of the registry. The test registry takes the requests on the [submission form](https://agenticinsuranceprotocol.org/submit) of this site. The form runs steps 2, 3 and 5 of section 8.1 before it sends a request, under the rules of [network reads](#2-1-network-reads), and takes the name, the countries, the roles and the licences from the `aip.json`.
 
 ### 8.1 Ask to be listed
 
-The seller gives its website, or the address of its MCP server or of its `aip.json`, and an email address for the answer. The registry reads the rest from the `aip.json` and from `get_seller_info`.
+The seller gives its website, or the address of its MCP server or of its `aip.json`, and an email address for the answer. The registry reads the rest from the `aip.json`.
 
 The operator follows these steps:
 
-1. The seller asks. The operator finds the domain: the host of the website or of the `aip.json`, or the `domain` that `get_seller_info` returns on the MCP server.
-2. The registry reads `https://{domain}/.well-known/aip.json`, the seller's [`AipDocument`](/0.1/reference#aipdocument). Its `domain` MUST be the domain. The document comes from that host, so it proves that the seller controls the domain.
-3. It calls `get_seller_info` on the MCP server that the document names in `mcp_url`. The `domain` of the result MUST be the domain.
-4. It checks each licence of the result in the public register of its country, as `verify_licence` does. It also confirms with the holder of each entry that the domain is theirs: the register gives the domain, or the operator asks the holder through contact details that the register or the regulator gives.
+1. The seller asks. The operator finds the domain: the host of the website or of the `aip.json`, or the `website` that the MCP server gives in its AIP settings.
+2. The registry reads `https://{domain}/.well-known/aip.json`, the seller's [`AipDocument`](/0.1/reference#aipdocument). Its `seller.domain` MUST be the domain. The document comes from that host, so it proves that the seller controls the domain.
+3. It reads the licences and the lines of the document, and reaches the MCP server that the document names in `mcp_url`. The server MAY be on another host than the website.
+4. It checks each licence of the document in the public register of its country, as `verify_licence` does. It also confirms with the holder of each entry that the domain is theirs: the register gives the domain, or the operator asks the holder through contact details that the register or the regulator gives.
 5. It checks that the server has every AIP tool.
 6. It lists the server, and answers the seller.
 
@@ -343,7 +343,7 @@ The repository checks the examples against `schema.json`, and against the regist
 - **RG7** the rules start with the file of the country.
 - **RG8** the params of the registry tools hold no customer data.
 - **RG9** a rules file that the registry serves is the same text as the file of the skill.
-- **RG10** a check of a listed domain ties the domain to its register entry, and gives an `mcp_url` on that domain.
+- **RG10** a check of a listed domain ties the domain to its register entry, and gives the `mcp_url` of its `aip.json`.
 
 The listing steps and the schedule of the checks are rules about how the operator works. A test of a live registry can check them. The examples cannot.
 

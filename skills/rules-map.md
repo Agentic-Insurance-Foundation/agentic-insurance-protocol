@@ -19,7 +19,7 @@ Each test case of the evaluation, in [evals/evals.json](agentic-insurance-protoc
 | Follow the rules of the country where the customer lives, and of the country where the insured good is, whatever the seller's country | AIP 1 | 1 |
 | In a country with no rules file, tell the customer that AIP does not support that country yet | AIP 1 | 1 |
 | Follow every rules file. When the registry does not answer, use the bundled copy and tell the customer the version | Registry 7 | 1 |
-| Call `get_quote` only with a line and a country that the `lines` of `get_seller_info` list | AIP 4.2 | 2, 3 |
+| Call `get_quote` only with a line and a country that the `lines` of the seller's `aip.json` list | AIP 4.2 | 2, 3 |
 | Identity numbers, bank account and card numbers, tax numbers, health data of a person and passwords never pass through the agent | AIP 5.1 | 3 |
 | Take the price, the fees, the cover, the limits and the excess from the offer, never from a page made for people | AIP 5.3 | 3 |
 | Let the customer confirm every answer in the form of `get_quote`, before any price | AIP 5.2 | 3 |

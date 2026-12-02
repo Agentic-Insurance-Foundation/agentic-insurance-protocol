@@ -46,7 +46,7 @@ export type ClaimedLicence = {
   role: string;
 };
 
-// What get_seller_info returns, for the step of the licences and for the request.
+// What the aip.json gives, for the step of the licences and for the request.
 export type SellerInfo = {
   legalName: string;
   roles: string[];

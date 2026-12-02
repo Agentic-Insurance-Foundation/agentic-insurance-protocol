@@ -19,7 +19,8 @@ const PUBLIC_URL = process.env.PUBLIC_URL ?? `http://pets.example.localhost:${PO
 
 /** The key that ties a confirmation to its answers. Set CONFIRMATION_SECRET when several instances serve the sandbox. */
 const sale = new Sale(new URL(PUBLIC_URL).origin, process.env.CONFIRMATION_SECRET);
-const AIP = sale.sellerInfo.aip;
+/** The AIP settings of the MCP capability: the version, and the website whose aip.json names this server. */
+const AIP = { version: sale.aipDocument.version, website: new URL(PUBLIC_URL).hostname };
 
 /** The data in `structuredContent`, and the same JSON in `content` for hosts that show only `content`. */
 function ok(data: object): CallToolResult {
@@ -60,8 +61,6 @@ function createServer(): McpServer {
     { name: "example-pets", version: "0.1.0" },
     { capabilities: { tools: {}, extensions: { "org.agenticinsuranceprotocol/aip": AIP } } },
   );
-
-  server.registerTool("get_seller_info", { ...tool("get_seller_info"), inputSchema: z.object({}) }, () => run(() => sale.sellerInfo));
 
   server.registerTool(
     "get_quote",
@@ -104,9 +103,9 @@ app.use(express.urlencoded({ extended: false }));
 const mcp = toNodeHandler(createMcpHandler(createServer));
 app.all("/mcp", (req, res) => void mcp(req, res, req.body));
 
-/** The AIP document of section 2, which leads from the domain to the MCP server. */
+/** The AIP document of section 2: who sells, its licences and lines, and the address of its MCP server. */
 app.get("/.well-known/aip.json", (_req, res) => {
-  res.json({ domain: new URL(PUBLIC_URL).hostname, mcp_url: `${sale.origin}/mcp`, aip: AIP });
+  res.json(sale.aipDocument);
 });
 
 /** The page of an offer at its continue_url. A GET only shows it. */

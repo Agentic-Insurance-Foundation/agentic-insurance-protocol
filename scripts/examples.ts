@@ -13,7 +13,6 @@ import type {
   CoverLimit,
   CoverSummary,
   DateTimeString,
-  GetSellerInfoResult,
   InsuranceDocument,
   Offer,
   ProviderRef,
@@ -53,11 +52,17 @@ const insurer: ProviderRef = {
   ],
 };
 
-const sellerInfo: GetSellerInfoResult = {
-  legal_name: "Example Pets SAS",
-  trading_name: "Example Pets",
-  domain: "pets.example.com",
-  roles: ["broker"],
+/* The AIP document of the seller, at https://pets.example.com/.well-known/aip.json */
+
+const aipDocument: AipDocument = {
+  version: "0.1",
+  seller: {
+    legal_name: "Example Pets SAS",
+    trading_name: "Example Pets",
+    domain: "pets.example.com",
+    roles: ["broker"],
+    complaints_url: "https://pets.example.com/complaints",
+  },
   licences: [
     {
       country: "FR",
@@ -71,18 +76,7 @@ const sellerInfo: GetSellerInfoResult = {
     },
   ],
   lines: [{ line: "pet", countries: ["FR"] }],
-  complaints_url: "https://pets.example.com/complaints",
-  aip: { version: "0.1" },
-};
-
-await write("insurance-01-get_seller_info.result", sellerInfo);
-
-/* The AIP document of the seller, at https://pets.example.com/.well-known/aip.json */
-
-const aipDocument: AipDocument = {
-  domain: sellerInfo.domain,
-  mcp_url: `https://${sellerInfo.domain}/mcp`,
-  aip: sellerInfo.aip,
+  mcp_url: "https://pets.example.com/mcp",
 };
 
 await write("insurance-00-aip", aipDocument);
@@ -247,7 +241,7 @@ await write("insurance-08-get_quote.result.no_offer", {
 });
 
 // An agent that follows the rules does not send this quote, because the lines of
-// get_seller_info give France only. The server refuses the country anyway, before
+// the aip.json give France only. The server refuses the country anyway, before
 // any other question.
 await write("insurance-09-get_quote.result.country_not_accepted", {
   status: "needs_input",
@@ -283,15 +277,15 @@ const rulesParams: GetCountryRulesParams = { country: "FR", line: "pet" };
 await write("registry-01-get_country_rules.params", rulesParams);
 await write("registry-02-get_country_rules.result", { files: [await rulesFile("fr/country.md", { country: "FR" })] });
 
-const orias = sellerInfo.licences[0];
+const orias = aipDocument.licences[0];
 if (!orias) throw new Error("the worked example seller has no licence");
 
 const licensedParams: VerifyLicenceParams = {
-  subject: { domain: sellerInfo.domain },
+  subject: { domain: aipDocument.seller.domain },
   country: "FR",
   line: "pet",
 };
-const mcpUrl = `https://${sellerInfo.domain}/mcp`;
+const mcpUrl = `https://${aipDocument.seller.domain}/mcp`;
 
 /** A check of Example Pets in ORIAS, as `verify_licence` gives it. The registry listed its server, so it gives its `mcp_url`. */
 function examplePetsCheck(checkId: string, readAt: DateTimeString, verdictAt: DateTimeString): VerifyLicenceResult {
@@ -300,8 +294,8 @@ function examplePetsCheck(checkId: string, readAt: DateTimeString, verdictAt: Da
     check_id: checkId,
     params: licensedParams,
     subject: {
-      legal_name: sellerInfo.legal_name,
-      domain: sellerInfo.domain,
+      legal_name: aipDocument.seller.legal_name,
+      domain: aipDocument.seller.domain,
       domain_link: "register",
       listed: true,
       mcp_url: mcpUrl,

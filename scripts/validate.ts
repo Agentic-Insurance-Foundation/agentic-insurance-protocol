@@ -74,14 +74,14 @@ const confirmation = await readExample("insurance-06-get_quote.confirmation");
 const offersQuote = completed(await readExample("insurance-07-get_quote.result.offers"));
 const noOfferQuote = completed(await readExample("insurance-08-get_quote.result.no_offer"));
 const countryRefused = needingInput(await readExample("insurance-09-get_quote.result.country_not_accepted"));
-const sellerInfo = await readExample("insurance-01-get_seller_info.result");
-const sellerDomain = sellerInfo.domain;
+const aipDocument = await readExample("insurance-00-aip");
+const sellerDomain = aipDocument.seller.domain;
 
 const answersSchema = needsInput.answers_schema;
 const answers = completeParams.answers;
 const completeQuotes = [offersQuote, noOfferQuote];
 const sells = (line: unknown, country: unknown) =>
-  sellerInfo.lines.some((item) => item.line === line && item.countries.includes(String(country)));
+  aipDocument.lines.some((item) => item.line === line && item.countries.includes(String(country)));
 
 /** True when the URL is on the domain, or on one of its subdomains. */
 function onDomain(url: string, domain: string | undefined): boolean {
@@ -131,16 +131,16 @@ check(
   "R6 an empty quote gives a no_offer reason",
 );
 check(
-  sellerInfo.lines.every(({ countries, subdivisions = [] }) => subdivisions.every((code) => countries.includes(code.slice(0, 2)))),
-  "R7 each subdivision of a line of get_seller_info is in the countries of that line",
+  aipDocument.lines.every(({ countries, subdivisions = [] }) => subdivisions.every((code) => countries.includes(code.slice(0, 2)))),
+  "R7 each subdivision of a line of the aip.json is in the countries of that line",
 );
 check(
   sells(firstParams.answers.line, firstParams.answers.country) && sells(completeParams.answers.line, completeParams.answers.country),
-  "R8 the quote sends line and country from its first call, and they are a line and a country of get_seller_info",
+  "R8 the quote sends line and country from its first call, and they are a line and a country of the aip.json",
 );
 check(
   countryRefused.missing_fields.some((issue) => issue.field === "country" && issue.issue === "not_accepted"),
-  "R9 a country that get_seller_info does not list gets needs_input, with the field country not_accepted",
+  "R9 a country that the aip.json does not list gets needs_input, with the field country not_accepted",
 );
 check(
   confirmation.message.includes("true and complete") && namesEachAnswer(confirmation.message),
@@ -277,7 +277,7 @@ for (const [paramsName, resultName] of verifications) {
 }
 
 // A listed domain: the registry confirmed that it belongs to the holder of the licence, so the
-// check ties the domain to the entry, and gives the MCP endpoint of a server on that domain.
+// check ties the domain to the entry, and gives the mcp_url of the aip.json of the domain.
 for (const [, resultName] of verifications) {
   const { subject } = await readExample(resultName);
   if (!subject.listed) continue;
@@ -285,8 +285,8 @@ for (const [, resultName] of verifications) {
     (subject.domain_link === "register" || subject.domain_link === "confirmed") &&
       subject.domain !== undefined &&
       subject.mcp_url !== undefined &&
-      new URL(subject.mcp_url).hostname === subject.domain,
-    `RG10 ${resultName}: a listed domain is tied to its register entry, and its mcp_url is on that domain`,
+      URL.canParse(subject.mcp_url),
+    `RG10 ${resultName}: a listed domain is tied to its register entry, and gives the mcp_url of its aip.json`,
   );
 }
 

@@ -19,7 +19,7 @@ export async function checkListingServer(input: string): Promise<ServerCheck> {
 // db/schema.ts. Anyone can call a server action, so check each value again
 // here, and run the checks of the server again: the form sends only the
 // domain, and the request takes the name, the countries, the roles and the
-// licences from get_seller_info. The operator checks the licences by hand
+// licences from the aip.json. The operator checks the licences by hand
 // later. A bot fills the hidden "url" field: drop its request, and answer as
 // if it was sent.
 export async function requestListing(_state: ListingState, form: FormData): Promise<ListingState> {

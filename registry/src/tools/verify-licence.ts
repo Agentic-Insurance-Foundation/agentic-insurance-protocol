@@ -70,8 +70,8 @@ export function checkLicence(params: VerifyLicenceParams): VerifyLicenceResult {
   }
 
   // The entries to read: the one that the params give, and the ones that the
-  // MCP server of the domain claims in get_seller_info. The legal name that the
-  // server declares counts as the name that the seller shows.
+  // aip.json of the domain claims. The legal name that the
+  // document declares counts as the name that the seller shows.
   const claim = domain ? CLAIMS.find((item) => item.domain === domain) : undefined;
   const asked: RegisterIdentifier[] = [];
   for (const item of [...(subject.identifier ? [subject.identifier] : []), ...(claim?.licences ?? [])]) {

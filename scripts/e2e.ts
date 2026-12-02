@@ -159,16 +159,13 @@ try {
   check("get_country_rules gives the rules of France", !rules.isError && matches("GetCountryRulesResult", rules.data));
 
   // 2. The customer names Example Pets. The registry gives no list of sellers, so the AI agent
-  // finds the server from the seller's domain, then asks the registry to check that domain.
+  // reads the aip.json of the seller's website, then asks the registry to check that domain.
   const domain = `pets.example.localhost`;
-  const document = (await (await fetch(`http://${domain}:${SELLER_PORT}/.well-known/aip.json`)).json()) as { domain: string; mcp_url: string };
-  check("the aip.json of the domain gives its MCP server, on that domain", document.domain === domain && new URL(document.mcp_url).hostname === domain, document.mcp_url);
+  const document = (await (await fetch(`http://${domain}:${SELLER_PORT}/.well-known/aip.json`)).json()) as { seller: { domain: string }; lines: { line: string; countries: string[] }[]; mcp_url: string };
+  check("the aip.json of the domain names the seller of that domain, and gives its MCP server", matches("AipDocument", document) && document.seller.domain === domain && URL.canParse(document.mcp_url), document.mcp_url);
   const pets = { domain, mcp_url: document.mcp_url };
   const seller = new Mcp(pets.mcp_url, "2026", { elicitation: { form: {} } });
   await seller.open();
-
-  const sellerInfo = await seller.call("get_seller_info", {});
-  check("get_seller_info gives the domain of the server", matches("GetSellerInfoResult", sellerInfo.data) && sellerInfo.data.domain === pets.domain);
 
   const sellerCheck = await registry.call("verify_licence", { subject: { domain }, country: "FR", line: "pet" });
   const sellerOutcome = (sellerCheck.data as { outcome?: { verdict?: string }; subject?: { listed?: boolean; mcp_url?: string } });
@@ -180,14 +177,13 @@ try {
   check("the registry confirms the listed server of the domain", sellerOutcome.subject?.listed === true && sellerOutcome.subject.mcp_url === pets.mcp_url);
 
   // 3. The lines of the seller: pet insurance in France.
-  const lines = sellerInfo.data.lines as { line: string; countries: string[] }[] | undefined;
-  check("get_seller_info lists pet insurance in France", lines?.some((item) => item.line === "pet" && item.countries.includes("FR")) === true);
+  check("the aip.json lists pet insurance in France", document.lines.some((item) => item.line === "pet" && item.countries.includes("FR")));
 
   // 4. The quote loop: the questions that are still open, then the offers.
   const elsewhere = await seller.call("get_quote", { answers: { line: "pet", country: "GB" } });
   const refused = (elsewhere.data.missing_fields as { field: string; issue: string }[] | undefined) ?? [];
   check(
-    "a country that get_seller_info does not list gets needs_input, with country not_accepted",
+    "a country that the aip.json does not list gets needs_input, with country not_accepted",
     matches("GetQuoteResult", elsewhere.data) && refused.some((issue) => issue.field === "country" && issue.issue === "not_accepted"),
   );
 
