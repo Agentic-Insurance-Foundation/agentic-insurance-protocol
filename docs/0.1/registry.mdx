@@ -50,7 +50,7 @@ The rules files of the skill take the same path, from the AIP maintainers to the
 
 ## 2. Conventions
 
-The [conventions of the specification](/0.1/spec#2-conventions) apply, also for subdivisions and domains.
+The [conventions of the specification](/0.1/spec#1-1-conventions) apply, also for subdivisions and domains.
 
 ### 2.1 Network reads
 
@@ -272,7 +272,7 @@ The registry maps the labels of each register to a [`LicenceStatus`](/0.1/refere
 
 ## 11. Errors
 
-A registry tool returns its result in `structuredContent`, and the same JSON as text in `content`, as the [specification](/0.1/spec#1-introduction) says. It returns an error in an MCP tool result with `isError: true`, as a [`RegistryError`](/0.1/reference#registryerror) in `structuredContent.error`, and the same JSON as text in `content`.
+A registry tool returns its result in `structuredContent`, and the same JSON as text in `content`, as the [specification](/0.1/spec#3-tools-and-conformance) says. It returns an error in an MCP tool result with `isError: true`, as a [`RegistryError`](/0.1/reference#registryerror) in `structuredContent.error`, and the same JSON as text in `content`.
 
 <RegistryErrors />
 

@@ -1,9 +1,9 @@
 // Runs one whole sale on this machine, as an AI agent with the skill would: the
 // registry with its test data, and Example Pets, the sandbox seller that the customer names. It calls
-// each tool in the order of section 1.3 of the spec, checks each result against
+// each tool in the order of section 1.4 of the spec, checks each result against
 // schema.json, confirms the answers in the form of section 9.1 as the host would,
 // and opens the continue_url of an offer as the customer. On the way it checks rules
-// of a live server that the examples cannot show (section 4.2 of the spec).
+// of a live server that the examples cannot show (section 3.2 of the spec).
 // Run it with `bun run e2e`. It needs the ports 4100 and 4300.
 import Ajv from "ajv";
 import addFormats from "ajv-formats";
