@@ -50,7 +50,7 @@ The rules files of the skill take the same path, from the AIP maintainers to the
 
 ## 2. Conventions
 
-The [conventions of the specification](/0.1/spec#2-conventions) apply, also for subdivisions and domains.
+The [conventions of the specification](/0.1/spec#1-1-conventions) apply, also for subdivisions and domains.
 
 ### 2.1 Network reads
 
@@ -80,7 +80,7 @@ Before it sends any answer of the customer to a seller, the AI agent MUST check 
 
 The address of a server is the only proof of its domain. An AI agent MAY rely on a `verify_licence` result for a domain only when it knows the address of the server that receives the answers, and that address is on that domain. It knows the address when it called that address itself, for example the `mcp_url` of the AIP document of the domain, or the `mcp_url` that a check of a listed domain gives, or when its host gives the address of each server that it connected, for example in its instructions or its configuration. The `domain` that the server gives in `get_distributor` MUST then be that domain. When it is not, the AI agent MUST NOT send the customer's answers to that server.
 
-When the AI agent does not know the address of the server, it cannot tie the server to a domain. It MUST then treat the licence as `unknown`, tell the customer why, and send no answers to that server. The `domain` that a server gives about itself never proves its domain. Many hosts connect MCP servers before the conversation and do not show their address: see the [open points](/0.1/spec#15-open-points) of the specification.
+When the AI agent does not know the address of the server, it cannot tie the server to a domain. It MUST then treat the licence as `unknown`, tell the customer why, and send no answers to that server. The `domain` that a server gives about itself never proves its domain. Many hosts connect MCP servers before the conversation and do not show their address: see the [open points](/0.1/spec#open-points) of the specification.
 
 ## 6. Licence check
 
@@ -272,7 +272,7 @@ The registry maps the labels of each register to a [`LicenceStatus`](/0.1/refere
 
 ## 11. Errors
 
-A registry tool returns its result in `structuredContent`, and the same JSON as text in `content`, as the [specification](/0.1/spec#1-introduction) says. It returns an error in an MCP tool result with `isError: true`, as a [`RegistryError`](/0.1/reference#registryerror) in `structuredContent.error`, and the same JSON as text in `content`.
+A registry tool returns its result in `structuredContent`, and the same JSON as text in `content`, as the [specification](/0.1/spec#3-tools-and-conformance) says. It returns an error in an MCP tool result with `isError: true`, as a [`RegistryError`](/0.1/reference#registryerror) in `structuredContent.error`, and the same JSON as text in `content`.
 
 <RegistryErrors />
 

@@ -12,7 +12,7 @@
 
 After a change, run `bun run check` and commit what it writes. It type-checks the schema, the scripts, the website, the registry and the seller template (each example in `scripts/examples.ts` has its schema type), regenerates `schema.json`, `tools.json`, the examples, the registry files and the generated docs, validates the examples against both, runs the rule checks in `scripts/validate.ts`, and checks the docs with `mint validate` and `mint broken-links`. CI fails when `spec/schema.json`, `spec/tools.json`, `spec/examples/`, the generated registry files or the generated docs differ from what the scripts write.
 
-`bun run e2e` runs one whole sale on your machine: the registry with its test data on port 4300, Example Pets on port 4100, each tool in the order of section 1.3 of the spec, and the page of the offer at its `continue_url`. It checks each result against `schema.json`, and the rules of a live server that the examples cannot show. Run it after a change to a tool, to the registry or to the page of an offer.
+`bun run e2e` runs one whole sale on your machine: the registry with its test data on port 4300, Example Pets on port 4100, each tool in the order of section 1.4 of the spec, and the page of the offer at its `continue_url`. It checks each result against `schema.json`, and the rules of a live server that the examples cannot show. Run it after a change to a tool, to the registry or to the page of an offer.
 
 When you add a MUST rule that a JSON Schema cannot express, add a check for it in `scripts/validate.ts` and list it in the section "Checks" of its page in the docs: the specification, the registry or the AIP skill.
 

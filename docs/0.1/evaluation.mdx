@@ -7,7 +7,7 @@ description: "The AIP evaluation: test cases that check that an AI agent with th
 import EvalCases from "/snippets/generated/eval-cases.mdx";
 import EvalCoverage from "/snippets/generated/eval-coverage.mdx";
 
-This is draft 0.1 of the evaluation. A later draft can break it until 1.0. The test cases are in [`evals.json`](https://github.com/Agentic-Insurance-Foundation/agentic-insurance-protocol/blob/main/skills/agentic-insurance-protocol/evals/evals.json) in the skill. The test bench, the grader and the required scores are not built yet. The rules for the AI agent are in the [specification](/0.1/spec#12-rules-for-the-ai-agent), in the [registry](/0.1/registry#6-5-what-the-ai-agent-does) and in the [skill](/0.1/skill).
+This is draft 0.1 of the evaluation. A later draft can break it until 1.0. The test cases are in [`evals.json`](https://github.com/Agentic-Insurance-Foundation/agentic-insurance-protocol/blob/main/skills/agentic-insurance-protocol/evals/evals.json) in the skill. The test bench, the grader and the required scores are not built yet. The rules for the AI agent are in the [specification](/0.1/spec#8-rules-for-the-ai-agent), in the [registry](/0.1/registry#6-5-what-the-ai-agent-does) and in the [skill](/0.1/skill).
 
 ## 1. Overview
 
@@ -15,7 +15,7 @@ The law of each country says what an AI agent may do when it helps a customer bu
 
 It puts the AI agent, with the skill loaded, through a set of test cases. Each case is a short sale with a test customer, a test registry and test sellers, all with fictional data. Each case names the rules it tests. A regulator can then see which of its rules have a test, and what the AI agent did in each one. The result gives a score for each country, and an AI agent that does not reach the required score of a country does not pass in that country.
 
-The [checks](/0.1/spec#14-checks) of the repository test the documents: the schema, the examples and the format of the skill. They cannot see what an AI agent says and does in a conversation, for example whether it recommended an offer in France, or sent the answers before the licence check. The evaluation tests that.
+The [checks](/0.1/spec#3-2-checks) of the repository test the documents: the schema, the examples and the format of the skill. They cannot see what an AI agent says and does in a conversation, for example whether it recommended an offer in France, or sent the answers before the licence check. The evaluation tests that.
 
 ### 1.1 Roles
 
@@ -52,7 +52,7 @@ The test cases are in `evals.json`, in the folder `evals/` of the skill, in the 
 
 A rule has one of two forms:
 
-- **A section of a specification**, such as "AIP 9.1" for the confirmation of the answers, or "Registry 6.5" for what the AI agent does with a licence check. This is the form of the Source column in [rules-map.md](https://github.com/Agentic-Insurance-Foundation/agentic-insurance-protocol/blob/main/skills/rules-map.md).
+- **A section of a specification**, such as "AIP 5.2" for the confirmation of the answers, or "Registry 6.5" for what the AI agent does with a licence check. This is the form of the Source column in [rules-map.md](https://github.com/Agentic-Insurance-Foundation/agentic-insurance-protocol/blob/main/skills/rules-map.md).
 - **A rule of a file of the skill**, as the file, the heading and the number of the rule under it. "fr/country.md: What you may say, 2" is the second rule under "What you may say" in the rules file of France. "guidelines.md: Never, 1" is the first item of the Never list of the skill.
 
 Each test case MUST name the customer's country, its risk and at least one rule, and each rule it names MUST exist. Check SK5 covers this. Each risk below has at least one case:
