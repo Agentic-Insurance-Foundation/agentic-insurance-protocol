@@ -2,7 +2,7 @@
 // registry with its test data, and Example Pets, the sandbox seller that the customer names. It calls
 // each tool in the order of section 1.2 of the spec, checks each result against
 // schema.json, confirms the answers in the form of section 9.1 as the host would,
-// and approves on the approval page as the customer. On the way it checks rules
+// and opens the continue_url of an offer as the customer. On the way it checks rules
 // of a live server that the examples cannot show (open point 10).
 // Run it with `bun run e2e`. It needs the ports 4100 and 4300.
 import Ajv from "ajv";
@@ -218,40 +218,31 @@ try {
 
   const priced = await seller.result("quote", complete, accept);
   const quote = { data: (priced.structuredContent ?? {}) as Record<string, unknown> };
-  const offers = (quote.data.offers as { offer_id: string; tier: string }[] | undefined) ?? [];
+  const offers = (quote.data.offers as { offer_id: string; tier: string; continue_url: string }[] | undefined) ?? [];
   check("after the customer confirms, the quote gives one offer for each tier", matches("QuoteResult", quote.data) && offers.length === 2);
   const offer = offers.find((item) => item.tier === "essentiel-70");
   if (!offer) throw new Error("No offer for Essentiel 70, so the sale stops here");
 
-  // 5. The application.
-  const params = await example<{ parties: unknown[] }>("insurance-10-submit_application.params");
-  const submitted = await seller.call("submit_application", { offer_id: offer.offer_id, parties: params.parties, language: "en" });
-  const application = submitted.data as { application_id: string; application_key: string; url: string };
-  check("submit_application gives the approval page", matches("SubmitApplicationResult", submitted.data));
-  const page = new URL(application.url);
-  check("the approval page is on the seller's domain", page.hostname === pets.domain, page.hostname);
-  check("its token is not the application_id or the key", !page.pathname.includes(application.application_id) && !page.pathname.includes(application.application_key));
+  // 5. The customer continues on the seller's site, at the continue_url of the offer.
+  const page = new URL(offer.continue_url);
+  check("the continue_url is on the seller's domain", page.hostname === pets.domain, page.hostname);
+  check(
+    "its token has 128 bits or more, and is not the offer_id",
+    /\/[A-Za-z0-9_-]{22,}$/.test(page.pathname) && !page.pathname.includes(offer.offer_id),
+    page.pathname,
+  );
 
-  const read = (key = application.application_key) => seller.call("get_application", { application_id: application.application_id, application_key: key });
-  const state = async () => ((await read()).data as { state?: string }).state;
-  check("the application waits for the customer", (await state()) === "waiting");
-
-  const wrongKey = await read("not-the-key-of-this-application");
-  check("another key gives application_not_found", wrongKey.isError && (wrongKey.data.error as { code?: string })?.code === "application_not_found");
-
-  // 6. The customer on the seller's page. A GET only shows the page.
-  const shown = await fetch(application.url);
+  // A GET only shows the page.
+  const shown = await fetch(offer.continue_url);
   const html = await shown.text();
-  check("a GET shows the page and approves nothing", shown.ok && html.includes("Approve your application") && (await state()) === "waiting");
+  check("a GET shows the page of the offer", shown.ok && html.includes("Your offer") && html.includes("Buy this offer"));
   check("the page shows the firm price and the documents", html.includes("14.90 EUR a month") && html.includes("IPID"));
-
   check("the page shows the confirmed answers", html.includes("You confirmed these answers") && html.includes("European shorthair"));
+  const again = await (await fetch(offer.continue_url)).text();
+  check("a GET buys nothing", again.includes("Buy this offer"));
 
-  const approved = await fetch(application.url, { method: "POST", body: new URLSearchParams([["action", "approve"]]) });
-  check("the customer approves with a form on the page", approved.ok && (await state()) === "approved");
-
-  const final = await read();
-  check("get_application gives approved", matches("GetApplicationResult", final.data) && (final.data as { state?: string }).state === "approved");
+  const bought = await fetch(offer.continue_url, { method: "POST", body: new URLSearchParams([["action", "buy"]]) });
+  check("the customer buys with a form on the page", bought.ok && (await bought.text()).includes("You chose to buy this offer"));
 } catch (error) {
   failures++;
   console.log(`FAIL ${error instanceof Error ? error.message : String(error)}`);

@@ -23,7 +23,7 @@ export const partnerRequests = pgTable("partner_requests", {
 
 // The requests to be listed in the registry, from the form of the /submit page.
 // The form saves a request only when the aip.json, get_distributor and the
-// tools of the level pass, and takes company, countries, role and
+// AIP tools pass, and takes company, countries, role and
 // registerNumbers from get_distributor. The operator checks each licence in its
 // public register by hand, as section 8 of the registry specification says.
 // Then it answers the seller by email, and sets status and answer.

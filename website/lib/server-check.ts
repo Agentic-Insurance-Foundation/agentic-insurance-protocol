@@ -7,8 +7,8 @@ import schema from "@spec/schema.json";
 
 // Steps 2, 3 and 5 of section 8.1 of the registry spec, for the /submit form:
 // read the aip.json of the domain, call get_distributor on the MCP server that
-// it names, and check the tools of the level and the results of the level 1
-// tools. Step 4, the licences in their registers, stays with the operator.
+// it names, and check that it has every AIP tool and that list_products gives
+// a valid result. Step 4, the licences in their registers, stays with the operator.
 // Each failure says what to fix, and never shows a body or an error text that
 // the server returned.
 
@@ -173,9 +173,9 @@ class McpClient {
   }
 }
 
-// The tools that a level needs: every tool of that level and of the levels below it.
-function missingTools(level: number, names: Set<string>): string[] {
-  return (Object.keys(TOOLS) as ToolName[]).filter((name) => TOOLS[name].level <= level && !names.has(name));
+// The AIP tools that the server does not list. A server needs every one.
+function missingTools(names: Set<string>): string[] {
+  return (Object.keys(TOOLS) as ToolName[]).filter((name) => !names.has(name));
 }
 
 type StepResult = { detail: string };
@@ -188,7 +188,6 @@ export async function checkServer(input: string): Promise<ServerCheck> {
   const aipJsonUrl = `https://${domain}/.well-known/aip.json`;
   let mcp: McpClient | undefined;
   let distributor: Distributor | null = null;
-  let level = 0;
 
   const run: [CheckId, () => string, () => Promise<StepResult>][] = [
     [
@@ -222,12 +221,10 @@ export async function checkServer(input: string): Promise<ServerCheck> {
         expectSchema("GetDistributorResult", result, "The result of get_distributor");
         const found = result as GetDistributorResult;
         if (found.domain !== domain) throw new CheckFailed(`The domain of get_distributor is not ${domain}.`);
-        level = found.aip.conformance_level;
         distributor = {
           legalName: found.legal_name,
           roles: found.roles,
           countries: found.countries,
-          level,
           licences: found.licences.map(({ country, regulator, register, identifier, role }) => ({ country, regulator, register, identifier, role })),
         };
         return { detail: `get_distributor answers for ${domain}.` };
@@ -235,18 +232,18 @@ export async function checkServer(input: string): Promise<ServerCheck> {
     ],
     [
       "tools",
-      () => (level ? `The tools of level ${level}` : "The tools of your level"),
+      () => "The AIP tools",
       async () => {
         if (!mcp) throw new Error("The aip.json check did not run.");
-        const missing = missingTools(level, await mcp.toolNames());
-        if (missing.length > 0) throw new CheckFailed(`Missing for level ${level}: ${missing.join(", ")}.`);
+        const missing = missingTools(await mcp.toolNames());
+        if (missing.length > 0) throw new CheckFailed(`Missing: ${missing.join(", ")}.`);
         const products = await mcp.callTool("list_products", {});
         expectSchema("ListProductsResult", products, "The result of list_products");
         // The schema requires the documents of each product, so this check covers them.
         if ((products as ListProductsResult).products.length === 0) {
-          return { detail: `Every tool of level ${level} is there, and list_products gives a valid result. It lists no product yet.` };
+          return { detail: "Every AIP tool is there, and list_products gives a valid result. It lists no product yet." };
         }
-        return { detail: `Every tool of level ${level} is there, and list_products gives each product with its scope and its documents.` };
+        return { detail: "Every AIP tool is there, and list_products gives each product with its scope and its documents." };
       },
     ],
   ];

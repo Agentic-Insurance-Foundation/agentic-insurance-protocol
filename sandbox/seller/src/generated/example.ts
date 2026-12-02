@@ -13,15 +13,7 @@ export const TOOLS = {
     "readOnlyHint": true
   },
   "quote": {
-    "description": "Price a product. Send all the answers you have, even none. When answers are missing, the result gives the questions as a JSON Schema and the missing answers. When all answers are in, the customer confirms them in a form that the host shows, and only then the result gives the offers, or the reason for no offer. The price of an offer can change after the insurer's checks.",
-    "readOnlyHint": true
-  },
-  "submit_application": {
-    "description": "Apply for an offer of a complete quote. The server takes the confirmed answers from that quote. Returns the page where the customer reads the documents and approves, then signs and pays. Only the customer can approve: never open or act on that page yourself.",
-    "readOnlyHint": false
-  },
-  "get_application": {
-    "description": "Read where an application of this server is: waiting for the customer, approved, refused or expired. Send the application_id and the application_key of submit_application.",
+    "description": "Price a product. Send all the answers you have, even none. When answers are missing, the result gives the questions as a JSON Schema and the missing answers. When all answers are in, the customer confirms them in a form that the host shows, and only then the result gives the offers, or the reason for no offer. Each offer has a continue_url, where the customer continues on the seller's site to sign and pay. The price of an offer can change after the insurer's checks.",
     "readOnlyHint": true
   }
 };
@@ -53,7 +45,6 @@ export const DISTRIBUTOR = {
   "complaints_url": "https://pets.example.com/complaints",
   "aip": {
     "version": "0.1",
-    "conformance_level": 3,
     "lines": [
       "pet"
     ],
@@ -375,7 +366,7 @@ export const OFFERS = [
       }
     },
     "valid_until": "2026-11-19T23:59:59+01:00",
-    "handoff_url": "https://pets.example.com/q/of-3c81",
+    "continue_url": "https://pets.example.com/continue/Hq2xK9mVb3RtL0wPz4N8aJ",
     "documents": [
       {
         "type": "ipid",
@@ -464,7 +455,7 @@ export const OFFERS = [
       }
     },
     "valid_until": "2026-11-19T23:59:59+01:00",
-    "handoff_url": "https://pets.example.com/q/of-3c82",
+    "continue_url": "https://pets.example.com/continue/Vb7nQ1sLx4KpZ9cWm2RtYe",
     "documents": [
       {
         "type": "ipid",

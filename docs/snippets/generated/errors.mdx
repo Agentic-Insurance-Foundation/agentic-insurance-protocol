@@ -5,11 +5,7 @@
 | `invalid_params` | A param is missing, is not valid, or conflicts with another one. `fields` lists each one. |
 | `rate_limited` | The agent sent too many calls. It can retry after `retry_after_seconds`. |
 | `unavailable` | The server, or a system behind it such as the insurer's, does not answer. A later call can succeed. |
-| `not_supported` | The server does not implement this tool, because the tool is above its declared level. |
 | `not_licensed` | The seller holds no licence for this country, subdivision or line. |
 | `product_not_found` | No product has this `product_id`. |
 | `confirmation_unavailable` | The client declares no MCP form-mode elicitation, so the customer cannot confirm the answers, and the server gives no price. |
 | `answers_not_confirmed` | The customer declined or cancelled the confirmation of the answers. |
-| `offer_not_found` | No offer has this `offer_id`. |
-| `offer_expired` | The offer is past its `valid_until`. |
-| `application_not_found` | No application has this `application_id` with this `application_key`. |

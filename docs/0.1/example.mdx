@@ -14,18 +14,14 @@ import Insurance06Confirmation from "/snippets/examples/insurance-06-quote.confi
 import Insurance07 from "/snippets/examples/insurance-07-quote.result.offers.mdx";
 import Insurance08 from "/snippets/examples/insurance-08-quote.result.no_offer.mdx";
 import Insurance09 from "/snippets/examples/insurance-09-quote.result.outside_scope.mdx";
-import Insurance10 from "/snippets/examples/insurance-10-submit_application.params.mdx";
-import Insurance11 from "/snippets/examples/insurance-11-submit_application.result.mdx";
-import Insurance12 from "/snippets/examples/insurance-12-get_application.params.mdx";
-import Insurance13 from "/snippets/examples/insurance-13-get_application.result.approved.mdx";
 
-A broker, Example Pets, sells the pet insurance of an insurer, Example Mutual, in France. An AI agent finds the product, quotes a cat called Miso for Alice, and applies for the first offer. Alice confirms her answers in a form that her AI app shows, before any price. She approves the application once, on Example Pets' page, where she also signs and pays. All companies, people and prices are fictional. The repository writes these files with [`scripts/examples.ts`](https://github.com/Agentic-Insurance-Foundation/agentic-insurance-protocol/blob/main/scripts/examples.ts) and checks them against the [schema](/0.1/reference) and the rules on every push.
+A broker, Example Pets, sells the pet insurance of an insurer, Example Mutual, in France. An AI agent finds the product and quotes a cat called Miso for Alice. Alice confirms her answers in a form that her AI app shows, before any price. Then she opens the first offer on Example Pets' site, at its `continue_url`, where she signs and pays. All companies, people and prices are fictional. The repository writes these files with [`scripts/examples.ts`](https://github.com/Agentic-Insurance-Foundation/agentic-insurance-protocol/blob/main/scripts/examples.ts) and checks them against the [schema](/0.1/reference) and the rules on every push.
 
 ## 1. Find the distributor
 
 *get_distributor, result*
 
-The AI agent asks who sells and under which licence. Example Pets is a broker in the ORIAS register, and it declares level 3 for pet insurance in France.
+The AI agent asks who sells and under which licence. Example Pets is a broker in the ORIAS register, and it declares AIP for pet insurance in France.
 
 <Insurance01 />
 
@@ -81,7 +77,7 @@ Every answer is in, so Example Pets does not price yet. On MCP 2026-07-28, its r
 
 *quote, result*
 
-Two offers, one for each tier of the product, in the same shape, each with its excess, its limits, its fees and its documents. Their price can change after the insurer's checks, and the approval page shows the firm price.
+Two offers, one for each tier of the product, in the same shape, each with its excess, its limits, its fees and its documents. Their price can change after the insurer's checks, and the seller's page at the `continue_url` shows the firm price. Each `continue_url` holds a random token, so that no one can guess the page of another customer.
 
 <Insurance07 />
 
@@ -101,34 +97,6 @@ A cat that lives in the United Kingdom is outside the geography of the scope. An
 
 <Insurance09 />
 
-## 11. Apply
+## 11. Continue on the seller's site
 
-*submit_application, params*
-
-Alice chooses Essentiel 70. The AI agent sends the offer and the parties. It does not send the answers again: the server takes the confirmed answers from the offer.
-
-<Insurance10 />
-
-## 12. Get the page to approve
-
-*submit_application, result*
-
-Nothing is committed yet. The summary gives the price and the answers that Alice confirmed. The AI agent gives Alice the `url`, which holds a token of its own, and keeps the `application_key` to itself.
-
-<Insurance11 />
-
-## 13. Approve on the seller's page
-
-*get_application, params*
-
-On Example Pets' page, Alice reads the documents, sees the firm price and the answers she confirmed, and approves. Then she signs and pays on the same page. The AI agent reads the application with its ID and its key.
-
-<Insurance12 />
-
-## 14. Learn the outcome
-
-*get_application, result*
-
-Alice approved. Example Pets keeps what she approved, with the answers she confirmed and the time of her confirmation, for the period that the law requires.
-
-<Insurance13 />
+Alice chooses Essentiel 70. The AI agent gives her the `continue_url` of that offer, and stops there. On Example Pets' page, Alice reads the documents, sees the firm price and the answers she confirmed, then signs and pays. Example Pets keeps what she bought, with the answers she confirmed and the time of her confirmation, for the period that the law requires.

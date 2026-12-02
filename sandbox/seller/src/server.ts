@@ -1,6 +1,7 @@
-// Example Pets: a fictional pet insurance seller at level 3 of AIP draft 0.1,
-// for the sandbox and the end-to-end test. It serves the five tools over MCP,
-// its AIP document, and the approval page where only the customer approves.
+// Example Pets: a fictional pet insurance seller of AIP draft 0.1, for the
+// sandbox and the end-to-end test. It serves the AIP tools over MCP, its AIP
+// document, and the page of each offer at its continue_url, where only the
+// customer buys.
 // `quote` asks the customer to confirm the answers with an MCP form before it
 // prices (section 9.1), as an input request of MCP 2026-07-28.
 // It is not a template: the template of install-aip-seller-mcp stays a shell.
@@ -9,7 +10,7 @@ import { McpServer, createMcpHandler, inputRequired, inputResponse, type CallToo
 import express from "express";
 import { z } from "zod";
 import { TOOLS } from "./generated/example.js";
-import { approvalPage, complaintsPage, documentPage, notFoundPage } from "./page.js";
+import { complaintsPage, documentPage, notFoundPage, offerPage } from "./page.js";
 import { AipError, Sale, type ConfirmationResponse } from "./sale.js";
 
 const PORT = Number(process.env.PORT ?? 4100);
@@ -111,25 +112,6 @@ function createServer(): McpServer {
     },
   );
 
-  server.registerTool(
-    "submit_application",
-    {
-      ...tool("submit_application"),
-      inputSchema: z.object({
-        offer_id: z.string(),
-        parties: z.array(z.record(z.string(), z.unknown())),
-        language: z.string().optional(),
-      }),
-    },
-    (params) => run(() => sale.submitApplication(params)),
-  );
-
-  server.registerTool(
-    "get_application",
-    { ...tool("get_application"), inputSchema: z.object({ application_id: z.string(), application_key: z.string() }) },
-    (params) => run(() => sale.getApplication(params)),
-  );
-
   return server;
 }
 
@@ -145,31 +127,29 @@ app.get("/.well-known/aip.json", (_req, res) => {
   res.json({ domain: new URL(PUBLIC_URL).hostname, mcp_url: `${sale.origin}/mcp`, aip: AIP });
 });
 
-/** The approval page. A GET only shows it. */
-app.get("/approve/:token", (req, res) => {
-  const application = sale.byPageToken(req.params.token);
-  if (!application) {
+/** The page of an offer at its continue_url. A GET only shows it. */
+app.get("/continue/:token", (req, res) => {
+  const stored = sale.byContinueToken(req.params.token);
+  if (!stored) {
     res.status(404).type("html").send(notFoundPage());
     return;
   }
-  res.type("html").send(approvalPage(application, sale.state(application)));
+  res.type("html").send(offerPage(stored, sale.state(stored)));
 });
 
-/** Only a form that the person submits approves or refuses. */
-app.post("/approve/:token", (req, res) => {
-  const application = sale.byPageToken(req.params.token);
-  if (!application) {
+/** Only a form that the person submits buys. */
+app.post("/continue/:token", (req, res) => {
+  const stored = sale.byContinueToken(req.params.token);
+  if (!stored) {
     res.status(404).type("html").send(notFoundPage());
     return;
   }
-  const body = req.body as { action?: string };
-  const action = body.action === "refuse" ? "refuse" : body.action === "approve" ? "approve" : undefined;
-  if (!action) {
-    res.status(400).type("html").send(approvalPage(application, sale.state(application)));
+  if ((req.body as { action?: string }).action !== "buy") {
+    res.status(400).type("html").send(offerPage(stored, sale.state(stored)));
     return;
   }
-  sale.decide(application, action);
-  res.type("html").send(approvalPage(application, sale.state(application)));
+  sale.buy(stored);
+  res.type("html").send(offerPage(stored, sale.state(stored)));
 });
 
 app.get("/docs/:file", (req, res) => {

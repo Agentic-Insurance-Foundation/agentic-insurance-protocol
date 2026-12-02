@@ -51,7 +51,6 @@ export type Distributor = {
   legalName: string;
   roles: string[];
   countries: string[];
-  level: number;
   licences: ClaimedLicence[];
 };
 

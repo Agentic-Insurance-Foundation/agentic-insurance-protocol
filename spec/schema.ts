@@ -1,8 +1,9 @@
 /**
  * Agentic Insurance Protocol (AIP): schema, draft 0.1
  *
- * AIP defines how an AI agent finds, prices and applies for an insurance
- * product with any seller. Draft 0.1 covers the sale only. Servicing after the
+ * AIP defines how an AI agent finds and prices an insurance product with any
+ * seller. The customer then continues with the offer on the seller's site,
+ * where they sign and pay. Draft 0.1 covers the sale only. Servicing after the
  * sale comes in a later draft.
  *
  * This file is the source of truth. `schema.json` is generated from it. Do not
@@ -49,18 +50,6 @@ export const PAP_EXTENSION_NAME = "agenticinsuranceprotocol.org/aip";
 export const PROTOCOL_VERSION = "0.1";
 
 /**
- * Conformance level that a seller declares.
- *
- * - 1 Inform: `get_distributor`, `list_products`
- * - 2 Quote: level 1, plus `quote`
- * - 3 Subscribe: level 2, plus `submit_application` and `get_application`
- *
- * A server that declares a level MUST implement every tool of that level and
- * of the levels below it.
- */
-export type ConformanceLevel = 1 | 2 | 3;
-
-/**
  * Settings object of the extension. A server puts it under
  * `capabilities.extensions["org.agenticinsuranceprotocol/aip"]` in its MCP
  * `server/discover` response, and in its `AipDocument`.
@@ -72,7 +61,6 @@ export interface AipSettings {
    * protocol.
    */
   version: string;
-  conformance_level: ConformanceLevel;
   /** Product lines the server can quote. */
   lines: ProductLine[];
   /** Countries where the server's products are sold. */
@@ -205,7 +193,7 @@ export type KnownInsuredFamily =
   | "vehicle";
 
 /* ========================================================================== */
-/* 3. Distributor (level 1)                                                   */
+/* 3. Distributor                                                             */
 /* ========================================================================== */
 
 /**
@@ -282,7 +270,7 @@ export interface GetDistributorResult {
 }
 
 /* ========================================================================== */
-/* 4. Products and documents (level 1)                                        */
+/* 4. Products and documents                                                  */
 /* ========================================================================== */
 
 /** Role of the party that carries the risk. */
@@ -447,7 +435,7 @@ export interface ListProductsResult {
 }
 
 /* ========================================================================== */
-/* 5. Quote (level 2)                                                         */
+/* 5. Quote                                                                   */
 /* ========================================================================== */
 
 /**
@@ -457,8 +445,7 @@ export interface ListProductsResult {
  *
  * A question MUST NOT ask for an identity number, a bank account or card
  * number, a tax number, health data of a person or a password. The seller asks for them on
- * its own page: the approval page of `submit_application`, or the
- * `handoff_url` of an offer.
+ * its own site, at the `continue_url` of an offer.
  */
 export interface AnswersSchema {
   type: "object";
@@ -484,9 +471,9 @@ export interface Answers {
  *
  * When the answers are complete and valid, the server asks the customer to
  * confirm them before it prices (see `AnswersConfirmation`). The server keeps
- * the confirmed answers with each offer, until its `valid_until`.
- * `submit_application` takes them from the offer, so the agent does not send
- * them again.
+ * the confirmed answers with each offer, until its `valid_until`. The
+ * `continue_url` of the offer opens them on the seller's site, so the customer
+ * does not give them again.
  */
 export interface QuoteParams {
   product_id: string;
@@ -544,7 +531,7 @@ export interface FieldIssue {
  * One priced offer. A seller can return several offers: one per tier, per
  * provider, or per duration. Each offer prices one tier of its product. Its
  * price can change after the insurer's checks. The firm price is the one that
- * the approval page shows.
+ * the seller's site shows at the `continue_url`, before the customer commits.
  *
  * When a server implements `quote`, an agent MUST take the price, the cover,
  * the limits and the excess that it shows the customer from the offer, and
@@ -566,15 +553,21 @@ export interface Offer {
    * limit.
    */
   pricing: Pricing;
-  /** Last moment the customer can apply for the offer. */
+  /** Last moment the customer can continue with the offer at its `continue_url`. */
   valid_until: DateTimeString;
   /**
    * Page where the customer continues with this exact offer on the seller's
-   * site. A server at level 2 MUST give it, because it takes no application.
-   * It MUST be on the domain of the seller or of the provider, and MUST NOT
-   * contain personal data.
+   * site: they read the documents, see the firm price, give the values that
+   * AIP keeps off the chat, then sign and pay. It MUST be on the domain of the
+   * seller or of the provider, and MUST NOT contain personal data. The page
+   * shows the customer's answers, so its URL MUST hold a token of at least 128
+   * bits of randomness that is not the `offer_id`. The page MUST take the
+   * customer's decision only from a form that the person submits on it, never
+   * from a GET request, so that a link preview cannot act. Only the customer
+   * acts on it: an agent MUST NOT open it, fill it in or submit it, also when
+   * it can drive a browser.
    */
-  handoff_url?: Url;
+  continue_url: Url;
   /**
    * The documents of this offer. A server SHOULD list every document that the
    * customer must receive before they commit.
@@ -716,120 +709,7 @@ export interface Pricing {
 }
 
 /* ========================================================================== */
-/* 7. Applications (level 3)                                                  */
-/* ========================================================================== */
-
-/** Role of a party in the application. */
-export type PartyRole = "subscriber" | "payer" | "insured" | "beneficiary";
-
-/**
- * A person or organisation in the application. Data in a party MUST be limited
- * to what the product needs. Identity numbers MUST NOT be here.
- */
-export interface Party {
-  /** Local reference, unique in one application. */
-  party_ref: string;
-  kind: "person" | "organisation";
-  roles: PartyRole[];
-  display_name: string;
-  /** Relationship to the subscriber, for example "self", "spouse", "child", "employee". */
-  relationship_to_subscriber?: string;
-  date_of_birth?: DateString;
-  country_of_residence?: CountryCode;
-}
-
-/**
- * Params of `submit_application`. The offer comes from a complete quote. The
- * server takes the confirmed answers and the options from that quote, so
- * the agent does not send them again. When the customer wants to change an
- * answer, the agent calls `quote` again, and applies for an offer of the new
- * quote.
- */
-export interface SubmitApplicationParams {
-  offer_id: string;
-  parties: Party[];
-  /** Language of the `summary` and of the approval page. */
-  language?: LanguageTag;
-}
-
-/**
- * An application that waits for the customer. `submit_application` commits
- * nothing. The customer approves the application on the seller's page at
- * `url`, then signs and pays on the same site. When the client declares MCP
- * URL-mode elicitation, the server SHOULD open the page with a URL-mode
- * elicitation of `url`. Otherwise the agent gives the customer `url`.
- *
- * The seller MUST keep what the customer approved, with the confirmed answers,
- * the price and the documents, for the period that the law requires.
- */
-export interface SubmitApplicationResult {
-  application_id: string;
-  /** The key to read the application with `get_application`. See `ApplicationKey`. */
-  application_key: ApplicationKey;
-  /**
-   * The application in plain words, so that the customer can decide from it
-   * alone: the product, the tier, the insurer, the price and each answer that
-   * the customer confirmed in `quote`.
-   */
-  summary: string;
-  /**
-   * The seller's page where the customer approves the application, then signs
-   * and pays. Before the customer can approve, the page MUST show the firm
-   * price, each confirmed answer, and a link to each document of the
-   * product and of the offer with `required_before_commitment: true`. It MUST
-   * let the customer approve or refuse.
-   *
-   * The page MUST take an approval only from a form that the person submits on
-   * it, never from a GET request, so that a link preview cannot approve. The
-   * URL MUST be on the domain of the seller, MUST hold a token of at least 128
-   * bits of randomness that is neither the `application_id` nor the
-   * `application_key`, and MUST NOT contain personal data.
-   *
-   * Only the customer acts on this page. An agent MUST NOT open it, fill it in
-   * or submit it, also when it can drive a browser.
-   */
-  url: Url;
-  /** Last moment the customer can approve. After it, the application is `expired`. */
-  expires_at: DateTimeString;
-}
-
-/**
- * The key to read an application with `get_application`. The server returns it
- * only in the result of `submit_application`. It MUST hold at least 128 bits
- * of randomness. It is not in the approval page, so the agent keeps it to
- * itself.
- * @minLength 22
- */
-export type ApplicationKey = string;
-
-/** Where an application is. */
-export type ApplicationState =
-  /** The customer has not approved or refused yet. */
-  | "waiting"
-  /** The customer approved. They sign and pay on the seller's site. */
-  | "approved"
-  /** The customer refused, or the insurer refused after its checks. */
-  | "refused"
-  /** The customer did not approve before `expires_at`. */
-  | "expired";
-
-/** Params of `get_application`. */
-export interface GetApplicationParams {
-  application_id: string;
-  application_key: ApplicationKey;
-}
-
-/**
- * Result of `get_application`. When the `application_key` is not the key of the
- * application, the server returns `application_not_found`.
- */
-export interface GetApplicationResult {
-  application_id: string;
-  state: ApplicationState;
-}
-
-/* ========================================================================== */
-/* 8. Errors                                                                  */
+/* 7. Errors                                                                  */
 /* ========================================================================== */
 
 export type AipErrorCode =
@@ -839,8 +719,6 @@ export type AipErrorCode =
   | "rate_limited"
   /** The server, or a system behind it such as the insurer's, does not answer. A later call can succeed. */
   | "unavailable"
-  /** The server does not implement this tool, because the tool is above its declared level. */
-  | "not_supported"
   /** The seller holds no licence for this country, subdivision or line. */
   | "not_licensed"
   /** No product has this `product_id`. */
@@ -848,13 +726,7 @@ export type AipErrorCode =
   /** The client declares no MCP form-mode elicitation, so the customer cannot confirm the answers, and the server gives no price. */
   | "confirmation_unavailable"
   /** The customer declined or cancelled the confirmation of the answers. */
-  | "answers_not_confirmed"
-  /** No offer has this `offer_id`. */
-  | "offer_not_found"
-  /** The offer is past its `valid_until`. */
-  | "offer_expired"
-  /** No application has this `application_id` with this `application_key`. */
-  | "application_not_found";
+  | "answers_not_confirmed";
 
 /**
  * Error returned in an MCP tool result with `isError: true`, in
@@ -871,73 +743,53 @@ export interface AipError {
 }
 
 /* ========================================================================== */
-/* 9. Tool index                                                              */
+/* 8. Tool index                                                              */
 /* ========================================================================== */
 
 export const TOOL_NAMES = {
   get_distributor: "get_distributor",
   list_products: "list_products",
   quote: "quote",
-  submit_application: "submit_application",
-  get_application: "get_application",
 } as const;
 
 export type ToolName = keyof typeof TOOL_NAMES;
 
 /**
- * Level, MCP annotation and description of each tool. The description is the
- * text that a server SHOULD give the tool in MCP `tools/list`, so that every
- * agent reads the same words.
+ * MCP annotation and description of each tool. A server MUST implement every
+ * tool. The description is the text that a server SHOULD give the tool in MCP
+ * `tools/list`, so that every agent reads the same words.
  */
 export const TOOLS: {
   [K in ToolName]: {
-    level: ConformanceLevel;
     readOnlyHint: boolean;
     description: string;
   };
 } = {
   get_distributor: {
-    level: 1,
     readOnlyHint: true,
     description:
       "Who sells: the legal name, the domain, the licences and the AIP settings of this seller. The licences are a claim. Check them with the AIP registry.",
   },
   list_products: {
-    level: 1,
     readOnlyHint: true,
     description:
       "The products, each with its underwriting scope, its tiers and its documents, and no price. Filter by country, subdivision, line, insured family and kind. Read the conditions of the scope before you ask the customer any question.",
   },
   quote: {
-    level: 2,
     readOnlyHint: true,
     description:
-      "Price a product. Send all the answers you have, even none. When answers are missing, the result gives the questions as a JSON Schema and the missing answers. When all answers are in, the customer confirms them in a form that the host shows, and only then the result gives the offers, or the reason for no offer. The price of an offer can change after the insurer's checks.",
-  },
-  submit_application: {
-    level: 3,
-    readOnlyHint: false,
-    description:
-      "Apply for an offer of a complete quote. The server takes the confirmed answers from that quote. Returns the page where the customer reads the documents and approves, then signs and pays. Only the customer can approve: never open or act on that page yourself.",
-  },
-  get_application: {
-    level: 3,
-    readOnlyHint: true,
-    description:
-      "Read where an application of this server is: waiting for the customer, approved, refused or expired. Send the application_id and the application_key of submit_application.",
+      "Price a product. Send all the answers you have, even none. When answers are missing, the result gives the questions as a JSON Schema and the missing answers. When all answers are in, the customer confirms them in a form that the host shows, and only then the result gives the offers, or the reason for no offer. Each offer has a continue_url, where the customer continues on the seller's site to sign and pay. The price of an offer can change after the insurer's checks.",
   },
 };
 
-/** Errors that any tool can return. A tool that the server does not implement returns `not_supported`. */
-export const COMMON_ERRORS: AipErrorCode[] = ["invalid_params", "rate_limited", "unavailable", "not_supported"];
+/** Errors that any tool can return. */
+export const COMMON_ERRORS: AipErrorCode[] = ["invalid_params", "rate_limited", "unavailable"];
 
 /** The errors of each tool, besides `COMMON_ERRORS`. A server MUST NOT return another code. */
 export const TOOL_ERRORS: { [K in ToolName]: AipErrorCode[] } = {
   get_distributor: [],
   list_products: [],
   quote: ["product_not_found", "not_licensed", "confirmation_unavailable", "answers_not_confirmed"],
-  submit_application: ["offer_not_found", "offer_expired", "not_licensed"],
-  get_application: ["application_not_found"],
 };
 
 /** Params and result type of each tool. */
@@ -945,6 +797,4 @@ export interface ToolSignatures {
   get_distributor: { params: GetDistributorParams; result: GetDistributorResult };
   list_products: { params: ListProductsParams; result: ListProductsResult };
   quote: { params: QuoteParams; result: QuoteResult };
-  submit_application: { params: SubmitApplicationParams; result: SubmitApplicationResult };
-  get_application: { params: GetApplicationParams; result: GetApplicationResult };
 }

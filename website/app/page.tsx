@@ -36,7 +36,7 @@ const OWNERS = [
   },
   { step: "Advise, give the documents, quote and sell", owner: "The licensed seller, through its tools", proof: "The seller's record of the sale" },
   { step: "Confirm each answer of the declaration, before the price", owner: "The customer, in a form that their AI app shows", proof: "Their confirmation, which the seller keeps" },
-  { step: "Approve and pay", owner: "The customer, on the seller's page. The AI agent never commits.", proof: "Their approval, and the AI agent that took part, kept by the seller" },
+  { step: "Sign and pay", owner: "The customer, on the seller's site. The AI agent never commits.", proof: "What they bought, and the AI agent that took part, kept by the seller" },
 ];
 
 // The FCA's advice to consumers who use personal AI agents. The site cites it,
@@ -48,7 +48,7 @@ const QUESTIONS = [
   {
     question: "Don't the existing rules already cover this?",
     answer:
-      "Yes. The rules of insurance already apply to the insurer and to its sellers. AIP adds no law. It writes those rules down for the AI agent, and gives the seller a record of each sale through an AI agent: the licence check, the answers that the customer confirmed, and what the customer approved.",
+      "Yes. The rules of insurance already apply to the insurer and to its sellers. AIP adds no law. It writes those rules down for the AI agent, and gives the seller a record of each sale through an AI agent: the licence check, the answers that the customer confirmed, and the offer that the customer chose.",
   },
   {
     question: "If we adopt AIP, can a regulator still fine us?",
@@ -58,7 +58,7 @@ const QUESTIONS = [
   {
     question: "Does an AI agent bind the contract?",
     answer:
-      "No. The customer approves on the seller's page, and the AI agent must not open that page, even when it can drive a browser. A seller that closes its sales with its own licensed agents gives prices only, and sends the customer to its own site.",
+      "No. The customer signs and pays on the seller's site, and the AI agent must not act on that page, even when it can drive a browser.",
   },
   {
     question: "What if the customer's AI app cannot show the form?",
@@ -102,9 +102,6 @@ function call(
   return { kind: "call", from, to, label, code: true, result, ...(stop && { stop }) };
 }
 
-/** A read that only the details of the step show, never the chat. */
-const quietly = (read: SaleCall): SaleCall => ({ ...read, quiet: true });
-
 /** What the customer does outside the chat: on the seller's page, or in a form that their AI app shows. The chat shows `label` after their name. */
 function act(label: string, result: string): SaleCall {
   return { kind: "call", from: "customer", to: "seller", label, code: false, result };
@@ -129,7 +126,7 @@ const LISTING: SaleStep = {
     "Acme Pets publishes `/.well-known/aip.json`, which proves that it controls its domain.",
     "The registry calls `get_distributor` on its server, and reads the licence that it claims.",
     "It checks the licence in the public register of Texas, and the holder of the licence confirms the domain.",
-    "It checks that the server has every tool of its level.",
+    "It checks that the server has every AIP tool.",
     "It lists Acme Pets, so that a check of its domain gives `licensed`, and checks it again at least every 7 days.",
   ],
   chat: [],
@@ -191,7 +188,7 @@ const SALE: Record<string, Omit<SaleStep, "title">> = {
       call("agent", "seller", "quote", "A form for Alice: each answer in plain words, and one box to confirm them. Her app shows it, and the AI agent never answers it."),
       answer("Acme Pets wants you to check your answers before it gives a price. Your app is showing you the form."),
       act("confirms her answers in the form her app shows", "Alice reads each answer, ticks the box and confirms. Her app sends the confirmation to Acme Pets with `quote`, and Acme Pets gives two indicative offers."),
-      answer("Here are your two quotes, side by side. Acme Pets confirms the final price when you apply."),
+      answer("Here are your two quotes, side by side. Acme Pets confirms the final price on its site, before you buy."),
       offers(
         { plan: "Essential", price: "$14.90", period: "/ month", facts: [["Annual limit", "$3,000"], ["Reimbursement", "70%"], ["Deductible", "$250"]] },
         { plan: "Complete", price: "$24.50", period: "/ month", facts: [["Annual limit", "$10,000"], ["Reimbursement", "90%"], ["Deductible", "$100"]] },
@@ -200,26 +197,16 @@ const SALE: Record<string, Omit<SaleStep, "title">> = {
     owner: "The licensed seller, through its tools",
     proof: "Alice's confirmation of her answers, and the offers",
   },
-  Apply: {
-    text: "Alice picks an offer. The AI agent applies for it with the parties. It does not send the answers again, because Acme Pets takes the confirmed answers from the offer. Acme Pets returns a summary and the link to its page, and nothing is committed yet.",
+  "Continue on the seller's site": {
+    text: "Alice picks an offer. The AI agent gives her the link of that offer on Acme Pets' site, and stops there. On that page, Alice reads the documents, the final terms and the answers she confirmed, then signs and pays, so her card details never reach the AI agent. Acme Pets keeps what she bought.",
     chat: [
       say("Let's go with Complete."),
-      call("agent", "seller", "submit_application", "A summary of the price and of the answers Alice confirmed, and the page where she approves"),
-      answer("Last step: on Acme Pets' page, read the documents, check the price and the start date, then approve and pay. Here's the link."),
+      answer("Acme Pets finishes the purchase on its own site. This link opens your offer, with the documents and the final price."),
+      act("signs and pays on Acme Pets' page", "The `continue_url` of the offer opens this exact offer, with the answers she confirmed. She reads the documents, then signs and pays. The AI agent never sees the payment."),
+      answer("All set on my side. Acme Pets will email you the policy, and I've saved a copy of everything."),
     ],
-    owner: "The AI agent, with the seller's summary",
-    proof: "The summary of the application",
-  },
-  "Get the customer's approval": {
-    text: "On Acme Pets' page, Alice reads the documents, the final terms and the answers she confirmed, and approves them once. Then she pays on the same page, so her card details never reach the AI agent. Acme Pets keeps what she approved.",
-    chat: [
-      act("approves the terms and pays on Acme Pets' page", "She reads the documents and the answers she confirmed, and approves the price, the start date, the insurer and the withdrawal period. Then she pays on the same page. The AI agent never sees the payment."),
-      say("Done, I've paid."),
-      quietly(call("agent", "seller", "get_application", "Approved by Alice")),
-      answer("Great. Acme Pets will email you the policy, and I've saved a copy of everything."),
-    ],
-    owner: "Alice approves, and the seller sells",
-    proof: "The seller's record of what she approved",
+    owner: "Alice and the seller",
+    proof: "The seller's record of what she bought",
   },
 };
 
@@ -230,8 +217,7 @@ function saleStep(title: string): SaleStep {
 }
 
 // Sam compares two sellers in the United Kingdom, where an AI agent must not
-// rank the offers. The sellers are at level 2, so Sam buys on the site of the
-// seller they choose.
+// rank the offers. Sam buys on the site of the seller they choose.
 const COMPARISON: SaleStep[] = [
   {
     title: "Understand the need",
@@ -278,11 +264,11 @@ const COMPARISON: SaleStep[] = [
   },
   {
     title: "Buy on the seller's site",
-    text: "Sam picks the offer of Example Home. Example Home is at level 2: it gives offers, and takes no application from an AI agent. The offer carries a link to Example Home's page, where Sam buys this exact offer, with the answers they confirmed, and gives their bank details.",
+    text: "Sam picks the offer of Example Home. The offer carries a link to Example Home's page, where Sam buys this exact offer, with the answers they confirmed, and gives their bank details.",
     chat: [
       say("I'll take the Example Home one with the lower excess."),
       answer("Example Home finishes the purchase on their own site. This link takes you straight to your offer."),
-      act("buys the offer on Example Home's site", "The `handoff_url` of the offer opens this exact offer on the seller's page"),
+      act("buys the offer on Example Home's site", "The `continue_url` of the offer opens this exact offer on the seller's page"),
       answer("I've kept a copy of the offer and your answers."),
     ],
     owner: "Sam and the seller",
@@ -361,19 +347,19 @@ function sales(steps: SkillStep[]): Sale[] {
   return [
     {
       id: "texas",
-      tag: "Texas · Level 3",
+      tag: "Texas",
       title: "Insure a cat, as in the video",
-      summary: `Alice insures her cat with Acme Pets, a licensed seller. The AI agent follows the ${steps.length} steps of the skill, and Alice applies on Acme Pets' page.`,
+      summary: `Alice insures her cat with Acme Pets, a licensed seller. The AI agent follows the ${steps.length} steps of the skill, and Alice buys on Acme Pets' site.`,
       customer: "Alice",
       seller: "Acme Pets",
       steps: [LISTING, ...steps.map((step) => saleStep(step.title))],
     },
     {
       id: "united-kingdom",
-      tag: "United Kingdom · Level 2",
+      tag: "United Kingdom",
       title: "Compare two sellers",
       summary:
-        "Sam gets quotes from two sellers. The AI agent shows the offers side by side and ranks none, because advice needs an FCA authorisation. The seller works at level 2, so Sam buys on its site.",
+        "Sam gets quotes from two sellers. The AI agent shows the offers side by side and ranks none, because advice needs an FCA authorisation. Sam buys on the site of the seller they choose.",
       customer: "Sam",
       seller: "Example Home",
       steps: COMPARISON,
@@ -398,7 +384,7 @@ const AUDIENCES = [
       { lead: "Buy only from an authorised seller.", text: "Your AI agent checks the seller in the public register before it shares anything about you." },
       { lead: "See the full offer", text: "with its cover, limits, excess, fees and documents, before you commit." },
       { lead: "Confirm each answer", text: "yourself, in a form that your AI app shows, before you see a price." },
-      { lead: "Approve and pay on the seller's page,", text: "so no AI agent commits for you, and your card details never reach it." },
+      { lead: "Sign and pay on the seller's site,", text: "so no AI agent commits for you, and your card details never reach it." },
     ],
   },
   {
@@ -406,7 +392,7 @@ const AUDIENCES = [
     gain: "Sell through AI agents, and know who did each step",
     points: [
       { lead: "Work with AI agents", text: "under consumer protections agreed up front, with a lower compliance risk than rules set after the fact." },
-      { lead: "Keep the evidence", text: "of each sale: the licence checked, the documents delivered, the answers that the customer confirmed and what they approved." },
+      { lead: "Keep the evidence", text: "of each sale: the licence checked, the documents delivered, the answers that the customer confirmed and the offer they chose." },
       { lead: "Give AI agents your own price,", text: "from your quote engine, with its cover, limits, excess and documents." },
       { lead: "Keep the advice with your licensed staff.", text: "The AI agent shows the facts of each offer, and sends questions on advice to you." },
       { lead: "Know which AI agent took part", text: "in each sale, and whether it passed the evaluation." },
@@ -447,15 +433,15 @@ const PARTS = [
   {
     name: "The MCP standard",
     who: "For the MCP server of any seller",
-    text: "Any MCP server can speak AIP. To be AIP certified, it has the standard tools of one of three levels: the products with their underwriting scope and their documents, the quote with its questions, and the application that the customer approves. The registry checks the tools before it lists the seller.",
-    tools: ["get_distributor", "list_products", "quote", "submit_application", "get_application"],
+    text: "Any MCP server can speak AIP. To be AIP certified, it has the standard tools: who sells and under which licence, the products with their underwriting scope and their documents, and the quote with its questions. The registry checks the tools before it lists the seller.",
+    tools: ["get_distributor", "list_products", "quote"],
     href: SPEC_HREF,
     link: "Read the spec",
   },
   {
     name: "The skill",
     who: "For every AI agent",
-    text: "How an AI agent uses AIP, from the first question to the application. It is open source, and any assistant can load it. The rules of each country sit in their own file, with the legal source of each rule. A regulator can review and endorse the file of its country.",
+    text: "How an AI agent uses AIP, from the first question to the offer. It is open source, and any assistant can load it. The rules of each country sit in their own file, with the legal source of each rule. A regulator can review and endorse the file of its country.",
     tools: [],
     href: SKILL_HREF,
     link: "Read the skill",
@@ -558,8 +544,8 @@ export default function Home() {
         <h1 className={heroTitle}>{TAGLINE}</h1>
         <p className={lede}>
           People already ask AI agents to buy insurance, and nothing tells those AI agents how to follow its rules. With AIP, the AI agent
-          checks the seller&apos;s licence and takes the seller&apos;s own price, and the customer confirms each answer and approves on the
-          seller&apos;s page. It is a first version, a starting point for the industry and regulators to shape together.
+          checks the seller&apos;s licence and takes the seller&apos;s own price, and the customer confirms each answer, then signs and pays on the
+          seller&apos;s site. It is a first version, a starting point for the industry and regulators to shape together.
         </p>
         <div className={actions}>
           <a className={button({ primary: true })} href={SPEC_HREF}>
@@ -714,7 +700,7 @@ export default function Home() {
           In the United Kingdom, the FCA&apos;s <a href={FCA_AGENTS_HREF}>advice to consumers who use personal AI agents</a> asks consumers to
           make these checks themselves: an authorised firm, a check before each approval, and no bank details given to the AI agent. In AIP the
           sale makes them: the AI agent checks the seller in the Financial Services Register before it sends any answer, the customer confirms
-          each answer before any price and approves on the seller&apos;s page, and bank details never reach the AI agent.
+          each answer before any price, then signs and pays on the seller&apos;s site, and bank details never reach the AI agent.
         </p>
       </Section>
 
