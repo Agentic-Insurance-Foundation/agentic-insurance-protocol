@@ -40,24 +40,3 @@
   color-scheme: light;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --canvas: #0a1322;
-    --surface: #111c2e;
-    --line: #223049;
-    --line-control: #6b7a93;
-    --ink: #eef2f7;
-    --ink-muted: #b4bfce;
-    --ink-subtle: #94a1b4;
-    --accent: #d08850;
-    --focus: #d08850;
-    --selection: #b39a7666;
-    --positive: #47c98a;
-    --caution: #f2b552;
-    --critical: #f8736a;
-    --code-string: #86bdf2;
-    --code-number: #e0a070;
-    --shadow-overlay: 0 8px 24px rgba(0, 0, 0, 0.45);
-    color-scheme: dark;
-  }
-}

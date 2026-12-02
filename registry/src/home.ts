@@ -66,8 +66,7 @@ export function homePage(): string {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AIP registry</title>
 <meta name="description" content="The registry of the Agentic Insurance Protocol: find the sellers that speak AIP, check a licence, load the rules of a country.">
-<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
-<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0a1322">
+<meta name="theme-color" content="#ffffff">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" href="/aip-mark.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">

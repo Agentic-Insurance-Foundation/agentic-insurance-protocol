@@ -4,19 +4,20 @@
   "name": "Agentic Insurance Protocol",
   "description": "AIP: how AI agents find, price and apply for insurance with any licensed seller, under the rules of the customer's country.",
   "colors": {
-    "primary": "#A85C2C",
-    "light": "#D08850",
-    "dark": "#A85C2C"
+    "primary": "#A85C2C"
+  },
+  "appearance": {
+    "default": "light",
+    "strict": true
   },
   "background": {
     "color": {
-      "light": "#FFFFFF",
-      "dark": "#0A1322"
+      "light": "#FFFFFF"
     }
   },
   "logo": {
     "light": "/logo/light.svg",
-    "dark": "/logo/dark.svg",
+    "dark": "/logo/light.svg",
     "href": "https://agenticinsuranceprotocol.org"
   },
   "favicon": "/favicon.svg",

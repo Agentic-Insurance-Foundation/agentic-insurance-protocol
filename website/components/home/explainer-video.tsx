@@ -47,8 +47,7 @@ export function ExplainerVideo() {
           onClick={play}
           aria-label="Play the explainer, 1 minute 44 seconds"
         >
-          {/* The poster is white in both schemes, so the button stays dark on it. */}
-          <span className="grid size-16 place-items-center rounded-full bg-ink text-canvas group-hover:bg-ink-muted dark:bg-canvas dark:text-ink dark:group-hover:bg-surface">
+          <span className="grid size-16 place-items-center rounded-full bg-ink text-canvas group-hover:bg-ink-muted">
             <svg className="size-7 fill-current" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M8 5.5v13l11-6.5z" />
             </svg>
