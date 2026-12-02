@@ -1,9 +1,8 @@
 // Builds the worked insurance flow. All companies, people and prices are fictional.
 // List the products with their scope, tiers and documents, quote a cat from the answers
 // that Alice already gave, get the questions that are still open, quote with every
-// answer, have Alice confirm them in a form that her host shows, quote an older dog that gets no offer and a pet outside the scope, then
-// apply for the cat. Alice approves the application on Example Pets' page, and the
-// assistant reads where the application is.
+// answer, have Alice confirm them in a form that her host shows, and quote an older dog that gets no offer and a pet outside the scope.
+// Alice continues with the first offer on Example Pets' site, at its continue_url, where she signs and pays.
 // Then the registry calls: load the rules of France, check three sellers and the insurer.
 // The AI agent finds a seller itself, and the registry only checks it.
 import type {
@@ -15,7 +14,6 @@ import type {
   GetDistributorResult,
   InsuranceDocument,
   Offer,
-  Party,
   Product,
   ProductOption,
   ProviderRef,
@@ -77,7 +75,6 @@ const distributor: GetDistributorResult = {
   complaints_url: "https://pets.example.com/complaints",
   aip: {
     version: "0.1",
-    conformance_level: 3,
     lines: ["pet"],
     countries: ["FR"],
   },
@@ -243,14 +240,14 @@ const offer70: Offer = {
     cover: cover70,
   },
   valid_until: "2026-11-19T23:59:59+01:00",
-  handoff_url: "https://pets.example.com/q/of-3c81",
+  continue_url: "https://pets.example.com/continue/Hq2xK9mVb3RtL0wPz4N8aJ",
   documents: [ipid, generalConditions],
 };
 const offer90: Offer = {
   ...offer70,
   offer_id: "of-3c82",
   tier: "essentiel-90",
-  handoff_url: "https://pets.example.com/q/of-3c82",
+  continue_url: "https://pets.example.com/continue/Vb7nQ1sLx4KpZ9cWm2RtYe",
   pricing: {
     ...offer70.pricing,
     premium: { amount: { amount: "21.40", currency: "EUR" }, period: "month", taxes_included: true },
@@ -281,43 +278,6 @@ await write("insurance-09-quote.result.outside_scope", {
     message: "Essentiel covers pets that live in France. Pixel lives in the United Kingdom.",
   },
 });
-
-/* Application. The server takes the confirmed answers from the offer. */
-
-const parties: Party[] = [
-  {
-    party_ref: "p1",
-    kind: "person",
-    roles: ["subscriber", "insured", "payer"],
-    display_name: "Alice",
-    country_of_residence: "FR",
-  },
-];
-
-await write("insurance-10-submit_application.params", { offer_id: offer70.offer_id, parties, language: "en" });
-
-const summary =
-  "Apply for Essentiel 70 cat insurance for Miso with Example Mutual: 14.90 EUR a month, " +
-  "70% of vet costs up to 1,500 EUR a year, no excess, no fees. " +
-  "The answers you confirmed: a female European shorthair cat named Miso, born on 1 April 2023, spayed, stays indoors, " +
-  "lives in France, postal code 69003, not insured today. " +
-  "Read the documents, then approve. Then you sign and pay on the same page.";
-const applicationId = "app-3310";
-const applicationKey = "k9VdQ2xLm7Rt4Wb1Zp8NcY3s";
-
-await write("insurance-11-submit_application.result", {
-  application_id: applicationId,
-  application_key: applicationKey,
-  summary,
-  url: "https://pets.example.com/approve/Hq2xK9mVb3RtL0wPz4N8aJ",
-  expires_at: "2026-10-20T11:00:00+02:00",
-});
-
-/* Alice approves on Example Pets' page, and the assistant reads the
-   application with its ID and its key. */
-
-await write("insurance-12-get_application.params", { application_id: applicationId, application_key: applicationKey });
-await write("insurance-13-get_application.result.approved", { application_id: applicationId, state: "approved" });
 
 /* Registry: load the rules of France, find Example Pets with its licence check, check three sellers, check the insurer */
 

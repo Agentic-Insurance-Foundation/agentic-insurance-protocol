@@ -63,14 +63,10 @@
         "invalid_params",
         "rate_limited",
         "unavailable",
-        "not_supported",
         "not_licensed",
         "product_not_found",
         "confirmation_unavailable",
-        "answers_not_confirmed",
-        "offer_not_found",
-        "offer_expired",
-        "application_not_found"
+        "answers_not_confirmed"
       ]
     },
     "AipSettings": {
@@ -79,9 +75,6 @@
         "version": {
           "type": "string",
           "description": "Protocol version the server implements, \"major.minor\", for example \"0.1\". Until 1.0, a client MUST treat a different minor version as a different protocol."
-        },
-        "conformance_level": {
-          "$ref": "#/definitions/ConformanceLevel"
         },
         "lines": {
           "type": "array",
@@ -100,7 +93,6 @@
       },
       "required": [
         "version",
-        "conformance_level",
         "lines",
         "countries"
       ],
@@ -210,31 +202,7 @@
         "properties"
       ],
       "additionalProperties": {},
-      "description": "A JSON Schema (2020-12) object that describes the questions of a product. Each property is one question. Each property SHOULD have a `description` in plain words, so that the agent can ask the question.\n\nA question MUST NOT ask for an identity number, a bank account or card number, a tax number, health data of a person or a password. The seller asks for them on its own page: the approval page of `submit_application`, or the `handoff_url` of an offer."
-    },
-    "ApplicationKey": {
-      "type": "string",
-      "description": "The key to read an application with `get_application`. The server returns it only in the result of `submit_application`. It MUST hold at least 128 bits of randomness. It is not in the approval page, so the agent keeps it to itself.",
-      "minLength": 22
-    },
-    "ApplicationState": {
-      "type": "string",
-      "enum": [
-        "waiting",
-        "approved",
-        "refused",
-        "expired"
-      ],
-      "description": "Where an application is."
-    },
-    "ConformanceLevel": {
-      "type": "number",
-      "enum": [
-        1,
-        2,
-        3
-      ],
-      "description": "Conformance level that a seller declares.\n\n- 1 Inform: `get_distributor`, `list_products`\n- 2 Quote: level 1, plus `quote`\n- 3 Subscribe: level 2, plus `submit_application` and `get_application`\n\nA server that declares a level MUST implement every tool of that level and of the levels below it."
+      "description": "A JSON Schema (2020-12) object that describes the questions of a product. Each property is one question. Each property SHOULD have a `description` in plain words, so that the agent can ask the question.\n\nA question MUST NOT ask for an identity number, a bank account or card number, a tax number, health data of a person or a password. The seller asks for them on its own site, at the `continue_url` of an offer."
     },
     "CountryCode": {
       "type": "string",
@@ -458,38 +426,6 @@
         "countries"
       ],
       "description": "Where the insured person lives, or where the insured good is."
-    },
-    "GetApplicationParams": {
-      "type": "object",
-      "properties": {
-        "application_id": {
-          "type": "string"
-        },
-        "application_key": {
-          "$ref": "#/definitions/ApplicationKey"
-        }
-      },
-      "required": [
-        "application_id",
-        "application_key"
-      ],
-      "description": "Params of `get_application`."
-    },
-    "GetApplicationResult": {
-      "type": "object",
-      "properties": {
-        "application_id": {
-          "type": "string"
-        },
-        "state": {
-          "$ref": "#/definitions/ApplicationState"
-        }
-      },
-      "required": [
-        "application_id",
-        "state"
-      ],
-      "description": "Result of `get_application`. When the `application_key` is not the key of the application, the server returns `application_not_found`."
     },
     "GetCountryRulesParams": {
       "type": "object",
@@ -1025,11 +961,11 @@
         },
         "valid_until": {
           "$ref": "#/definitions/DateTimeString",
-          "description": "Last moment the customer can apply for the offer."
+          "description": "Last moment the customer can continue with the offer at its `continue_url`."
         },
-        "handoff_url": {
+        "continue_url": {
           "$ref": "#/definitions/Url",
-          "description": "Page where the customer continues with this exact offer on the seller's site. A server at level 2 MUST give it, because it takes no application. It MUST be on the domain of the seller or of the provider, and MUST NOT contain personal data."
+          "description": "Page where the customer continues with this exact offer on the seller's site: they read the documents, see the firm price, give the values that AIP keeps off the chat, then sign and pay. It MUST be on the domain of the seller or of the provider, and MUST NOT contain personal data. The page shows the customer's answers, so its URL MUST hold a token of at least 128 bits of randomness that is not the `offer_id`. The page MUST take the customer's decision only from a form that the person submits on it, never from a GET request, so that a link preview cannot act. Only the customer acts on it: an agent MUST NOT open it, fill it in or submit it, also when it can drive a browser."
         },
         "documents": {
           "type": "array",
@@ -1045,61 +981,10 @@
         "tier",
         "provider",
         "pricing",
-        "valid_until"
+        "valid_until",
+        "continue_url"
       ],
-      "description": "One priced offer. A seller can return several offers: one per tier, per provider, or per duration. Each offer prices one tier of its product. Its price can change after the insurer's checks. The firm price is the one that the approval page shows.\n\nWhen a server implements `quote`, an agent MUST take the price, the cover, the limits and the excess that it shows the customer from the offer, and MUST NOT take them from a page made for people."
-    },
-    "Party": {
-      "type": "object",
-      "properties": {
-        "party_ref": {
-          "type": "string",
-          "description": "Local reference, unique in one application."
-        },
-        "kind": {
-          "type": "string",
-          "enum": [
-            "person",
-            "organisation"
-          ]
-        },
-        "roles": {
-          "type": "array",
-          "items": {
-            "$ref": "#/definitions/PartyRole"
-          }
-        },
-        "display_name": {
-          "type": "string"
-        },
-        "relationship_to_subscriber": {
-          "type": "string",
-          "description": "Relationship to the subscriber, for example \"self\", \"spouse\", \"child\", \"employee\"."
-        },
-        "date_of_birth": {
-          "$ref": "#/definitions/DateString"
-        },
-        "country_of_residence": {
-          "$ref": "#/definitions/CountryCode"
-        }
-      },
-      "required": [
-        "party_ref",
-        "kind",
-        "roles",
-        "display_name"
-      ],
-      "description": "A person or organisation in the application. Data in a party MUST be limited to what the product needs. Identity numbers MUST NOT be here."
-    },
-    "PartyRole": {
-      "type": "string",
-      "enum": [
-        "subscriber",
-        "payer",
-        "insured",
-        "beneficiary"
-      ],
-      "description": "Role of a party in the application."
+      "description": "One priced offer. A seller can return several offers: one per tier, per provider, or per duration. Each offer prices one tier of its product. Its price can change after the insurer's checks. The firm price is the one that the seller's site shows at the `continue_url`, before the customer commits.\n\nWhen a server implements `quote`, an agent MUST take the price, the cover, the limits and the excess that it shows the customer from the offer, and MUST NOT take them from a page made for people."
     },
     "Premium": {
       "type": "object",
@@ -1389,7 +1274,7 @@
         "product_id",
         "answers"
       ],
-      "description": "Params of `quote`.\n\nThe agent sends the answers that it has, even none. When answers are missing, the server returns `needs_input` with the questions of the product and the missing fields. The agent asks the customer, and calls `quote` again with all the answers. This one loop replaces the tools that give the questions, and the multi-step flow tools (`action`, `stateUpdates`, `sessionId`) that most servers use.\n\nWhen the answers are complete and valid, the server asks the customer to confirm them before it prices (see `AnswersConfirmation`). The server keeps the confirmed answers with each offer, until its `valid_until`. `submit_application` takes them from the offer, so the agent does not send them again."
+      "description": "Params of `quote`.\n\nThe agent sends the answers that it has, even none. When answers are missing, the server returns `needs_input` with the questions of the product and the missing fields. The agent asks the customer, and calls `quote` again with all the answers. This one loop replaces the tools that give the questions, and the multi-step flow tools (`action`, `stateUpdates`, `sessionId`) that most servers use.\n\nWhen the answers are complete and valid, the server asks the customer to confirm them before it prices (see `AnswersConfirmation`). The server keeps the confirmed answers with each offer, until its `valid_until`. The `continue_url` of the offer opens them on the seller's site, so the customer does not give them again."
     },
     "QuoteResult": {
       "anyOf": [
@@ -1635,69 +1520,12 @@
       "description": "ISO 3166-2 subdivision code, upper case, for example \"US-CA\" for California.",
       "pattern": "^[A-Z]{2}-[A-Z0-9]{1,3}$"
     },
-    "SubmitApplicationParams": {
-      "type": "object",
-      "properties": {
-        "offer_id": {
-          "type": "string"
-        },
-        "parties": {
-          "type": "array",
-          "items": {
-            "$ref": "#/definitions/Party"
-          }
-        },
-        "language": {
-          "$ref": "#/definitions/LanguageTag",
-          "description": "Language of the `summary` and of the approval page."
-        }
-      },
-      "required": [
-        "offer_id",
-        "parties"
-      ],
-      "description": "Params of `submit_application`. The offer comes from a complete quote. The server takes the confirmed answers and the options from that quote, so the agent does not send them again. When the customer wants to change an answer, the agent calls `quote` again, and applies for an offer of the new quote."
-    },
-    "SubmitApplicationResult": {
-      "type": "object",
-      "properties": {
-        "application_id": {
-          "type": "string"
-        },
-        "application_key": {
-          "$ref": "#/definitions/ApplicationKey",
-          "description": "The key to read the application with `get_application`. See `ApplicationKey`."
-        },
-        "summary": {
-          "type": "string",
-          "description": "The application in plain words, so that the customer can decide from it alone: the product, the tier, the insurer, the price and each answer that the customer confirmed in `quote`."
-        },
-        "url": {
-          "$ref": "#/definitions/Url",
-          "description": "The seller's page where the customer approves the application, then signs and pays. Before the customer can approve, the page MUST show the firm price, each confirmed answer, and a link to each document of the product and of the offer with `required_before_commitment: true`. It MUST let the customer approve or refuse.\n\nThe page MUST take an approval only from a form that the person submits on it, never from a GET request, so that a link preview cannot approve. The URL MUST be on the domain of the seller, MUST hold a token of at least 128 bits of randomness that is neither the `application_id` nor the `application_key`, and MUST NOT contain personal data.\n\nOnly the customer acts on this page. An agent MUST NOT open it, fill it in or submit it, also when it can drive a browser."
-        },
-        "expires_at": {
-          "$ref": "#/definitions/DateTimeString",
-          "description": "Last moment the customer can approve. After it, the application is `expired`."
-        }
-      },
-      "required": [
-        "application_id",
-        "application_key",
-        "summary",
-        "url",
-        "expires_at"
-      ],
-      "description": "An application that waits for the customer. `submit_application` commits nothing. The customer approves the application on the seller's page at `url`, then signs and pays on the same site. When the client declares MCP URL-mode elicitation, the server SHOULD open the page with a URL-mode elicitation of `url`. Otherwise the agent gives the customer `url`.\n\nThe seller MUST keep what the customer approved, with the confirmed answers, the price and the documents, for the period that the law requires."
-    },
     "ToolName": {
       "type": "string",
       "enum": [
         "get_distributor",
         "list_products",
-        "quote",
-        "submit_application",
-        "get_application"
+        "quote"
       ]
     },
     "ToolSignatures": {
@@ -1747,44 +1575,12 @@
             "params",
             "result"
           ]
-        },
-        "submit_application": {
-          "type": "object",
-          "properties": {
-            "params": {
-              "$ref": "#/definitions/SubmitApplicationParams"
-            },
-            "result": {
-              "$ref": "#/definitions/SubmitApplicationResult"
-            }
-          },
-          "required": [
-            "params",
-            "result"
-          ]
-        },
-        "get_application": {
-          "type": "object",
-          "properties": {
-            "params": {
-              "$ref": "#/definitions/GetApplicationParams"
-            },
-            "result": {
-              "$ref": "#/definitions/GetApplicationResult"
-            }
-          },
-          "required": [
-            "params",
-            "result"
-          ]
         }
       },
       "required": [
         "get_distributor",
         "list_products",
-        "quote",
-        "submit_application",
-        "get_application"
+        "quote"
       ],
       "description": "Params and result type of each tool."
     },

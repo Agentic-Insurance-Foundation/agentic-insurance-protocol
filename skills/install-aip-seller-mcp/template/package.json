@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "A bare MCP server for an insurance seller, with the five tools of the Agentic Insurance Protocol (AIP) as shells.",
+  "description": "A bare MCP server for an insurance seller, with the three tools of the Agentic Insurance Protocol (AIP) as shells.",
   "scripts": {
     "dev": "bun --watch src/server.ts",
     "start": "bun src/server.ts",

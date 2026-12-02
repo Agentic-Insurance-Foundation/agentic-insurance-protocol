@@ -29,7 +29,7 @@ export interface SaleCall {
   result: string;
   /** The call shows that the seller cannot sell. */
   stop?: boolean;
-  /** A read that the chat does not show, such as `get_application`. It stays in the details of the step. */
+  /** A read that the chat does not show. It stays in the details of the step. */
   quiet?: boolean;
 }
 

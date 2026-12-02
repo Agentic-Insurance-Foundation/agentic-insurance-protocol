@@ -191,7 +191,7 @@ The operator follows these steps:
 2. The registry reads `https://{domain}/.well-known/aip.json`, the seller's [`AipDocument`](/0.1/reference#aipdocument). Its `domain` MUST be the domain. The document comes from that host, so it proves that the seller controls the domain.
 3. It calls `get_distributor` on the MCP server that the document names in `mcp_url`. The `domain` of the result MUST be the domain.
 4. It checks each licence of the result in the public register of its country, as `verify_licence` does. It also confirms with the holder of each entry that the domain is theirs: the register gives the domain, or the operator asks the holder through contact details that the register or the regulator gives.
-5. It checks that the server has every tool of the level it declares, and that the results of the level 1 tools match the schema.
+5. It checks that the server has every AIP tool, and that the result of `list_products` matches the schema.
 6. It lists the server, and answers the seller.
 
 The operator runs the steps after the request, with a person or a program. Some registers need an agreement or a person to read them.
@@ -212,7 +212,7 @@ Each answer names each step that did not pass. For a licence, it names the regis
 - The operator MUST apply the same steps to each seller. It MUST NOT list, refuse or delay a seller for a commercial reason.
 - The operator reads the register, and adds no judgement of its own. A seller that disagrees with a register entry goes to the regulator. A seller MAY ask again at any time.
 - Each read of the listing follows the rules of [network reads](#2-1-network-reads). The registry shows the seller a reason for each step.
-- The registry MUST list a server only when steps 2, 3 and 5 pass, and step 4 passes for at least one licence. A server that lacks one tool of its level MUST NOT be listed.
+- The registry MUST list a server only when steps 2, 3 and 5 pass, and step 4 passes for at least one licence. A server that lacks one AIP tool MUST NOT be listed.
 - The registry MUST NOT list a server that claims a licence whose status is `not_found` or `name_mismatch`. It MUST NOT link a register entry to a second domain unless the holder of the entry confirms the second domain too.
 - The registry MUST check each listed server again at least every seven days (`RECHECK_DAYS`), and when the seller or a regulator asks. It SHOULD also check again when anyone reports a problem.
 - When a licence stops being active, the registry MUST remove what that licence covered from the listing before it answers another check of that domain.

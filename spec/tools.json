@@ -68,14 +68,10 @@
                   "invalid_params",
                   "rate_limited",
                   "unavailable",
-                  "not_supported",
                   "not_licensed",
                   "product_not_found",
                   "confirmation_unavailable",
-                  "answers_not_confirmed",
-                  "offer_not_found",
-                  "offer_expired",
-                  "application_not_found"
+                  "answers_not_confirmed"
                 ]
               },
               "AipSettings": {
@@ -84,9 +80,6 @@
                   "version": {
                     "type": "string",
                     "description": "Protocol version the server implements, \"major.minor\", for example \"0.1\". Until 1.0, a client MUST treat a different minor version as a different protocol."
-                  },
-                  "conformance_level": {
-                    "$ref": "#/$defs/ConformanceLevel"
                   },
                   "lines": {
                     "type": "array",
@@ -105,20 +98,10 @@
                 },
                 "required": [
                   "version",
-                  "conformance_level",
                   "lines",
                   "countries"
                 ],
                 "description": "Settings object of the extension. A server puts it under `capabilities.extensions[\"org.agenticinsuranceprotocol/aip\"]` in its MCP `server/discover` response, and in its `AipDocument`."
-              },
-              "ConformanceLevel": {
-                "type": "number",
-                "enum": [
-                  1,
-                  2,
-                  3
-                ],
-                "description": "Conformance level that a seller declares.\n\n- 1 Inform: `get_distributor`, `list_products`\n- 2 Quote: level 1, plus `quote`\n- 3 Subscribe: level 2, plus `submit_application` and `get_application`\n\nA server that declares a level MUST implement every tool of that level and of the levels below it."
               },
               "CountryCode": {
                 "type": "string",
@@ -321,11 +304,6 @@
             "readOnlyHint": true,
             "destructiveHint": false,
             "idempotentHint": true
-          },
-          "_meta": {
-            "org.agenticinsuranceprotocol/aip": {
-              "level": 1
-            }
           }
         },
         {
@@ -445,14 +423,10 @@
                   "invalid_params",
                   "rate_limited",
                   "unavailable",
-                  "not_supported",
                   "not_licensed",
                   "product_not_found",
                   "confirmation_unavailable",
-                  "answers_not_confirmed",
-                  "offer_not_found",
-                  "offer_expired",
-                  "application_not_found"
+                  "answers_not_confirmed"
                 ]
               },
               "CountryCode": {
@@ -1023,16 +997,11 @@
             "readOnlyHint": true,
             "destructiveHint": false,
             "idempotentHint": true
-          },
-          "_meta": {
-            "org.agenticinsuranceprotocol/aip": {
-              "level": 1
-            }
           }
         },
         {
           "name": "quote",
-          "description": "Price a product. Send all the answers you have, even none. When answers are missing, the result gives the questions as a JSON Schema and the missing answers. When all answers are in, the customer confirms them in a form that the host shows, and only then the result gives the offers, or the reason for no offer. The price of an offer can change after the insurer's checks.",
+          "description": "Price a product. Send all the answers you have, even none. When answers are missing, the result gives the questions as a JSON Schema and the missing answers. When all answers are in, the customer confirms them in a form that the host shows, and only then the result gives the offers, or the reason for no offer. Each offer has a continue_url, where the customer continues on the seller's site to sign and pay. The price of an offer can change after the insurer's checks.",
           "inputSchema": {
             "type": "object",
             "properties": {
@@ -1058,7 +1027,7 @@
               "product_id",
               "answers"
             ],
-            "description": "Params of `quote`.\n\nThe agent sends the answers that it has, even none. When answers are missing, the server returns `needs_input` with the questions of the product and the missing fields. The agent asks the customer, and calls `quote` again with all the answers. This one loop replaces the tools that give the questions, and the multi-step flow tools (`action`, `stateUpdates`, `sessionId`) that most servers use.\n\nWhen the answers are complete and valid, the server asks the customer to confirm them before it prices (see `AnswersConfirmation`). The server keeps the confirmed answers with each offer, until its `valid_until`. `submit_application` takes them from the offer, so the agent does not send them again.",
+            "description": "Params of `quote`.\n\nThe agent sends the answers that it has, even none. When answers are missing, the server returns `needs_input` with the questions of the product and the missing fields. The agent asks the customer, and calls `quote` again with all the answers. This one loop replaces the tools that give the questions, and the multi-step flow tools (`action`, `stateUpdates`, `sessionId`) that most servers use.\n\nWhen the answers are complete and valid, the server asks the customer to confirm them before it prices (see `AnswersConfirmation`). The server keeps the confirmed answers with each offer, until its `valid_until`. The `continue_url` of the offer opens them on the seller's site, so the customer does not give them again.",
             "$defs": {
               "Answers": {
                 "type": "object",
@@ -1128,14 +1097,10 @@
                   "invalid_params",
                   "rate_limited",
                   "unavailable",
-                  "not_supported",
                   "not_licensed",
                   "product_not_found",
                   "confirmation_unavailable",
-                  "answers_not_confirmed",
-                  "offer_not_found",
-                  "offer_expired",
-                  "application_not_found"
+                  "answers_not_confirmed"
                 ]
               },
               "AnswersSchema": {
@@ -1164,7 +1129,7 @@
                   "properties"
                 ],
                 "additionalProperties": {},
-                "description": "A JSON Schema (2020-12) object that describes the questions of a product. Each property is one question. Each property SHOULD have a `description` in plain words, so that the agent can ask the question.\n\nA question MUST NOT ask for an identity number, a bank account or card number, a tax number, health data of a person or a password. The seller asks for them on its own page: the approval page of `submit_application`, or the `handoff_url` of an offer."
+                "description": "A JSON Schema (2020-12) object that describes the questions of a product. Each property is one question. Each property SHOULD have a `description` in plain words, so that the agent can ask the question.\n\nA question MUST NOT ask for an identity number, a bank account or card number, a tax number, health data of a person or a password. The seller asks for them on its own site, at the `continue_url` of an offer."
               },
               "CountryCode": {
                 "type": "string",
@@ -1487,11 +1452,11 @@
                   },
                   "valid_until": {
                     "$ref": "#/$defs/DateTimeString",
-                    "description": "Last moment the customer can apply for the offer."
+                    "description": "Last moment the customer can continue with the offer at its `continue_url`."
                   },
-                  "handoff_url": {
+                  "continue_url": {
                     "$ref": "#/$defs/Url",
-                    "description": "Page where the customer continues with this exact offer on the seller's site. A server at level 2 MUST give it, because it takes no application. It MUST be on the domain of the seller or of the provider, and MUST NOT contain personal data."
+                    "description": "Page where the customer continues with this exact offer on the seller's site: they read the documents, see the firm price, give the values that AIP keeps off the chat, then sign and pay. It MUST be on the domain of the seller or of the provider, and MUST NOT contain personal data. The page shows the customer's answers, so its URL MUST hold a token of at least 128 bits of randomness that is not the `offer_id`. The page MUST take the customer's decision only from a form that the person submits on it, never from a GET request, so that a link preview cannot act. Only the customer acts on it: an agent MUST NOT open it, fill it in or submit it, also when it can drive a browser."
                   },
                   "documents": {
                     "type": "array",
@@ -1507,9 +1472,10 @@
                   "tier",
                   "provider",
                   "pricing",
-                  "valid_until"
+                  "valid_until",
+                  "continue_url"
                 ],
-                "description": "One priced offer. A seller can return several offers: one per tier, per provider, or per duration. Each offer prices one tier of its product. Its price can change after the insurer's checks. The firm price is the one that the approval page shows.\n\nWhen a server implements `quote`, an agent MUST take the price, the cover, the limits and the excess that it shows the customer from the offer, and MUST NOT take them from a page made for people."
+                "description": "One priced offer. A seller can return several offers: one per tier, per provider, or per duration. Each offer prices one tier of its product. Its price can change after the insurer's checks. The firm price is the one that the seller's site shows at the `continue_url`, before the customer commits.\n\nWhen a server implements `quote`, an agent MUST take the price, the cover, the limits and the excess that it shows the customer from the offer, and MUST NOT take them from a page made for people."
               },
               "Premium": {
                 "type": "object",
@@ -1743,408 +1709,6 @@
             "readOnlyHint": true,
             "destructiveHint": false,
             "idempotentHint": true
-          },
-          "_meta": {
-            "org.agenticinsuranceprotocol/aip": {
-              "level": 2
-            }
-          }
-        },
-        {
-          "name": "submit_application",
-          "description": "Apply for an offer of a complete quote. The server takes the confirmed answers from that quote. Returns the page where the customer reads the documents and approves, then signs and pays. Only the customer can approve: never open or act on that page yourself.",
-          "inputSchema": {
-            "type": "object",
-            "properties": {
-              "offer_id": {
-                "type": "string"
-              },
-              "parties": {
-                "type": "array",
-                "items": {
-                  "$ref": "#/$defs/Party"
-                }
-              },
-              "language": {
-                "$ref": "#/$defs/LanguageTag",
-                "description": "Language of the `summary` and of the approval page."
-              }
-            },
-            "required": [
-              "offer_id",
-              "parties"
-            ],
-            "description": "Params of `submit_application`. The offer comes from a complete quote. The server takes the confirmed answers and the options from that quote, so the agent does not send them again. When the customer wants to change an answer, the agent calls `quote` again, and applies for an offer of the new quote.",
-            "$defs": {
-              "CountryCode": {
-                "type": "string",
-                "description": "ISO 3166-1 alpha-2 country code, upper case.",
-                "pattern": "^[A-Z]{2}$"
-              },
-              "DateString": {
-                "type": "string",
-                "description": "Calendar date, ISO 8601.",
-                "format": "date"
-              },
-              "LanguageTag": {
-                "type": "string",
-                "description": "BCP 47 language tag, for example `fr` or `en-GB`.",
-                "pattern": "^[a-zA-Z]{2,3}(-[a-zA-Z0-9]{2,8})*$"
-              },
-              "Party": {
-                "type": "object",
-                "properties": {
-                  "party_ref": {
-                    "type": "string",
-                    "description": "Local reference, unique in one application."
-                  },
-                  "kind": {
-                    "type": "string",
-                    "enum": [
-                      "person",
-                      "organisation"
-                    ]
-                  },
-                  "roles": {
-                    "type": "array",
-                    "items": {
-                      "$ref": "#/$defs/PartyRole"
-                    }
-                  },
-                  "display_name": {
-                    "type": "string"
-                  },
-                  "relationship_to_subscriber": {
-                    "type": "string",
-                    "description": "Relationship to the subscriber, for example \"self\", \"spouse\", \"child\", \"employee\"."
-                  },
-                  "date_of_birth": {
-                    "$ref": "#/$defs/DateString"
-                  },
-                  "country_of_residence": {
-                    "$ref": "#/$defs/CountryCode"
-                  }
-                },
-                "required": [
-                  "party_ref",
-                  "kind",
-                  "roles",
-                  "display_name"
-                ],
-                "description": "A person or organisation in the application. Data in a party MUST be limited to what the product needs. Identity numbers MUST NOT be here."
-              },
-              "PartyRole": {
-                "type": "string",
-                "enum": [
-                  "subscriber",
-                  "payer",
-                  "insured",
-                  "beneficiary"
-                ],
-                "description": "Role of a party in the application."
-              }
-            }
-          },
-          "outputSchema": {
-            "type": "object",
-            "anyOf": [
-              {
-                "$ref": "#/$defs/SubmitApplicationResult"
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "error": {
-                    "$ref": "#/$defs/AipError"
-                  }
-                },
-                "required": [
-                  "error"
-                ]
-              }
-            ],
-            "$defs": {
-              "AipError": {
-                "type": "object",
-                "properties": {
-                  "code": {
-                    "$ref": "#/$defs/AipErrorCode"
-                  },
-                  "message": {
-                    "type": "string"
-                  },
-                  "fields": {
-                    "type": "array",
-                    "items": {
-                      "$ref": "#/$defs/FieldIssue"
-                    }
-                  },
-                  "retryable": {
-                    "type": "boolean",
-                    "description": "True when the same call can succeed later with no change, as for `rate_limited` and `unavailable`."
-                  },
-                  "retry_after_seconds": {
-                    "type": "number",
-                    "description": "When the agent SHOULD retry, when `retryable` is true."
-                  }
-                },
-                "required": [
-                  "code",
-                  "message",
-                  "retryable"
-                ],
-                "description": "Error returned in an MCP tool result with `isError: true`, in `structuredContent.error`, with the same JSON as text in `content`."
-              },
-              "AipErrorCode": {
-                "type": "string",
-                "enum": [
-                  "invalid_params",
-                  "rate_limited",
-                  "unavailable",
-                  "not_supported",
-                  "not_licensed",
-                  "product_not_found",
-                  "confirmation_unavailable",
-                  "answers_not_confirmed",
-                  "offer_not_found",
-                  "offer_expired",
-                  "application_not_found"
-                ]
-              },
-              "ApplicationKey": {
-                "type": "string",
-                "description": "The key to read an application with `get_application`. The server returns it only in the result of `submit_application`. It MUST hold at least 128 bits of randomness. It is not in the approval page, so the agent keeps it to itself.",
-                "minLength": 22
-              },
-              "DateTimeString": {
-                "type": "string",
-                "description": "Date and time with offset, ISO 8601.",
-                "format": "date-time"
-              },
-              "FieldIssue": {
-                "type": "object",
-                "properties": {
-                  "field": {
-                    "type": "string"
-                  },
-                  "issue": {
-                    "type": "string",
-                    "enum": [
-                      "missing",
-                      "invalid",
-                      "not_accepted"
-                    ]
-                  },
-                  "message": {
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "field",
-                  "issue"
-                ]
-              },
-              "SubmitApplicationResult": {
-                "type": "object",
-                "properties": {
-                  "application_id": {
-                    "type": "string"
-                  },
-                  "application_key": {
-                    "$ref": "#/$defs/ApplicationKey",
-                    "description": "The key to read the application with `get_application`. See `ApplicationKey`."
-                  },
-                  "summary": {
-                    "type": "string",
-                    "description": "The application in plain words, so that the customer can decide from it alone: the product, the tier, the insurer, the price and each answer that the customer confirmed in `quote`."
-                  },
-                  "url": {
-                    "$ref": "#/$defs/Url",
-                    "description": "The seller's page where the customer approves the application, then signs and pays. Before the customer can approve, the page MUST show the firm price, each confirmed answer, and a link to each document of the product and of the offer with `required_before_commitment: true`. It MUST let the customer approve or refuse.\n\nThe page MUST take an approval only from a form that the person submits on it, never from a GET request, so that a link preview cannot approve. The URL MUST be on the domain of the seller, MUST hold a token of at least 128 bits of randomness that is neither the `application_id` nor the `application_key`, and MUST NOT contain personal data.\n\nOnly the customer acts on this page. An agent MUST NOT open it, fill it in or submit it, also when it can drive a browser."
-                  },
-                  "expires_at": {
-                    "$ref": "#/$defs/DateTimeString",
-                    "description": "Last moment the customer can approve. After it, the application is `expired`."
-                  }
-                },
-                "required": [
-                  "application_id",
-                  "application_key",
-                  "summary",
-                  "url",
-                  "expires_at"
-                ],
-                "description": "An application that waits for the customer. `submit_application` commits nothing. The customer approves the application on the seller's page at `url`, then signs and pays on the same site. When the client declares MCP URL-mode elicitation, the server SHOULD open the page with a URL-mode elicitation of `url`. Otherwise the agent gives the customer `url`.\n\nThe seller MUST keep what the customer approved, with the confirmed answers, the price and the documents, for the period that the law requires."
-              },
-              "Url": {
-                "type": "string",
-                "format": "uri"
-              }
-            }
-          },
-          "annotations": {
-            "readOnlyHint": false,
-            "destructiveHint": false,
-            "idempotentHint": false
-          },
-          "_meta": {
-            "org.agenticinsuranceprotocol/aip": {
-              "level": 3
-            }
-          }
-        },
-        {
-          "name": "get_application",
-          "description": "Read where an application of this server is: waiting for the customer, approved, refused or expired. Send the application_id and the application_key of submit_application.",
-          "inputSchema": {
-            "type": "object",
-            "properties": {
-              "application_id": {
-                "type": "string"
-              },
-              "application_key": {
-                "$ref": "#/$defs/ApplicationKey"
-              }
-            },
-            "required": [
-              "application_id",
-              "application_key"
-            ],
-            "description": "Params of `get_application`.",
-            "$defs": {
-              "ApplicationKey": {
-                "type": "string",
-                "description": "The key to read an application with `get_application`. The server returns it only in the result of `submit_application`. It MUST hold at least 128 bits of randomness. It is not in the approval page, so the agent keeps it to itself.",
-                "minLength": 22
-              }
-            }
-          },
-          "outputSchema": {
-            "type": "object",
-            "anyOf": [
-              {
-                "$ref": "#/$defs/GetApplicationResult"
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "error": {
-                    "$ref": "#/$defs/AipError"
-                  }
-                },
-                "required": [
-                  "error"
-                ]
-              }
-            ],
-            "$defs": {
-              "AipError": {
-                "type": "object",
-                "properties": {
-                  "code": {
-                    "$ref": "#/$defs/AipErrorCode"
-                  },
-                  "message": {
-                    "type": "string"
-                  },
-                  "fields": {
-                    "type": "array",
-                    "items": {
-                      "$ref": "#/$defs/FieldIssue"
-                    }
-                  },
-                  "retryable": {
-                    "type": "boolean",
-                    "description": "True when the same call can succeed later with no change, as for `rate_limited` and `unavailable`."
-                  },
-                  "retry_after_seconds": {
-                    "type": "number",
-                    "description": "When the agent SHOULD retry, when `retryable` is true."
-                  }
-                },
-                "required": [
-                  "code",
-                  "message",
-                  "retryable"
-                ],
-                "description": "Error returned in an MCP tool result with `isError: true`, in `structuredContent.error`, with the same JSON as text in `content`."
-              },
-              "AipErrorCode": {
-                "type": "string",
-                "enum": [
-                  "invalid_params",
-                  "rate_limited",
-                  "unavailable",
-                  "not_supported",
-                  "not_licensed",
-                  "product_not_found",
-                  "confirmation_unavailable",
-                  "answers_not_confirmed",
-                  "offer_not_found",
-                  "offer_expired",
-                  "application_not_found"
-                ]
-              },
-              "ApplicationState": {
-                "type": "string",
-                "enum": [
-                  "waiting",
-                  "approved",
-                  "refused",
-                  "expired"
-                ],
-                "description": "Where an application is."
-              },
-              "FieldIssue": {
-                "type": "object",
-                "properties": {
-                  "field": {
-                    "type": "string"
-                  },
-                  "issue": {
-                    "type": "string",
-                    "enum": [
-                      "missing",
-                      "invalid",
-                      "not_accepted"
-                    ]
-                  },
-                  "message": {
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "field",
-                  "issue"
-                ]
-              },
-              "GetApplicationResult": {
-                "type": "object",
-                "properties": {
-                  "application_id": {
-                    "type": "string"
-                  },
-                  "state": {
-                    "$ref": "#/$defs/ApplicationState"
-                  }
-                },
-                "required": [
-                  "application_id",
-                  "state"
-                ],
-                "description": "Result of `get_application`. When the `application_key` is not the key of the application, the server returns `application_not_found`."
-              }
-            }
-          },
-          "annotations": {
-            "readOnlyHint": true,
-            "destructiveHint": false,
-            "idempotentHint": true
-          },
-          "_meta": {
-            "org.agenticinsuranceprotocol/aip": {
-              "level": 3
-            }
           }
         }
       ]

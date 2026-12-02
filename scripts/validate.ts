@@ -91,9 +91,6 @@ const confirmation = await readExample("insurance-06-quote.confirmation");
 const offersQuote = completed(await readExample("insurance-07-quote.result.offers"));
 const noOfferQuote = completed(await readExample("insurance-08-quote.result.no_offer"));
 const outsideScopeQuote = completed(await readExample("insurance-09-quote.result.outside_scope"));
-const application = await readExample("insurance-11-submit_application.result");
-const readParams = await readExample("insurance-12-get_application.params");
-const read = await readExample("insurance-13-get_application.result.approved");
 const distributorDomain = (await readExample("insurance-01-get_distributor.result")).domain;
 
 const answersSchema = needsInput.answers_schema;
@@ -113,7 +110,7 @@ function onDomain(url: string, domain: string | undefined): boolean {
   return host === domain || host.endsWith(`.${domain}`);
 }
 
-/* Rules R1 to R16 */
+/* Rules R1 to R14 */
 
 const matchesAnswersSchema = draft2020.compile(answersSchema);
 check(matchesAnswersSchema(answers) === true, "R1 the questions compile as JSON Schema 2020-12, and the complete answers match them");
@@ -143,9 +140,11 @@ check(
 check(
   offersQuote.offers.every(
     (offer) =>
-      offer.handoff_url === undefined || onDomain(offer.handoff_url, distributorDomain) || onDomain(offer.handoff_url, offer.provider.domain),
-  ) && onDomain(application.url, distributorDomain),
-  "R5 each handoff_url is on the domain of the seller or of the provider, and the approval page on the domain of the seller",
+      (onDomain(offer.continue_url, distributorDomain) || onDomain(offer.continue_url, offer.provider.domain)) &&
+      /\/[A-Za-z0-9_-]{22,}$/.test(new URL(offer.continue_url).pathname) &&
+      !offer.continue_url.includes(offer.offer_id),
+  ),
+  "R5 each continue_url is on the domain of the seller or of the provider, and holds a token of 128 bits or more, apart from the offer_id",
 );
 check(
   completeQuotes.every((quote) => quote.offers.length > 0 || (quote.no_offer?.reason_code ?? "") !== ""),
@@ -207,23 +206,9 @@ check(
 );
 
 check(
-  readParams.application_id === application.application_id &&
-    readParams.application_key === application.application_key &&
-    read.application_id === application.application_id &&
-    /^[A-Za-z0-9_-]{22,}$/.test(application.application_key) &&
-    /\/[A-Za-z0-9_-]{22,}$/.test(new URL(application.url).pathname) &&
-    !application.url.includes(application.application_id) &&
-    !application.url.includes(application.application_key),
-  "R13 the page token and the application_key are two keys of 128 bits or more, apart from the application_id, and get_application reads the application with its ID and its key",
-);
-check(
-  namesEachAnswer(application.summary),
-  "R14 the summary of an application gives each answer that the customer confirmed",
-);
-check(
   covers.some((cover) => (cover.waiting_periods ?? []).length > 0) &&
     covers.every((cover) => (cover.waiting_periods ?? []).every((period) => cover.included.includes(period.applies_to))),
-  "R15 each waiting period applies to a cover of included",
+  "R13 each waiting period applies to a cover of included",
 );
 check(
   products.every((product) => new Set(product.tiers.map((tier) => tier.key)).size === product.tiers.length) &&
@@ -233,7 +218,7 @@ check(
         return tier !== undefined && isDeepStrictEqual(offer.pricing.cover.included, tier.cover.included);
       }),
     ),
-  "R16 each tier of a product has its own key, and each offer prices a tier of its product, with the covers of that tier",
+  "R14 each tier of a product has its own key, and each offer prices a tier of its product, with the covers of that tier",
 );
 
 /* Registry rules RG1 to RG10 */

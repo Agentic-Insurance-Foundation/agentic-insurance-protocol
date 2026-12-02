@@ -173,14 +173,13 @@ function outputSchema(result: string, error: string): Schema {
 }
 
 const sellerTools = (Object.keys(TOOLS) as ToolName[]).map((tool) => {
-  const { level, readOnlyHint, description } = TOOLS[tool];
+  const { readOnlyHint, description } = TOOLS[tool];
   return {
     name: tool,
     description,
     inputSchema: inputSchema(`${pascal(tool)}Params`),
     outputSchema: outputSchema(`${pascal(tool)}Result`, "AipError"),
     annotations: { readOnlyHint, destructiveHint: false, idempotentHint: readOnlyHint },
-    _meta: { [EXTENSION_ID]: { level } },
   };
 });
 

@@ -1,6 +1,6 @@
 # Evidence
 
-After a sale, the customer, the seller or a regulator can ask what happened: who sold, what the customer saw, what they declared and what they approved. The seller keeps what the customer approved on its page. You keep a copy for the customer, so that the customer can show what happened without the seller.
+After a sale, the customer, the seller or a regulator can ask what happened: who sold, what the customer saw, what they declared and which offer they chose. The seller keeps what the customer bought on its site. You keep a copy for the customer, so that the customer can show what happened without the seller.
 
 ## What you keep
 
@@ -14,7 +14,7 @@ After a sale, the customer, the seller or a regulator can ask what happened: who
 | The need | The customer's statement and its time | The conversation |
 | The answers | Each answer as you sent it in each call, and the time when the customer confirmed them in the form | `quote` |
 | The offers you showed | `offer_id`, `pricing`, `provider` and `valid_until` | `quote` |
-| The application | `application_id`, `summary`, `expires_at`, and each state that you read | `submit_application` and `get_application` |
+| The offer the customer chose | `offer_id` and `continue_url`, and the time when you gave the link | `quote` |
 
 Keep each item when you get it, and not only at the end. A customer who stops halfway still gets what you kept up to that point.
 
@@ -55,7 +55,7 @@ Your answers:
   <question>: <answer>
 You confirmed these answers in the seller's form on <time>, before the price.
 
-Application <application_id>: approved on the seller's page.
+Offer <offer_id>: you continue at <continue_url>.
   You sign and pay on the seller's site, and the seller sends you the contract.
 
 You can withdraw. <how and within how many days, from the country file>

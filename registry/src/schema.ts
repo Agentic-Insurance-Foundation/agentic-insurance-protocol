@@ -59,9 +59,6 @@ export const InsuredFamily = z
   .describe('Family of what a product insures, for example "pet" or "dwelling".');
 export type InsuredFamily = z.infer<typeof InsuredFamily>;
 
-export const ConformanceLevel = z.literal([1, 2, 3]).describe("Conformance level of a server: 1 Inform, 2 Quote, 3 Subscribe.");
-export type ConformanceLevel = z.infer<typeof ConformanceLevel>;
-
 export const ProviderRole = z.literal("insurer").describe("Role of the party that carries the risk.");
 export type ProviderRole = z.infer<typeof ProviderRole>;
 

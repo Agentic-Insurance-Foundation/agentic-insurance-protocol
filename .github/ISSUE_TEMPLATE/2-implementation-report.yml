@@ -21,7 +21,7 @@ body:
       id: scope
       attributes:
           label: What you implemented
-          description: The conformance level, the tools and the product lines, for example level 2 with `quote` for pet insurance.
+          description: The tools and the product lines, for example `quote` for pet insurance.
       validations:
           required: true
     - type: textarea

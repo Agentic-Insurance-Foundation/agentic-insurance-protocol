@@ -8,7 +8,7 @@
 import { copyFileSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { REGISTRY_ERRORS, REGISTRY_TOOLS, type RegistryToolName } from "@spec/registry";
-import { PROTOCOL_VERSION, TOOL_ERRORS, TOOLS, type ConformanceLevel, type ToolName } from "@spec/schema";
+import { PROTOCOL_VERSION, TOOL_ERRORS, TOOLS, type ToolName } from "@spec/schema";
 import { readRepoFile, readRepoJson } from "@/website/lib/repo-files";
 import { SITE_URL, repoFileUrl } from "@/website/lib/site";
 import { countryFiles, SKILL_FILE_PATH, skillManifest, skillNever, skillSteps, type CountryFile, type RulesFile } from "@/website/lib/skill-content";
@@ -171,17 +171,6 @@ function toolSignatures(): Record<string, { params: string; result: string }> {
   return signatures;
 }
 
-/** The name of each conformance level, from the comment on `ConformanceLevel`. */
-function levelNames(): Record<number, string> {
-  const source = readRepoFile("spec/schema.ts");
-  const comment = source.slice(0, source.indexOf("type ConformanceLevel"));
-  const names: Record<number, string> = {};
-  for (const match of comment.slice(comment.lastIndexOf("/**")).matchAll(/^ \* - (\d) (\w+):/gm)) {
-    if (match[1] && match[2]) names[Number(match[1])] = match[2];
-  }
-  return names;
-}
-
 /** Each error code with the comment above it in `AipErrorCode`. */
 function errorCodes(): { code: string; meaning: string }[] {
   const name = "AipErrorCode";
@@ -209,27 +198,15 @@ function errorCodes(): { code: string; meaning: string }[] {
 
 const toolNames = Object.keys(TOOLS) as ToolName[];
 
-function levelsTable(): string {
-  const names = levelNames();
-  const levels = [...new Set(toolNames.map((tool) => TOOLS[tool].level))].sort() as ConformanceLevel[];
-  return table(
-    ["Level", "Adds the tools"],
-    levels.map((level) => {
-      const tools = toolNames.filter((tool) => TOOLS[tool].level === level);
-      return [`${level}. ${names[level] ?? ""}`, tools.map((tool) => `\`${tool}\``).join(", ")];
-    }),
-  );
-}
-
 function toolsTable(): string {
   const signatures = toolSignatures();
   return table(
-    ["Tool", "Level", "Effect", "Params → result"],
+    ["Tool", "Effect", "Params → result"],
     toolNames.map((tool) => {
-      const { level, readOnlyHint } = TOOLS[tool];
+      const { readOnlyHint } = TOOLS[tool];
       const signature = signatures[tool];
       if (!signature) throw new Error(`ToolSignatures has no entry for ${tool}`);
-      return [`\`${tool}\``, String(level), readOnlyHint ? "Read-only" : "Starts an application", `${typeLink(signature.params)} → ${typeLink(signature.result)}`];
+      return [`\`${tool}\``, readOnlyHint ? "Read-only" : "Changes data", `${typeLink(signature.params)} → ${typeLink(signature.result)}`];
     }),
   );
 }
@@ -320,7 +297,6 @@ function evalCoverageTable(): string {
 }
 
 const SNIPPETS: Record<string, () => string> = {
-  levels: levelsTable,
   tools: toolsTable,
   errors: errorsTable,
   "tool-errors": toolErrorsTable,

@@ -9,18 +9,6 @@ Every type of AIP draft 0.1, generated from [`spec/schema.ts`](https://github.co
 
 ## 1. Identity of the extension
 
-### `ConformanceLevel`
-
-Conformance level that a seller declares.
-
-- 1 Inform: `get_distributor`, `list_products`
-- 2 Quote: level 1, plus `quote`
-- 3 Subscribe: level 2, plus `submit_application` and `get_application`
-
-A server that declares a level MUST implement every tool of that level and of the levels below it.
-
-Type: one of `1`, `2`, `3`.
-
 ### `AipSettings`
 
 Settings object of the extension. A server puts it under `capabilities.extensions["org.agenticinsuranceprotocol/aip"]` in its MCP `server/discover` response, and in its [`AipDocument`](#aipdocument).
@@ -28,7 +16,6 @@ Settings object of the extension. A server puts it under `capabilities.extension
 | Field | Type | Required | Description |
 |---|---|---|---|
 | `version` | string | Yes | Protocol version the server implements, "major.minor", for example "0.1". Until 1.0, a client MUST treat a different minor version as a different protocol. |
-| `conformance_level` | [`ConformanceLevel`](#conformancelevel) | Yes |  |
 | `lines` | list of [`ProductLine`](#productline) | Yes | Product lines the server can quote. |
 | `countries` | list of [`CountryCode`](#countrycode) | Yes | Countries where the server's products are sold. |
 
@@ -127,7 +114,7 @@ Families that the known product lines need.
 
 Type: one of `person`, `organisation`, `pet`, `dwelling`, `contents`, `vehicle`.
 
-## 3. Distributor (level 1)
+## 3. Distributor
 
 ### `DistributorRole`
 
@@ -177,7 +164,7 @@ Type: object.
 | `complaints_url` | [`Url`](#url) |  | Where a customer can complain. Required by most regulators. |
 | `aip` | [`AipSettings`](#aipsettings) | Yes | Settings the server declares for AIP. |
 
-## 4. Products and documents (level 1)
+## 4. Products and documents
 
 ### `ProviderRole`
 
@@ -291,13 +278,13 @@ Params of `list_products`. Each filter is optional. The server MUST return only 
 | `products` | list of [`Product`](#product) | Yes |  |
 | `next_cursor` | string |  |  |
 
-## 5. Quote (level 2)
+## 5. Quote
 
 ### `AnswersSchema`
 
 A JSON Schema (2020-12) object that describes the questions of a product. Each property is one question. Each property SHOULD have a `description` in plain words, so that the agent can ask the question.
 
-A question MUST NOT ask for an identity number, a bank account or card number, a tax number, health data of a person or a password. The seller asks for them on its own page: the approval page of `submit_application`, or the `handoff_url` of an offer.
+A question MUST NOT ask for an identity number, a bank account or card number, a tax number, health data of a person or a password. The seller asks for them on its own site, at the `continue_url` of an offer.
 
 | Field | Type | Required | Description |
 |---|---|---|---|
@@ -317,7 +304,7 @@ Params of `quote`.
 
 The agent sends the answers that it has, even none. When answers are missing, the server returns `needs_input` with the questions of the product and the missing fields. The agent asks the customer, and calls `quote` again with all the answers. This one loop replaces the tools that give the questions, and the multi-step flow tools (`action`, `stateUpdates`, `sessionId`) that most servers use.
 
-When the answers are complete and valid, the server asks the customer to confirm them before it prices (see [`AnswersConfirmation`](#answersconfirmation)). The server keeps the confirmed answers with each offer, until its `valid_until`. `submit_application` takes them from the offer, so the agent does not send them again.
+When the answers are complete and valid, the server asks the customer to confirm them before it prices (see [`AnswersConfirmation`](#answersconfirmation)). The server keeps the confirmed answers with each offer, until its `valid_until`. The `continue_url` of the offer opens them on the seller's site, so the customer does not give them again.
 
 | Field | Type | Required | Description |
 |---|---|---|---|
@@ -350,7 +337,7 @@ The server MUST keep the confirmation with each offer: the answers, the message 
 
 ### `Offer`
 
-One priced offer. A seller can return several offers: one per tier, per provider, or per duration. Each offer prices one tier of its product. Its price can change after the insurer's checks. The firm price is the one that the approval page shows.
+One priced offer. A seller can return several offers: one per tier, per provider, or per duration. Each offer prices one tier of its product. Its price can change after the insurer's checks. The firm price is the one that the seller's site shows at the `continue_url`, before the customer commits.
 
 When a server implements `quote`, an agent MUST take the price, the cover, the limits and the excess that it shows the customer from the offer, and MUST NOT take them from a page made for people.
 
@@ -361,8 +348,8 @@ When a server implements `quote`, an agent MUST take the price, the cover, the l
 | `tier` | string | Yes | The `key` of the tier of the product that this offer prices. The cover of its pricing is the cover of that tier for this customer. |
 | `provider` | [`ProviderRef`](#providerref) | Yes | The insurer of this offer. The agent shows its name with the offer, because the customer must know it before they commit. |
 | `pricing` | [`Pricing`](#pricing) | Yes | The price and the cover. A server SHOULD give `cover.excess`, `cover.limits` and `fees`. An empty `limits` means that the cover has no limit. |
-| `valid_until` | [`DateTimeString`](#datetimestring) | Yes | Last moment the customer can apply for the offer. |
-| `handoff_url` | [`Url`](#url) |  | Page where the customer continues with this exact offer on the seller's site. A server at level 2 MUST give it, because it takes no application. It MUST be on the domain of the seller or of the provider, and MUST NOT contain personal data. |
+| `valid_until` | [`DateTimeString`](#datetimestring) | Yes | Last moment the customer can continue with the offer at its `continue_url`. |
+| `continue_url` | [`Url`](#url) | Yes | Page where the customer continues with this exact offer on the seller's site: they read the documents, see the firm price, give the values that AIP keeps off the chat, then sign and pay. It MUST be on the domain of the seller or of the provider, and MUST NOT contain personal data. The page shows the customer's answers, so its URL MUST hold a token of at least 128 bits of randomness that is not the `offer_id`. The page MUST take the customer's decision only from a form that the person submits on it, never from a GET request, so that a link preview cannot act. Only the customer acts on it: an agent MUST NOT open it, fill it in or submit it, also when it can drive a browser. |
 | `documents` | list of [`InsuranceDocument`](#insurancedocument) |  | The documents of this offer. A server SHOULD list every document that the customer must receive before they commit. |
 
 ### `QuoteComplete`
@@ -491,87 +478,11 @@ The price of an offer, and the cover it buys.
 | `cover` | [`CoverSummary`](#coversummary) | Yes |  |
 | `options` | list of [`ProductOption`](#productoption) |  | The options in this price, from the `options` of the quote. |
 
-## 7. Applications (level 3)
-
-### `PartyRole`
-
-Role of a party in the application.
-
-Type: one of `subscriber`, `payer`, `insured`, `beneficiary`.
-
-### `Party`
-
-A person or organisation in the application. Data in a party MUST be limited to what the product needs. Identity numbers MUST NOT be here.
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `party_ref` | string | Yes | Local reference, unique in one application. |
-| `kind` | one of `person`, `organisation` | Yes |  |
-| `roles` | list of [`PartyRole`](#partyrole) | Yes |  |
-| `display_name` | string | Yes |  |
-| `relationship_to_subscriber` | string |  | Relationship to the subscriber, for example "self", "spouse", "child", "employee". |
-| `date_of_birth` | [`DateString`](#datestring) |  |  |
-| `country_of_residence` | [`CountryCode`](#countrycode) |  |  |
-
-### `SubmitApplicationParams`
-
-Params of `submit_application`. The offer comes from a complete quote. The server takes the confirmed answers and the options from that quote, so the agent does not send them again. When the customer wants to change an answer, the agent calls `quote` again, and applies for an offer of the new quote.
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `offer_id` | string | Yes |  |
-| `parties` | list of [`Party`](#party) | Yes |  |
-| `language` | [`LanguageTag`](#languagetag) |  | Language of the `summary` and of the approval page. |
-
-### `SubmitApplicationResult`
-
-An application that waits for the customer. `submit_application` commits nothing. The customer approves the application on the seller's page at `url`, then signs and pays on the same site. When the client declares MCP URL-mode elicitation, the server SHOULD open the page with a URL-mode elicitation of `url`. Otherwise the agent gives the customer `url`.
-
-The seller MUST keep what the customer approved, with the confirmed answers, the price and the documents, for the period that the law requires.
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `application_id` | string | Yes |  |
-| `application_key` | [`ApplicationKey`](#applicationkey) | Yes | The key to read the application with `get_application`. See [`ApplicationKey`](#applicationkey). |
-| `summary` | string | Yes | The application in plain words, so that the customer can decide from it alone: the product, the tier, the insurer, the price and each answer that the customer confirmed in `quote`. |
-| `url` | [`Url`](#url) | Yes | The seller's page where the customer approves the application, then signs and pays. Before the customer can approve, the page MUST show the firm price, each confirmed answer, and a link to each document of the product and of the offer with `required_before_commitment: true`. It MUST let the customer approve or refuse. The page MUST take an approval only from a form that the person submits on it, never from a GET request, so that a link preview cannot approve. The URL MUST be on the domain of the seller, MUST hold a token of at least 128 bits of randomness that is neither the `application_id` nor the `application_key`, and MUST NOT contain personal data. Only the customer acts on this page. An agent MUST NOT open it, fill it in or submit it, also when it can drive a browser. |
-| `expires_at` | [`DateTimeString`](#datetimestring) | Yes | Last moment the customer can approve. After it, the application is `expired`. |
-
-### `ApplicationKey`
-
-The key to read an application with `get_application`. The server returns it only in the result of `submit_application`. It MUST hold at least 128 bits of randomness. It is not in the approval page, so the agent keeps it to itself.
-
-Type: string.
-
-### `ApplicationState`
-
-Where an application is.
-
-Type: one of `waiting`, `approved`, `refused`, `expired`.
-
-### `GetApplicationParams`
-
-Params of `get_application`.
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `application_id` | string | Yes |  |
-| `application_key` | [`ApplicationKey`](#applicationkey) | Yes |  |
-
-### `GetApplicationResult`
-
-Result of `get_application`. When the `application_key` is not the key of the application, the server returns `application_not_found`.
-
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `application_id` | string | Yes |  |
-| `state` | [`ApplicationState`](#applicationstate) | Yes |  |
-
-## 8. Errors
+## 7. Errors
 
 ### `AipErrorCode`
 
-Type: one of `invalid_params`, `rate_limited`, `unavailable`, `not_supported`, `not_licensed`, `product_not_found`, `confirmation_unavailable`, `answers_not_confirmed`, `offer_not_found`, `offer_expired`, `application_not_found`.
+Type: one of `invalid_params`, `rate_limited`, `unavailable`, `not_licensed`, `product_not_found`, `confirmation_unavailable`, `answers_not_confirmed`.
 
 ### `AipError`
 
@@ -585,11 +496,11 @@ Error returned in an MCP tool result with `isError: true`, in `structuredContent
 | `retryable` | boolean | Yes | True when the same call can succeed later with no change, as for `rate_limited` and `unavailable`. |
 | `retry_after_seconds` | number |  | When the agent SHOULD retry, when `retryable` is true. |
 
-## 9. Tool index
+## 8. Tool index
 
 ### `ToolName`
 
-Type: one of `get_distributor`, `list_products`, `quote`, `submit_application`, `get_application`.
+Type: one of `get_distributor`, `list_products`, `quote`.
 
 ### `ToolSignatures`
 
@@ -600,8 +511,6 @@ Params and result type of each tool.
 | `get_distributor` | object with `params`, `result` | Yes |  |
 | `list_products` | object with `params`, `result` | Yes |  |
 | `quote` | object with `params`, `result` | Yes |  |
-| `submit_application` | object with `params`, `result` | Yes |  |
-| `get_application` | object with `params`, `result` | Yes |  |
 
 ## R1. Common types
 

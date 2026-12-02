@@ -1,7 +1,7 @@
-// The pages that a person sees on Example Pets: the approval page of section
-// 10.1, a fictional document and the complaints page. Every text and price is
-// fictional.
-import { display, label, type Application, type ApplicationState } from "./sale.js";
+// The pages that a person sees on Example Pets: the page of an offer at its
+// continue_url (section 10), a fictional document and the complaints page.
+// Every text and price is fictional.
+import { display, label, type OfferState, type StoredOffer } from "./sale.js";
 
 function escape(text: string): string {
   return text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
@@ -34,24 +34,23 @@ ${body}
 </main></body></html>`;
 }
 
-const STATE_TEXT: Record<Exclude<ApplicationState, "waiting">, string> = {
-  approved: "You approved this application. In a real sale, you would now sign and pay on this page. The sandbox stops here.",
-  refused: "You refused this application. Tell your assistant what to correct, and it can quote again.",
-  expired: "This application expired. Ask your assistant to quote again.",
+const STATE_TEXT: Record<Exclude<OfferState, "open">, string> = {
+  bought: "You chose to buy this offer. In a real sale, you would now sign and pay on this page. The sandbox stops here.",
+  expired: "This offer expired. Ask your assistant to quote again.",
 };
 
-/** The approval page of section 10.1. Only a form that the person submits approves, never a GET. */
-export function approvalPage(application: Application, state: ApplicationState): string {
-  if (state !== "waiting") return layout("Your application", `<h1>Your application</h1><p>${escape(STATE_TEXT[state])}</p>`);
+/** The page of an offer at its continue_url. Only a form that the person submits buys, never a GET. */
+export function offerPage(stored: StoredOffer, state: OfferState): string {
+  if (state !== "open") return layout("Your offer", `<h1>Your offer</h1><p>${escape(STATE_TEXT[state])}</p>`);
 
-  const { offer, answers, confirmation } = application;
+  const { offer, answers, confirmation, validUntil } = stored;
   const { premium, cover, fees } = offer.pricing;
   const documents = offer.documents.filter((document) => document.required_before_commitment);
   const limits = cover.limits.map((limit) => `<li>${escape(limit.label)}: ${escape(limit.limit.amount)} ${escape(limit.limit.currency)}, paid back at ${Math.round(limit.reimbursement_rate * 100)}%</li>`);
   const waits = cover.waiting_periods.map((wait) => `<li>${escape(wait.applies_to)}: ${wait.days === 0 ? "covered at once" : `after ${wait.days} days`}</li>`);
 
   const body = `
-<h1>Approve your application</h1>
+<h1>Your offer</h1>
 <section class="band">
   <p>${escape(offer.provider.legal_name)} · tier ${escape(offer.tier)}</p>
   <p class="price">${escape(premium.amount.amount)} ${escape(premium.amount.currency)} a ${escape(premium.period)}</p>
@@ -60,21 +59,20 @@ export function approvalPage(application: Application, state: ApplicationState):
 <section><h2>What the cover includes</h2><ul>${cover.included.map((item) => `<li>${escape(item)}</li>`).join("")}${limits.join("")}</ul></section>
 <section><h2>Waiting periods</h2><ul>${waits.join("")}</ul></section>
 <section><h2>Main exclusions</h2><ul>${cover.main_exclusions.map((item) => `<li>${escape(item)}</li>`).join("")}</ul></section>
-<section><h2>Read these documents before you approve</h2><ul>${documents.map((document) => `<li><a href="${escape(document.url)}">${escape(document.title)}</a></li>`).join("")}</ul></section>
+<section><h2>Read these documents before you buy</h2><ul>${documents.map((document) => `<li><a href="${escape(document.url)}">${escape(document.title)}</a></li>`).join("")}</ul></section>
 <section><h2>Your answers</h2><p class="note">You confirmed these answers before you got the price, at ${escape(confirmation.at.toISOString())}.</p><table>${Object.keys(answers).map((key) => `<tr><td>${escape(label(key))}</td><td>${escape(display(answers[key]))}</td></tr>`).join("")}</table></section>
 <form method="post" class="band">
-  <p class="note">If an answer is wrong, refuse, and ask your assistant to correct it and quote again.</p>
+  <p class="note">If an answer is wrong, do not buy. Ask your assistant to correct it and quote again.</p>
   <div class="actions">
-    <button class="primary" type="submit" name="action" value="approve">Approve</button>
-    <button type="submit" name="action" value="refuse">Refuse</button>
+    <button class="primary" type="submit" name="action" value="buy">Buy this offer</button>
   </div>
 </form>
-<p class="note">This page follows section 10.1 of AIP draft 0.1. Expires at ${escape(application.expiresAt.toISOString())}.</p>`;
-  return layout("Approve your application", body);
+<p class="note">This page follows section 10 of AIP draft 0.1. The offer holds until ${escape(validUntil.toISOString())}.</p>`;
+  return layout("Your offer", body);
 }
 
 export function notFoundPage(): string {
-  return layout("Not found", "<h1>Not found</h1><p>This page does not exist, or the application is gone.</p>");
+  return layout("Not found", "<h1>Not found</h1><p>This page does not exist, or the offer is gone.</p>");
 }
 
 export function documentPage(name: string): string {

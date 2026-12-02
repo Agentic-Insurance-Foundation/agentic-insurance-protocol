@@ -6,7 +6,7 @@ This file gives each tool of the registry and of the seller: when to call it, wh
 
 - Order of the calls
 - Registry: `get_country_rules`, `verify_licence`
-- Seller: `get_distributor`, `list_products`, `quote`, `submit_application` and `get_application`
+- Seller: `get_distributor`, `list_products` and `quote`
 - Errors of the seller
 
 ## Order of the calls
@@ -17,8 +17,7 @@ seller    get_distributor        who sells, and its licences (a claim)
 registry  verify_licence         the seller, before any answer
 seller    list_products          products that fit, with their scope, tiers and documents
 seller    quote                  the open questions (needs_input), then the offers
-seller    submit_application     the page where the customer approves, signs and pays
-seller    get_application          where the application is
+customer  continue_url            the seller's page, where the customer signs and pays
 ```
 
 The registry gives no list of sellers. The customer names the seller, or you find it yourself. Check it before you send any answer of the customer.
@@ -48,12 +47,12 @@ Call it for every seller, before you send any answer. It works for a seller that
 | Verdict | Reasons | What you do |
 |---|---|---|
 | `licensed` | None | Go on. Keep the whole result |
-| `not_licensed` | `no_entry`, `licence_not_active`, `name_mismatch`, `subdivision_not_covered`, `line_not_covered` | Send no answers to this party, and do not apply through it. Tell the customer why, with `outcome.message` |
-| `unknown` | `country_not_covered`, `subdivision_required`, `register_unavailable`, `subject_not_identified`, `domain_not_linked` | Tell the customer that the licence could not be checked, and why. Send no answers, and do not apply. For `subject_not_identified` or `domain_not_linked`, you can ask the seller for its register number and check again. For `subdivision_required`, call again with the subdivision |
+| `not_licensed` | `no_entry`, `licence_not_active`, `name_mismatch`, `subdivision_not_covered`, `line_not_covered` | Send no answers to this party. Tell the customer why, with `outcome.message` |
+| `unknown` | `country_not_covered`, `subdivision_required`, `register_unavailable`, `subject_not_identified`, `domain_not_linked` | Tell the customer that the licence could not be checked, and why. Send no answers. For `subject_not_identified` or `domain_not_linked`, you can ask the seller for its register number and check again. For `subdivision_required`, call again with the subdivision |
 
 ## Seller
 
-The seller declares AIP under `capabilities.extensions["org.agenticinsuranceprotocol/aip"]` in its MCP `server/discover` response. The value gives its `conformance_level`, its lines and its countries. Level 1 has `get_distributor` and `list_products`. Level 2 adds `quote`. Level 3 adds `submit_application` and `get_application`. A tool above the level of the server returns `not_supported`.
+The seller declares AIP under `capabilities.extensions["org.agenticinsuranceprotocol/aip"]` in its MCP `server/discover` response. The value gives its version, its lines and its countries. Every seller has `get_distributor`, `list_products` and `quote`.
 
 ### get_distributor
 
@@ -96,29 +95,9 @@ The seller declares AIP under `capabilities.extensions["org.agenticinsuranceprot
   - `valid_until`;
   - the `documents` of the offer.
 
-  Say that the price can change after the insurer's checks, and that the seller's page shows the firm price before the customer approves. Do not recommend an offer unless the country file allows it.
+  Say that the price can change after the insurer's checks, and that the seller's site shows the firm price before the customer commits. Do not recommend an offer unless the country file allows it.
 
-### submit_application
-
-- **When:** the customer chose an offer, and the seller declares level 3. A seller at level 2 takes no application: give the customer the `handoff_url` of the offer instead.
-- **Params:** `offer_id`, `parties` and `language`. Do not send the answers or the options: the seller takes them from the offer.
-  - `parties`: one `Party` for each person in the application, with its `roles` (`subscriber`, `insured`, `payer`, `beneficiary`). Give only what the product needs. Never give an identity number.
-- **Result:** the `application_id`, the `application_key`, a `summary`, the `url` of the approval page and `expires_at`. The `summary` gives the price and the answers that the customer confirmed, in plain words. Keep the `application_key` to yourself, and never show it to the customer.
-- **Do:**
-  1. Check that the `summary` gives the price of the offer, and that the `url` is on the seller's domain.
-  2. Get the approval of the person who will be the subscriber. When your host opens the page through MCP URL-mode elicitation, let it. Otherwise give them the `url`. On the seller's page, they read the documents, see the firm price and the answers that they confirmed, and approve or refuse. Then they sign and pay on the same site.
-  3. When they find a wrong answer, they refuse. Correct the answer, call `quote` again, and apply for an offer of the new quote. The customer confirms the answers again in the form.
-  4. When they say they approved, call `get_application`.
-
-### get_application
-
-- **When:** after the customer says that they approved the application, or when you need its state again.
-- **Params:** `application_id` and `application_key`, from the result of `submit_application`.
-- **Result:** the `application_id` and its `state`:
-  - `waiting`: the customer has not approved or refused yet.
-  - `approved`: the customer approved. They sign and pay on the seller's site, and the seller sends them the contract. You are not told whether they paid, so do not say that the contract is concluded.
-  - `refused`: the customer or the insurer refused. Ask the customer what is wrong.
-  - `expired`: apply again if the customer still wants it.
+- **When the customer chooses an offer:** give them its `continue_url`. Check first that it is on the domain of the seller or of the insurer. On that page, they read the documents, see the firm price and the answers that they confirmed, give the values that stay off the chat, then sign and pay. Never open, fill in or submit that page for them. When they find a wrong answer there, correct it, call `quote` again, and give them the `continue_url` of an offer of the new quote. The customer confirms the answers again in the form.
 
 ## Errors of the seller
 
@@ -128,8 +107,5 @@ The seller declares AIP under `capabilities.extensions["org.agenticinsuranceprot
 | `rate_limited`, `unavailable` | Wait `retry_after_seconds` when the error gives it, then send the same call again |
 | `not_licensed` | The seller holds no licence for this country, subdivision or line. Stop with this seller, and tell the customer |
 | `product_not_found` | Call `list_products` again |
-| `offer_not_found`, `offer_expired` | Call `quote` again, and tell the customer that the price can change |
 | `answers_not_confirmed` | The customer declined the confirmation form. Ask which answer is wrong, correct it, and call `quote` again |
 | `confirmation_unavailable` | Your host cannot show the confirmation form, so the seller gives no price. Tell the customer, and give them the seller's own site |
-| `application_not_found` | Check the `application_id` and the `application_key` |
-| `not_supported` | The tool is above the level of the server. Use the `handoff_url` of the offer, or another seller |

@@ -25,7 +25,6 @@
   "complaints_url": "https://pets.example.com/complaints",
   "aip": {
     "version": "0.1",
-    "conformance_level": 3,
     "lines": [
       "pet"
     ],

@@ -74,7 +74,7 @@ export const SOURCES: RegisterSource[] = [
 
 /**
  * A server that the registry listed: it confirmed that the domain belongs to
- * the holder of the licence, and that the server has the tools of its level.
+ * the holder of the licence, and that the server has every AIP tool.
  * `verify_licence` gives its `mcp_url` with each check of its domain.
  */
 export interface Listing {
