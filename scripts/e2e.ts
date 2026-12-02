@@ -193,6 +193,13 @@ try {
 
   const first = await seller.call("quote", await example("insurance-04-quote.params.first"));
   check("the first quote asks for the missing answers", matches("QuoteResult", first.data) && first.data.status === "needs_input");
+  const schema = (first.data.answers_schema ?? {}) as { properties?: Record<string, Record<string, unknown>> };
+  const simple = new Set(["string", "number", "integer", "boolean"]);
+  check(
+    "its answers_schema is flat: each question has a simple type, and no keyword of logic",
+    Object.keys(schema).every((keyword) => ["type", "properties", "required"].includes(keyword)) &&
+      Object.values(schema.properties ?? {}).every((question) => simple.has(String(question.type)) && !("if" in question) && !("properties" in question)),
+  );
 
   const complete = await example<{ answers: Record<string, unknown> }>("insurance-06-quote.params.complete");
   const errorCode = (result: ToolResult) => ((result.structuredContent as { error?: { code?: string } } | undefined)?.error?.code);
@@ -226,6 +233,7 @@ try {
   const quote = { data: (priced.structuredContent ?? {}) as Record<string, unknown> };
   const offers = (quote.data.offers as { offer_id: string; tier_name: string; continue_url: string }[] | undefined) ?? [];
   check("after the customer confirms, the quote gives one offer for each tier", matches("QuoteResult", quote.data) && offers.length === 2);
+  check("the quote gives the seller's statement of demands and needs", String(quote.data.demands_and_needs ?? "").includes("Miso"));
   const offer = offers.find((item) => item.tier_name === "Essentiel 70");
   if (!offer) throw new Error("No offer for Essentiel 70, so the sale stops here");
 

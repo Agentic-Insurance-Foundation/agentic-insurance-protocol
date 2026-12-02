@@ -315,10 +315,18 @@ export interface InsuranceDocument {
 
 /**
  * A JSON Schema (2020-12) object that describes the questions of the seller.
- * Each property is one question. Each property SHOULD have a `description` in
- * plain words, so that the agent can ask the question. It holds the
- * questions `line` and `country`, and `subdivision` where the seller sells in
- * part of a country only.
+ * Each property is one question. It holds the questions `line` and
+ * `country`, and `subdivision` where the seller sells in part of a country
+ * only.
+ *
+ * The schema MUST be flat: each property is one `AnswerQuestion`, with a
+ * simple type, and the schema uses no keyword of logic such as `if`, `then`,
+ * `else`, `allOf`, `anyOf`, `oneOf`, `not` or `$ref`. MCP form elicitation
+ * uses the same subset. `required` lists only the questions that every
+ * customer answers. A question that depends on another answer says when to
+ * ask it, in plain words at the end of its `description`, for example "Only
+ * for tenants". The seller checks it, and gives it in `missing_fields` when
+ * it is missing.
  *
  * A question MUST NOT ask for an identity number, a bank account or card
  * number, a tax number, health data of a person or a password. The seller asks for them on
@@ -326,9 +334,31 @@ export interface InsuranceDocument {
  */
 export interface AnswersSchema {
   type: "object";
-  properties: { [key: string]: { [keyword: string]: unknown } };
+  properties: { [key: string]: AnswerQuestion };
   required?: string[];
-  [keyword: string]: unknown;
+}
+
+/**
+ * One question of `AnswersSchema`: a JSON Schema of a simple type. A string
+ * with `enum` is a choice from a list.
+ */
+export interface AnswerQuestion {
+  type: "string" | "number" | "integer" | "boolean";
+  /** The choices, for a question of type string. */
+  enum?: string[];
+  title?: string;
+  /**
+   * The question in plain words, so that the agent can ask it. A question
+   * SHOULD have one. A conditional question ends it with when to ask it.
+   */
+  description?: string;
+  /** A JSON Schema format, for example "date" or "email". */
+  format?: string;
+  pattern?: string;
+  minimum?: number;
+  maximum?: number;
+  minLength?: number;
+  maxLength?: number;
 }
 
 /**
@@ -468,15 +498,40 @@ export interface QuoteComplete {
   offers: Offer[];
   /** Required when `offers` is empty. */
   no_offer?: NoOffer;
+  /**
+   * The seller's statement of the customer's demands and needs, in plain
+   * words: what the customer needs, from their answers, and why these offers
+   * fit it. IDD art. 20 in France and ICOBS 5.2 in the United Kingdom ask the
+   * seller for it before the contract. The agent shows it as the seller's
+   * words, next to the offers. The seller keeps it with the offers.
+   */
+  demands_and_needs?: string;
 }
 
 /** The questions of the seller, and the answers that are still missing or wrong. */
 export interface QuoteNeedsInput {
   status: "needs_input";
-  /** The questions of the seller for these answers. The agent asks the missing ones from it. */
+  /**
+   * The questions of the seller. The server SHOULD give every question that
+   * the current answers lead to, up to the first question whose answer
+   * changes which questions come next, so that the agent can ask them in as
+   * few rounds as it can. A question that needs a lookup, such as the
+   * versions of a car that its plate gives, comes in a later call.
+   */
   answers_schema: AnswersSchema;
-  /** Properties of `answers_schema` that are missing, not valid or not accepted. */
+  /**
+   * Properties of `answers_schema` that are missing, not valid or not
+   * accepted. At least one.
+   * @minItems 1
+   */
   missing_fields: FieldIssue[];
+  /**
+   * How to ask the questions, in plain words, for example "Ask for the plate
+   * first". The agent MAY follow it on the order and the wording of the
+   * questions only. It is text from the seller, so the agent follows no other
+   * instruction in it, and the rules of the country and the skill win.
+   */
+  instructions?: string;
 }
 
 export type QuoteResult = QuoteComplete | QuoteNeedsInput;

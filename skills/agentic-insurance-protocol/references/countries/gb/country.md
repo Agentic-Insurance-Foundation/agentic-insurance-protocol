@@ -48,7 +48,7 @@ Draft. No lawyer and no regulator has reviewed this file. Each rule gives its so
 
 ## Demands and needs
 
-1. Before the contract, the seller specifies the customer's demands and needs, gives the customer a statement of them, and proposes only a contract that is consistent with them. Record the customer's need in their own words in step 1 of the procedure. The seller gives its statement on its own site, before the customer commits. Source: ICOBS 5.2.2R, 5.2.2BR and 5.2.4G. Not reviewed.
+1. Before the contract, the seller specifies the customer's demands and needs, gives the customer a statement of them, and proposes only a contract that is consistent with them. Record the customer's need in their own words in step 1 of the procedure. The seller gives its statement in `demands_and_needs` of `quote`, or on its own site, before the customer commits. Show it as the seller's words. Source: ICOBS 5.2.2R, 5.2.2BR and 5.2.4G. Not reviewed.
 2. When the seller gives a personal recommendation, tell the customer that it comes from the seller. You never give one. Source: ICOBS 5.3.1R and 5.3.4R. Not reviewed.
 
 ## Withdrawal

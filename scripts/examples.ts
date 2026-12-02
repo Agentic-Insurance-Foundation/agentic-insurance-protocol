@@ -149,6 +149,7 @@ await write("insurance-05-quote.result.needs_input", {
     { field: "date_of_birth", issue: "missing", message: "An approximate date is fine." },
     { field: "currently_insured", issue: "missing" },
   ],
+  instructions: "Ask about the pet first, then whether it is insured today. An approximate date of birth is fine.",
 });
 
 /* Quote with every answer. Alice gives the rest of them in the conversation. */
@@ -214,7 +215,14 @@ const offer90: Offer = {
   },
 };
 
-await write("insurance-07-quote.result.offers", { status: "complete", offers: [offer70, offer90] });
+await write("insurance-07-quote.result.offers", {
+  status: "complete",
+  offers: [offer70, offer90],
+  demands_and_needs:
+    "You want your cat Miso, who lives with you in France, covered for vet costs after an accident or an illness. " +
+    "Both offers pay back vet costs after an accident or an illness, with no excess. " +
+    "Essentiel 70 pays back 70% up to 1,500 EUR a year, and Essentiel 90 pays back 90% up to 2,500 EUR a year.",
+});
 
 /* A quote with no offer, and a country that the seller does not cover */
 

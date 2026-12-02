@@ -130,6 +130,8 @@ export const ANSWERS_SCHEMA = {
   ]
 };
 
+export const INSTRUCTIONS = "Ask about the pet first, then whether it is insured today. An approximate date of birth is fine.";
+
 export const OFFERS = [
   {
     "offer_id": "of-3c81",
