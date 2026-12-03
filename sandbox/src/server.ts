@@ -1,4 +1,5 @@
 import express, { type Router } from "express";
+import { COMPARE_LABEL, compareRouter } from "./compare.js";
 import { PORT, domain, labelOf, origin } from "./fictional.js";
 import { SITES } from "./generated/world.js";
 import { REGISTERS, registerRouter } from "./registers.js";
@@ -7,6 +8,7 @@ import { ROLES, siteRouter } from "./sites.js";
 
 const parties: Record<string, Router> = {
   [LABEL]: sellerRouter(),
+  [COMPARE_LABEL]: compareRouter(),
   ...Object.fromEntries(Object.keys(SITES).map((label) => [label, siteRouter(label as keyof typeof SITES)])),
   ...Object.fromEntries(Object.keys(REGISTERS).map((label) => [label, registerRouter(label)])),
 };

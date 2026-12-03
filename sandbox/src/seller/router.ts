@@ -4,6 +4,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { CORS_HEADERS, domain, origin } from "../fictional.js";
 import { TOOLS } from "../generated/example.js";
+import { MCP_APP_MIME_TYPE, OFFERS_WIDGET_URI, offersWidgetHtml } from "./widget.js";
 import { complaintsPage, documentPage, homePage, notFoundPage, offerPage } from "./page.js";
 import { AipError, Sale, type ConfirmationResponse } from "./sale.js";
 
@@ -46,13 +47,14 @@ const CONFIRM = "confirm_answers";
 function createServer(): McpServer {
   const server = new McpServer(
     { name: "example-pets", version: "0.1.0" },
-    { capabilities: { tools: {}, extensions: { "org.agenticinsuranceprotocol/aip": AIP } } },
+    { capabilities: { tools: {}, resources: {}, extensions: { "org.agenticinsuranceprotocol/aip": AIP } } },
   );
 
   server.registerTool(
     "get_quote",
     {
       ...tool("get_quote"),
+      _meta: { ui: { resourceUri: OFFERS_WIDGET_URI } },
       inputSchema: z.object({
         answers: z.record(z.string(), z.unknown()),
         language: z.string().optional(),
@@ -77,6 +79,13 @@ function createServer(): McpServer {
         return fail(error);
       }
     },
+  );
+
+  server.registerResource(
+    "offers",
+    OFFERS_WIDGET_URI,
+    { title: "Example Pets offers", description: "The offers of a quote, side by side, with a Continue button for each.", mimeType: MCP_APP_MIME_TYPE, _meta: { ui: { prefersBorder: true } } },
+    async (uri) => ({ contents: [{ uri: uri.href, mimeType: MCP_APP_MIME_TYPE, text: offersWidgetHtml(), _meta: { ui: { prefersBorder: true } } }] }),
   );
 
   return server;
