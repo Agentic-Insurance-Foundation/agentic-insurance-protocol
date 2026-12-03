@@ -1,7 +1,7 @@
 ---
 title: "Worked example: pet insurance"
 sidebarTitle: "Worked example"
-description: "A pet insurance flow from discovery to evidence, as the JSON that each tool sends and returns."
+description: "A pet insurance flow from discovery to evidence, as the JSON that each tool sends and returns, and the branching questions of a car insurer."
 ---
 
 import Insurance00 from "/snippets/examples/insurance-00-aip.mdx";
@@ -82,3 +82,59 @@ A cat that lives in the United Kingdom is outside the lines of Example Pets, whi
 ## 9. Continue on the seller's site
 
 Alice chooses Essentiel 70. The AI agent gives her the `continue_url` of that offer, and stops there. On Example Pets' page, Alice reads the documents, sees the firm price and the answers she confirmed, then signs and pays. Example Pets keeps what she bought, with the answers she confirmed and the time of her confirmation, for the period that the law requires.
+
+## 10. Branching questions
+
+*get_quote, another seller*
+
+The questions of a seller can form a graph with branches, lookups and loops. The seller runs its graph from the start with every answer in each call, and gives the questions that are open. The AI agent sees only those questions, never the graph. Example Motor, a fictional car insurer, asks for the plate first. When the customer knows the plate, a lookup gives the versions of the car. When they do not know it, Example Motor asks about the car.
+
+The first call gives the line and the country. The question `plate_known` is the branch point, so the open questions stop there:
+
+```json
+{ "answers": { "line": "motor", "country": "GB" } }
+```
+
+```json
+{
+  "status": "needs_input",
+  "answers_schema": {
+    "type": "object",
+    "properties": {
+      "plate_known": { "type": "boolean", "description": "Does the customer know the car's registration number?" },
+      "plate": { "type": "string", "description": "The registration number, for example AB12 CDE. Only if plate_known is true." }
+    },
+    "required": ["plate_known"]
+  },
+  "missing_fields": [{ "field": "plate_known", "issue": "missing" }],
+  "instructions": "Ask for the registration number first. We find the car from it."
+}
+```
+
+When the customer gives the plate, the lookup finds three versions of the car, so the question `version` opens, with the questions that both paths share:
+
+```json
+{ "answers": { "line": "motor", "country": "GB", "plate_known": true, "plate": "AB12 CDE" } }
+```
+
+```json
+{
+  "status": "needs_input",
+  "answers_schema": {
+    "type": "object",
+    "properties": {
+      "version": { "type": "string", "enum": ["1.5 petrol 150 hp", "1.5 petrol 130 hp", "2.0 diesel 150 hp"], "description": "Which version is the car? Only if plate_known is true." },
+      "miles_per_year": { "type": "integer", "description": "Roughly how many miles does the customer drive a year?" },
+      "overnight_parking": { "type": "string", "enum": ["garage", "driveway", "street"], "description": "Where is the car parked at night?" }
+    },
+    "required": ["miles_per_year", "overnight_parking"]
+  },
+  "missing_fields": [
+    { "field": "version", "issue": "missing" },
+    { "field": "miles_per_year", "issue": "missing" },
+    { "field": "overnight_parking", "issue": "missing" }
+  ]
+}
+```
+
+When the customer does not know the plate, `plate_known` is false, and the open questions are the make, the model, the year and the fuel, with the same shared questions. When the customer finds the plate later, the AI agent sends it with `plate_known: true`, and the seller takes the first path. When nothing is missing, `get_quote` gives the confirmation form, then the offers.

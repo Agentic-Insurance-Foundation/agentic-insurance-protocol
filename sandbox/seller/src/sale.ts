@@ -31,13 +31,13 @@ export class AipError extends Error {
 
 type Answers = Record<string, unknown>;
 
-/** The customer's confirmation of the answers of an offer, as section 9.1 asks the seller to keep it. */
+/** The customer's confirmation of the answers of an offer, as section 4.2 asks the seller to keep it. */
 export interface Confirmation {
   message: string;
   at: Date;
 }
 
-/** The form of section 9.1: the params of a form-mode `elicitation/create`. */
+/** The form of section 4.2: the params of a form-mode `elicitation/create`. */
 export interface AnswersConfirmation {
   mode: "form";
   message: string;
@@ -61,7 +61,7 @@ type Offer = (typeof OFFERS)[number];
 /** Where the customer is with an offer, on the page of its continue_url. */
 export type OfferState = "open" | "bought" | "expired";
 
-/** An offer that this server gave, with what section 9.1 asks the seller to keep. */
+/** An offer that this server gave, with what section 4.2 asks the seller to keep. */
 export interface StoredOffer {
   offer: Offer;
   answers: Answers;
@@ -102,14 +102,14 @@ export class Sale {
     this.data = catalog(origin);
   }
 
-  /** The AIP document of section 2, served at /.well-known/aip.json. */
+  /** The AIP document of section 3.1, served at /.well-known/aip.json. */
   get aipDocument() {
     return this.data.aipDocument;
   }
 
   /**
-   * The quote loop of section 8. With every answer valid, it prices only after the customer confirmed
-   * these exact answers and options in the form of section 9.1.
+   * The quote loop of section 4. With every answer valid, it prices only after the customer confirmed
+   * these exact answers and options in the form of section 4.2.
    */
   quote(params: { answers: Answers }, response: ConfirmationResponse): QuoteOutcome {
     const refused = linesNotSold(params.answers, this.aipDocument.lines);
@@ -189,7 +189,7 @@ function equal(a: string, b: string): boolean {
   return left.length === right.length && timingSafeEqual(left, right);
 }
 
-/** Each answer in plain words, as section 9.1 asks of the message. */
+/** Each answer in plain words, as section 4.2 asks of the message. */
 function answersText(answers: Answers): string {
   return Object.entries(answers)
     .map(([key, value]) => `${label(key)}: ${display(value)}`)

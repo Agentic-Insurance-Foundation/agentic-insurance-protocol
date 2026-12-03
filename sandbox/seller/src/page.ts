@@ -1,5 +1,5 @@
 // The pages that a person sees on Example Pets: the page of an offer at its
-// continue_url (section 10), a fictional document and the complaints page.
+// continue_url (section 5), a fictional document and the complaints page.
 // Every text and price is fictional.
 import { display, label, type OfferState, type StoredOffer } from "./sale.js";
 
@@ -67,7 +67,7 @@ export function offerPage(stored: StoredOffer, state: OfferState): string {
     <button class="primary" type="submit" name="action" value="buy">Buy this offer</button>
   </div>
 </form>
-<p class="note">This page follows section 10 of AIP draft 0.1. The offer holds until ${escape(validUntil.toISOString())}.</p>`;
+<p class="note">This page follows section 5 of AIP draft 0.1. The offer holds until ${escape(validUntil.toISOString())}.</p>`;
   return layout("Your offer", body);
 }
 

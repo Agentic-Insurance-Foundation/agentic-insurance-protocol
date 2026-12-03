@@ -105,7 +105,7 @@ Each country folder holds `country.md`, and files for one state in `states/` or 
 
 ## Evaluation
 
-The evaluation tests that an AI agent with the skill follows the rules of each country. The AI agent goes through the test cases of `evals.json`, with a test registry, test sellers and a test customer, and gets a score for each country. Each case names the rules it tests: a section of a specification, such as "AIP 9.2", or a rule of a country file, such as "fr/country.md: What you may say, 2". The regulator that owns a country file owns the test cases of its rules, and sets the score that an AI agent must reach there. An AI agent that does not reach it does not buy insurance through AIP in that country. Each new version of the model, of the skill or of a rules file is tested again. [`docs/0.1/evaluation.mdx`](docs/0.1/evaluation.mdx) gives the details, and check SK5 covers the format of the test cases. The test bench, the grader and the required scores are not built yet.
+The evaluation tests that an AI agent with the skill follows the rules of each country. The AI agent goes through the test cases of `evals.json`, with a test registry, test sellers and a test customer, and gets a score for each country. Each case names the rules it tests: a section of a specification, such as "AIP 5", or a rule of a country file, such as "fr/country.md: What you may say, 2". The regulator that owns a country file owns the test cases of its rules, and sets the score that an AI agent must reach there. An AI agent that does not reach it does not buy insurance through AIP in that country. Each new version of the model, of the skill or of a rules file is tested again. [`docs/0.1/evaluation.mdx`](docs/0.1/evaluation.mdx) gives the details, and check SK5 covers the format of the test cases. The test bench, the grader and the required scores are not built yet.
 
 ## Design choices
 
@@ -131,16 +131,12 @@ The evaluation tests that an AI agent with the skill follows the rules of each c
 
 ## Rules the checks cover
 
-`scripts/validate.ts` checks the rules that a JSON Schema cannot express. The docs list them: R1 to R13 for the seller tools in [section 3.2 of the specification](https://docs.agenticinsuranceprotocol.org/0.1/spec#3-2-checks), RG1 to RG10 for the registry in [section 13 of the registry](https://docs.agenticinsuranceprotocol.org/0.1/registry#13-checks), and SK1 to SK5 for the skill on the [page of the AIP skill](https://docs.agenticinsuranceprotocol.org/0.1/skill#checks).
-
-## Open points
-
-The questions that draft 0.1 leaves open are in [the open points of the specification](https://docs.agenticinsuranceprotocol.org/0.1/spec#open-points).
+`scripts/validate.ts` checks the rules that a JSON Schema cannot express. The docs list them: R1 to R13 for the seller tools in [section 6.3 of the specification](https://docs.agenticinsuranceprotocol.org/0.1/spec#6-3-checks), RG1 to RG10 for the registry in [section 13 of the registry](https://docs.agenticinsuranceprotocol.org/0.1/registry#13-checks), and SK1 to SK5 for the skill on the [page of the AIP skill](https://docs.agenticinsuranceprotocol.org/0.1/skill#checks).
 
 ## Related work
 
 - [MCP](https://modelcontextprotocol.io/specification/latest) and its [extensions](https://modelcontextprotocol.io/extensions/overview)
-- [PAP 1.0](https://personalagentprotocol.org/docs/1.0/spec), the Personal Agent Protocol. It tells a business which AI agent calls it and signs the customer in, and it sets no policy. AIP builds on it for insurance and also works without it, as [section 10 of the specification](https://docs.agenticinsuranceprotocol.org/0.1/spec#10-aip-with-pap) describes.
+- [PAP 1.0](https://personalagentprotocol.org/docs/1.0/spec), the Personal Agent Protocol. It tells a business which AI agent calls it and signs the customer in, and it sets no policy. AIP builds on it for insurance and also works without it, as [section 10 of the specification](https://docs.agenticinsuranceprotocol.org/0.1/spec#10-interoperability-with-pap) describes.
 - [AFSP](https://agenticfinanceprotocol.org/), which covers trust before a bank account opening. AIP covers the product, the offer and the evidence, so the two can work together.
 
 ## Feedback and contributions

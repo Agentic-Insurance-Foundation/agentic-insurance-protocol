@@ -61,7 +61,7 @@ const QUESTIONS = [
   {
     question: "What if the customer's AI app cannot show the form?",
     answer:
-      "Then the seller gives no price through AIP, and the AI agent sends the customer to the seller's site. Support for these forms differs between AI apps today, and draft 0.1 keeps this as an open point.",
+      "Then the seller gives no price through AIP, and the AI agent sends the customer to the seller's site. Support for these forms differs between AI apps today.",
   },
   {
     question: "The US has 51 regulators. How can one protocol work?",
