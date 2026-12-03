@@ -21,9 +21,9 @@ export function fictionalDomain(label: string): string {
 
 export function fictionalLabel(domain: string): string | undefined {
   const template = new URL((process.env.FICTIONAL_ORIGIN ?? "https://{label}.example.com").replaceAll("{label}", "label-placeholder")).hostname;
-  const suffix = template.slice(template.indexOf("label-placeholder") + "label-placeholder".length);
-  if (!template.startsWith("label-placeholder") || !domain.endsWith(suffix)) return undefined;
-  const label = domain.slice(0, -suffix.length);
+  const [prefix = "", suffix = ""] = template.split("label-placeholder");
+  if (!domain.startsWith(prefix) || !domain.endsWith(suffix) || domain.length <= prefix.length + suffix.length) return undefined;
+  const label = domain.slice(prefix.length, domain.length - suffix.length);
   return /^[a-z0-9-]+$/.test(label) ? label : undefined;
 }
 

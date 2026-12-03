@@ -13,9 +13,9 @@ export function domain(label: string): string {
 export function labelOf(hostHeader: string | undefined): string | undefined {
   if (!hostHeader) return undefined;
   const host = hostHeader.replace(/:\d+$/, "").toLowerCase();
-  const suffix = domain("label-placeholder").replace("label-placeholder", "");
-  if (!host.endsWith(suffix)) return undefined;
-  const label = host.slice(0, -suffix.length);
+  const [prefix = "", suffix = ""] = domain("label-placeholder").split("label-placeholder");
+  if (!host.startsWith(prefix) || !host.endsWith(suffix) || host.length <= prefix.length + suffix.length) return undefined;
+  const label = host.slice(prefix.length, host.length - suffix.length);
   return /^[a-z0-9-]+$/.test(label) ? label : undefined;
 }
 
