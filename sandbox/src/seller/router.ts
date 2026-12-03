@@ -10,6 +10,8 @@ import { AipError, Sale, type ConfirmationResponse } from "./sale.js";
 
 export const LABEL = "pets";
 
+const ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#a85c2c"/><text x="32" y="41" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="26" font-weight="700" fill="#fff">EP</text></svg>`;
+
 const sale = new Sale(origin(LABEL), process.env.CONFIRMATION_SECRET);
 const AIP = { version: sale.aipDocument.version, website: domain(LABEL) };
 
@@ -46,7 +48,7 @@ const CONFIRM = "confirm_answers";
 
 function createServer(): McpServer {
   const server = new McpServer(
-    { name: "example-pets", version: "0.1.0" },
+    { name: "example-pets", title: "Example Pets", version: "0.1.0", websiteUrl: sale.origin, icons: [{ src: `${sale.origin}/icon.svg`, mimeType: "image/svg+xml", sizes: ["any"] }] },
     { capabilities: { tools: {}, resources: {}, extensions: { "org.agenticinsuranceprotocol/aip": AIP } } },
   );
 
@@ -133,6 +135,10 @@ export function sellerRouter(): Router {
 
   router.get("/docs/:file", (req, res) => {
     res.type("html").send(documentPage(req.params.file));
+  });
+
+  router.get(["/icon.svg", "/favicon.ico"], (_req, res) => {
+    res.type("image/svg+xml").send(ICON);
   });
 
   router.get("/complaints", (_req, res) => {
