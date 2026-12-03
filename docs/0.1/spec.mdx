@@ -147,7 +147,7 @@ Each number marks the call that starts a part. What happens from that number, an
 
 ## 2. Country rules
 
-The sale follows the rules of the customer's country: the country where the customer lives, and the country where the insured good is. Before it asks the customer anything, the AI agent calls `get_country_rules` on the registry with the country, and with the subdivision and the line when it knows them:
+The sale follows the rules of the customer's country: the country where the customer lives, and the country where the insured good is. As soon as it knows the customer's country, the AI agent calls `get_country_rules` on the registry with the country, and with the subdivision and the line when it knows them:
 
 ```json
 { "country": "FR", "line": "pet" }
@@ -157,9 +157,10 @@ The result gives the rules files of the AIP skill: the file of the country first
 
 - The AI agent MUST follow every file of the result for the whole sale. A rules file decides, for example, whether the AI agent may advise or rank the offers, and which personal data it may collect.
 - The AI agent SHOULD keep the version of each file with the record of the sale.
+- When the registry does not answer, the AI agent uses the copy of the files in its installed skill, and SHOULD tell the customer which version it used.
 - For a country with no rules file, the registry returns `country_not_covered`, and the AI agent tells the customer that AIP does not support that country yet.
 
-The [registry](/0.1/registry#7-country-rules) specifies the rules files and their front matter.
+The [registry](/0.1/registry#3-country-rules) specifies the rules files and their front matter.
 
 ## 3. Verification
 
@@ -211,7 +212,7 @@ The params are a [`VerifyLicenceParams`](/0.1/reference#verifylicenceparams) obj
 { "domain": "pets.example.com", "country": "FR", "line": "pet" }
 ```
 
-The registry takes the licences, the legal name and the server from the AIP document that it reads, so the AI agent sends nothing else. It then checks, in this order ([registry 6](/0.1/registry#6-licence-verification)):
+The registry takes the licences, the legal name and the server from the AIP document that it reads, so the AI agent sends nothing else. It then checks, in this order ([registry 6](/0.1/registry#2-licence-verification)):
 
 1. It reads the AIP document of the domain itself, over HTTPS, with no redirect.
 2. It checks that the document is about this domain, so that a copy of the document of another seller fails.
@@ -250,7 +251,7 @@ Anyone can write an AIP document, and put any name, any register number and any 
 | A register number that does not exist | The register has no such entry | `not_licensed`, `no_entry` |
 | A licence that lapsed, or that the regulator suspended or revoked | The entry is not active | `not_licensed`, `licence_not_active` |
 
-The [worked example of the registry](/0.1/registry#12-worked-example) shows every case but the lookalike domain. One case remains open: an attacker who controls the real seller's website and changes its `mcp_url`. For a listed seller, the registry gives the copy from its last check, so the answers still go to the server that it checked. For a seller that is not listed, it reads the changed document.
+The [worked example](/0.1/example#11-registry-calls) shows every case but the lookalike domain. One case remains open: an attacker who controls the real seller's website and changes its `mcp_url`. For a listed seller, the registry gives the copy from its last check, so the answers still go to the server that it checked. For a seller that is not listed, it reads the changed document.
 
 ### 3.5 Connection
 
@@ -444,7 +445,7 @@ Each tool returns only the codes below, and the codes that every tool can return
 
 ## 8. AI agent requirements
 
-Each rule for the AI agent is in its own section. This list links to them, for the authors of AI agents and of the AIP skill. "Registry" names a section of the [registry specification](/0.1/registry).
+Each rule for the AI agent is in its own section. This list links to them, for the authors of AI agents and of the AIP skill.
 
 - Follow every rules file that `get_country_rules` returns for the customer's country, where they live and where the insured good is. The rules file decides whether the AI agent may advise or rank the offers. In a country with no rules file, tell the customer that AIP does not support it yet ([1](#1-introduction), [2](#2-country-rules)).
 - Before any answer of the customer leaves, check the seller with `verify_licence`, for the domain of its website. Send no answers on `not_licensed` or `unknown`, and tell the customer why. Send the answers only to the server that the `aip` of a `licensed` result names ([3.4](#3-4-licence-verification), [3.5](#3-5-connection)).

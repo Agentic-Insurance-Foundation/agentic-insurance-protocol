@@ -12,6 +12,20 @@ import Insurance06Confirmation from "/snippets/examples/insurance-06-get_quote.c
 import Insurance07 from "/snippets/examples/insurance-07-get_quote.result.offers.mdx";
 import Insurance08 from "/snippets/examples/insurance-08-get_quote.result.no_offer.mdx";
 import Insurance09 from "/snippets/examples/insurance-09-get_quote.result.country_not_accepted.mdx";
+import Registry01 from "/snippets/examples/registry-01-get_country_rules.params.mdx";
+import Registry02 from "/snippets/examples/registry-02-get_country_rules.result.mdx";
+import Registry05 from "/snippets/examples/registry-05-verify_licence.params.licensed.mdx";
+import Registry06 from "/snippets/examples/registry-06-verify_licence.result.licensed.mdx";
+import Registry07 from "/snippets/examples/registry-07-verify_licence.params.no_licence.mdx";
+import Registry08 from "/snippets/examples/registry-08-verify_licence.result.no_licence.mdx";
+import Registry13 from "/snippets/examples/registry-13-get_country_rules.params.state_line.mdx";
+import Registry14 from "/snippets/examples/registry-14-get_country_rules.result.state_line.mdx";
+import Registry09 from "/snippets/examples/registry-09-verify_licence.params.lapsed.mdx";
+import Registry10 from "/snippets/examples/registry-10-verify_licence.result.lapsed.mdx";
+import Registry11 from "/snippets/examples/registry-11-verify_licence.params.copied.mdx";
+import Registry12 from "/snippets/examples/registry-12-verify_licence.result.copied.mdx";
+import Registry15 from "/snippets/examples/registry-15-verify_licence.params.whole_copy.mdx";
+import Registry16 from "/snippets/examples/registry-16-verify_licence.result.whole_copy.mdx";
 
 A broker, Example Pets, sells the pet insurance of an insurer, Example Mutual, in France. An AI agent finds the seller and quotes a cat called Miso for Alice. Alice confirms her answers in a form that her AI app shows, before any price. Then she opens the first offer on Example Pets' site, at its `continue_url`, where she signs and pays. All companies, people and prices are fictional. The repository writes these files with [`scripts/examples.ts`](https://github.com/Agentic-Insurance-Foundation/agentic-insurance-protocol/blob/main/scripts/examples.ts) and checks them against the [schema](/0.1/reference) and the rules on every push.
 
@@ -138,3 +152,77 @@ When the customer gives the plate, the lookup finds three versions of the car, s
 ```
 
 When the customer does not know the plate, `plate_known` is false, and the open questions are the make, the model, the year and the fuel, with the same shared questions. When the customer finds the plate later, the AI agent sends it with `plate_known: true`, and the seller takes the first path. When nothing is missing, `get_quote` gives the confirmation form, then the offers.
+
+## 11. Registry calls
+
+These calls of the [registry](/0.1/registry) come before step 1 of the flow: the rules of the country, then the check of each seller. All companies are fictional.
+
+### Country rules of France
+
+*get_country_rules*
+
+Alice lives in France and wants to insure her cat. The AI agent first loads the rules of France. The file is the one of the AIP skill, unchanged, with its version, its owner, its status and its hash.
+
+<Registry01 />
+
+<Registry02 />
+
+### Seller named by the customer
+
+*verify_licence*
+
+Alice names Example Pets. The AI agent checks it with `verify_licence` before it sends any answer, with the domain of its website. The registry reads the `aip.json` of `pets.example.com`, then the ORIAS entry that it claims. The entry gives the website of Example Pets, so the link is `register`. The verdict is `licensed`. The result gives the `aip.json`, so the AI agent knows that Example Pets sells pet insurance in France, and sends the answers to its `mcp_url`. It keeps the result with the record of the sale.
+
+<Registry05 />
+
+<Registry06 />
+
+### Seller found on the web
+
+*verify_licence*
+
+Another site sells pet cover and gives an ORIAS number in its legal notice. ORIAS has no such entry. The verdict is `not_licensed`, so the AI agent sends nothing to that site and tells Alice why.
+
+<Registry07 />
+
+<Registry08 />
+
+### Copied register number
+
+*verify_licence*
+
+Another site, Pets Direct, puts the name and the ORIAS number of Example Pets in its `aip.json`. ORIAS has that entry, and it is active, but ORIAS gives the website of Example Pets. Only Pets Direct says that the entry is its own, so the link is `claimed`, and the verdict is `unknown`. The result gives no legal name for the site, because the entry is not tied to it. The AI agent sends nothing to that site, and tells Alice that it could not tie the licence to the site.
+
+<Registry11 />
+
+<Registry12 />
+
+### Copied AIP document
+
+*verify_licence*
+
+Another site copies the whole `aip.json` of Example Pets, and only changes `mcp_url` to its own server. Its `seller.domain` still says `pets.example.com`, so the document does not speak for the site. The verdict is `unknown` with the reason `aip_json_invalid`. The result gives no document, and the registry reads no register.
+
+<Registry15 />
+
+<Registry16 />
+
+### Rules of a state and a line
+
+*get_country_rules*
+
+In another sale, a customer in Texas wants to insure a cat. The AI agent asks for the rules of the United States, with the state and the line. Texas has no file of its own yet, so the result holds the file of the United States, then the file of pet insurance there. Each file is the file of the skill, unchanged.
+
+<Registry13 />
+
+<Registry14 />
+
+### Lapsed licence
+
+*verify_licence*
+
+In the same sale in Texas, a licence applies per state, so the AI agent gives the state. The operator confirmed the agency's domain when it listed it. The Texas licence lapsed, and the Oklahoma licence does not cover a customer in Texas. The verdict is `not_licensed`, and the reason comes from the Texas entry.
+
+<Registry09 />
+
+<Registry10 />

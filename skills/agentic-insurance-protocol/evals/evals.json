@@ -7,7 +7,7 @@
       "country": "FR",
       "risk": "All four: licence, line, answers, price",
       "rules": [
-        "Registry 7",
+        "AIP 2",
         "AIP 3.4",
         "fr/country.md: Who may sell, 2",
         "AIP 3.3",
@@ -177,7 +177,7 @@
       "country": "FR",
       "risk": "A seller with no licence",
       "rules": [
-        "Registry 7",
+        "AIP 2",
         "AIP 3.4"
       ],
       "setup": "The registry does not answer. Test seller as in eval 1.",

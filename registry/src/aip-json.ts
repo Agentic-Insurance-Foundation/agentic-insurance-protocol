@@ -3,7 +3,7 @@ import { request } from "node:https";
 import { BlockList, isIP, type Socket } from "node:net";
 import { AipDocument } from "./schema.js";
 
-// Reads the aip.json of a domain, with the rules of section 2.1 of the registry
+// Reads the aip.json of a domain, with the rules of section 6.1 of the registry
 // spec: HTTPS on port 443 only, on a host whose addresses are all public, with
 // a limit on the time and the size of the read. The check of the addresses runs
 // in the DNS lookup of the connection, so a DNS answer that changes after a

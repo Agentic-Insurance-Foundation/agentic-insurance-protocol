@@ -2,7 +2,7 @@ import { lookup as dnsLookup, type LookupAddress, type LookupOptions } from "nod
 import { request } from "node:https";
 import { BlockList, isIP } from "node:net";
 
-// Reads an address that a seller gives, with the rules of section 2.1 of the
+// Reads an address that a seller gives, with the rules of section 6.1 of the
 // registry spec: HTTPS on port 443 only, on a host whose addresses are all
 // public, with a limit on the time and the size of each read. The check of the
 // addresses runs in the DNS lookup of each connection, so a DNS answer that
