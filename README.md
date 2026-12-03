@@ -131,7 +131,7 @@ The evaluation tests that an AI agent with the skill follows the rules of each c
 
 ## Rules the checks cover
 
-`scripts/validate.ts` checks the rules that a JSON Schema cannot express. The docs list them: R1 to R13 for the seller tools in [section 6.3 of the specification](https://docs.agenticinsuranceprotocol.org/0.1/spec#6-3-checks), RG1 to RG10 for the registry in [section 13 of the registry](https://docs.agenticinsuranceprotocol.org/0.1/registry#13-checks), and SK1 to SK5 for the skill on the [page of the AIP skill](https://docs.agenticinsuranceprotocol.org/0.1/skill#checks).
+`scripts/validate.ts` checks the rules that a JSON Schema cannot express. The docs list them: R1 to R13 for the seller tools in [section 6.3 of the specification](https://docs.agenticinsuranceprotocol.org/0.1/spec#6-3-checks), RG1 to RG10 for the registry in [section 4.2 of the registry](https://docs.agenticinsuranceprotocol.org/0.1/registry#4-2-checks), and SK1 to SK5 for the skill on the [page of the AIP skill](https://docs.agenticinsuranceprotocol.org/0.1/skill#checks).
 
 ## Related work
 

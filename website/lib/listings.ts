@@ -28,7 +28,7 @@ export type ListingState =
   | { status: "sent" }
   | { status: "error"; message: string; values: ListingValues };
 
-// Steps 2, 3 and 5 of section 8.1 of the registry spec, as the form runs them.
+// Steps 2, 3 and 5 of section 2.5 of the registry spec, as the form runs them.
 export type CheckId = "aip_json" | "mcp_server" | "tools";
 
 export type CheckStep = {

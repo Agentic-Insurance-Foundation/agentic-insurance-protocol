@@ -686,7 +686,7 @@ export default function Home() {
             {steps.length} steps of the skill. In the United Kingdom, Sam compares two sellers, and the AI agent must not rank their offers. A
             seller found on the web has no licence in France, so the AI agent stops before it sends any data.{" "}
             <a href={`${SKILL_HREF}#what-the-ai-agent-does`}>Read each step of the skill</a>, or{" "}
-            <a href={`${SPEC_HREF}#1-4-one-sale-call-by-call`}>every call of a sale</a>.
+            <a href={`${SPEC_HREF}#1-4-sale-flow`}>every call of a sale</a>.
           </p>
         </SectionHead>
         <SaleStepper sales={sales(steps)} />

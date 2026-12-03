@@ -5,7 +5,7 @@ import { type FetchFailure, type FetchResult, isAllowedUrl, safeFetch } from "@/
 import { EXTENSION_ID, PROTOCOL_VERSION, TOOLS, type AipDocument, type ToolName } from "@spec/schema";
 import schema from "@spec/schema.json";
 
-// Steps 2, 3 and 5 of section 8.1 of the registry spec, for the /submit form:
+// Steps 2, 3 and 5 of section 2.5 of the registry spec, for the /submit form:
 // read the aip.json of the domain, with the seller and its licences, reach the
 // MCP server that it names, and check that it has every AIP tool. Step 4, the licences in their registers, stays with the operator.
 // Each failure says what to fix, and never shows a body or an error text that
