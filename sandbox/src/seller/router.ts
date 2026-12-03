@@ -85,7 +85,7 @@ function createServer(): McpServer {
     "offers",
     OFFERS_WIDGET_URI,
     { title: "Example Pets offers", description: "The offers of a quote, side by side, with a Continue button for each.", mimeType: MCP_APP_MIME_TYPE, _meta: { ui: { prefersBorder: true } } },
-    async (uri) => ({ contents: [{ uri: uri.href, mimeType: MCP_APP_MIME_TYPE, text: offersWidgetHtml(), _meta: { ui: { prefersBorder: true } } }] }),
+    async (uri) => ({ contents: [{ uri: uri.href, mimeType: MCP_APP_MIME_TYPE, text: offersWidgetHtml(sale.origin), _meta: { ui: { prefersBorder: true } } }] }),
   );
 
   return server;

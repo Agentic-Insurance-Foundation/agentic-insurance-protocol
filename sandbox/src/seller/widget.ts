@@ -28,7 +28,8 @@ const STYLE = `
   .status { color: var(--muted); }
 `;
 
-const SCRIPT = `
+const script = (sellerOrigin: string) => `
+  const SELLER_ORIGIN = ${JSON.stringify(sellerOrigin)};
   const root = document.getElementById("root");
   let next = 1;
   const pending = new Map();
@@ -38,7 +39,8 @@ const SCRIPT = `
     pending.set(id, { resolve, reject });
     send({ id, method, params });
   });
-  const open = (url) => request("ui/open-link", { url }).catch(() => window.open(url, "_blank", "noopener"));
+  const allowed = (url) => { try { return new URL(url).origin === SELLER_ORIGIN; } catch { return false; } };
+  const open = (url) => { if (allowed(url)) request("ui/open-link", { url }).catch(() => {}); };
   const el = (tag, attrs = {}, children = []) => {
     const node = document.createElement(tag);
     for (const [key, value] of Object.entries(attrs)) {
@@ -93,6 +95,7 @@ const SCRIPT = `
     resize();
   };
   window.addEventListener("message", (event) => {
+    if (event.source !== window.parent) return;
     const message = event.data;
     if (!message || message.jsonrpc !== "2.0") return;
     if (message.id !== undefined && pending.has(message.id) && !message.method) {
@@ -111,6 +114,6 @@ const SCRIPT = `
     .catch(() => {});
 `;
 
-export function offersWidgetHtml(): string {
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Example Pets offers</title><style>${STYLE}</style></head><body><main id="root"></main><script>${SCRIPT}</script></body></html>`;
+export function offersWidgetHtml(sellerOrigin: string): string {
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Example Pets offers</title><style>${STYLE}</style></head><body><main id="root"></main><script>${script(sellerOrigin)}</script></body></html>`;
 }
