@@ -2,19 +2,12 @@
 
 import { useEffect, useRef, useState } from "react";
 
-// The opening picture of the home page: the explainer video. It plays only
-// when the reader starts it. Until then, the poster
-// shows the full sale with its proofs, and the browser controls stay hidden so
-// that they do not cover its caption.
-
 const SRC = "/aip-explainer.mp4";
 
 export function ExplainerVideo() {
   const video = useRef<HTMLVideoElement>(null);
   const [started, setStarted] = useState(false);
 
-  // The button goes away on play, so the focus moves to the video. The video
-  // takes the focus only once it has its controls.
   useEffect(() => {
     if (started) video.current?.focus();
   }, [started]);

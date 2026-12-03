@@ -1,18 +1,4 @@
-/**
- * The types and the tools of the AIP registry, draft 0.1. This file is the
- * source of truth: the server checks each call and each result with these zod
- * schemas, and gives their JSON Schema in tools/list. `scripts/generate.ts`
- * writes the registry part of `spec/schema.json` and `spec/tools.json` from it.
- * The rules are in `docs/0.1/registry.mdx`.
- */
-
 import { z } from "zod";
-
-/* -------------------------------------------------------------------------- */
-/* Types of spec/schema.ts                                                    */
-/* -------------------------------------------------------------------------- */
-
-// scripts/generate.ts checks that each one accepts the same values as in spec/schema.ts.
 
 export const CountryCode = z
   .string()
@@ -111,9 +97,7 @@ export const AipDocument = z
   .describe("The AIP document of a seller, at `https://{domain}/.well-known/aip.json`.");
 export type AipDocument = z.infer<typeof AipDocument>;
 
-/* ========================================================================== */
 /* 1. Common types                                                            */
-/* ========================================================================== */
 
 export const DomainName = z
   .string()
@@ -148,14 +132,10 @@ export const RegisterSource = z
   .describe("A public register that the registry reads.");
 export type RegisterSource = z.infer<typeof RegisterSource>;
 
-/* ========================================================================== */
 /* 2. Licence check                                                           */
-/* ========================================================================== */
 
-/** Most days between the read of a register entry and a verdict that rests on it. */
 export const MAX_READ_AGE_DAYS = 7;
 
-/** Countries where a licence applies per subdivision. A check there gives the subdivision. */
 export const PER_SUBDIVISION_COUNTRIES: CountryCode[] = ["US"];
 
 export const VerifyLicenceParams = z
@@ -251,9 +231,7 @@ export const VerifyLicenceResult = z
   .describe("Result of `verify_licence`. Keep it with the record of the sale.");
 export type VerifyLicenceResult = z.infer<typeof VerifyLicenceResult>;
 
-/* ========================================================================== */
 /* 3. Country rules                                                           */
-/* ========================================================================== */
 
 export const GetCountryRulesParams = z
   .strictObject({
@@ -288,11 +266,8 @@ export const GetCountryRulesResult = z
   .describe("Result of `get_country_rules`: the file of the country first. Follow every file.");
 export type GetCountryRulesResult = z.infer<typeof GetCountryRulesResult>;
 
-/* ========================================================================== */
 /* 4. Errors                                                                  */
-/* ========================================================================== */
 
-/** What each error code means. */
 export const REGISTRY_ERRORS = {
   country_not_covered: "The registry has no rules file for this country.",
 };
@@ -305,11 +280,8 @@ export const RegistryError = z
   .describe("Error of a registry tool, in `structuredContent.error` of a result with `isError: true`.");
 export type RegistryError = z.infer<typeof RegistryError>;
 
-/* ========================================================================== */
 /* 5. Registry server                                                         */
-/* ========================================================================== */
 
-/** Identifier of the registry extension in MCP `capabilities.extensions`. */
 export const REGISTRY_EXTENSION_ID = "org.agenticinsuranceprotocol/registry";
 
 export const RegistrySettings = z
@@ -324,7 +296,6 @@ export const RegistrySettings = z
   .describe("Settings of the registry extension, in its MCP `server/discover` response.");
 export type RegistrySettings = z.infer<typeof RegistrySettings>;
 
-/** Every registry tool is read-only. */
 export const REGISTRY_TOOL_ANNOTATIONS = { readOnlyHint: true, destructiveHint: false, idempotentHint: true };
 
 export const REGISTRY_TOOLS = {

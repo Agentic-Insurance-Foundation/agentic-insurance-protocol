@@ -1,9 +1,5 @@
 @import "tailwindcss";
 
-/* The Tailwind theme. Colours, spacing, radii and widths read the tokens of the
-   AIP Design System in tokens.css, so a token changes in one place. Write no
-   literal colours in components. Cognac (accent) stays in one marker per view.
-   "reference" keeps Tailwind from writing these variables again. */
 @theme inline reference {
   --color-*: initial;
   --color-canvas: var(--canvas);
@@ -22,7 +18,6 @@
   --color-code-string: var(--code-string);
   --color-code-number: var(--code-number);
 
-  /* p-1 is --space-1 (4px), p-4 is --space-4 (16px), and so on. */
   --spacing: var(--space-1);
   --spacing-header: var(--height-header);
 
@@ -34,8 +29,6 @@
   --radius-sm: var(--radius-sm);
   --radius-md: var(--radius-md);
 
-  /* The site was built desktop first: max-lg: is 980px and under, max-sm: is
-     640px and under. */
   --breakpoint-*: initial;
   --breakpoint-sm: 641px;
   --breakpoint-lg: 981px;
@@ -45,8 +38,6 @@
   --font-sans: var(--font-plex-sans), -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
   --font-mono: var(--font-plex-mono), ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 
-  /* Each size has the line height it has most often. text-14/5.5 gives 14px on
-     22px. The type styles of the design system follow. */
   --text-*: initial;
   --text-9: 9px;
   --text-9--line-height: 14px;
@@ -88,7 +79,6 @@
   --tracking-caps: 0.06em;
   --ease-out: ease-out;
 
-  /* The entries of a new step of a sale come in one after the other. */
   --animate-sale-in: sale-in 300ms ease-out var(--delay, 0s) both;
 
   @keyframes sale-in {
@@ -100,7 +90,6 @@
 }
 
 @layer base {
-  /* A border takes the colour of --line unless a class gives another. */
   *,
   ::before,
   ::after,
@@ -143,7 +132,6 @@
   }
 }
 
-/* The page width, with the gutters on the sides. */
 @utility wrap {
   max-width: calc(var(--width-page) + 2 * var(--space-6));
   margin-inline: auto;

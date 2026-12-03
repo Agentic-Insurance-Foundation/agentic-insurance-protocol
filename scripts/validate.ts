@@ -1,5 +1,3 @@
-// Checks the examples against schema.json, then checks the MUST rules that a
-// JSON Schema cannot express. This is the seed of the conformance tests.
 import Ajv from "ajv";
 import Ajv2020 from "ajv/dist/2020";
 import addFormats from "ajv-formats";
@@ -34,7 +32,6 @@ function check(passed: boolean, message: string): void {
   if (!passed) failures++;
 }
 
-/** Validates data against one definition of schema.json. */
 function matchesDefinition(definition: string, data: unknown): { valid: boolean; errors: string } {
   const validator = draft07.getSchema(`aip#/definitions/${definition}`);
   if (!validator) throw new Error(`schema.json has no definition ${definition}`);
@@ -52,14 +49,11 @@ function needingInput(result: GetQuoteResult): Extract<GetQuoteResult, { status:
   return result;
 }
 
-/** Whether a text for the customer names each answer of the complete quote. A date or a code of two letters can read differently in words, so it is left out. */
 function namesEachAnswer(text: string): boolean {
   return Object.values(completeParams.answers).every(
     (value) => typeof value !== "string" || value.length < 3 || /^\d{4}-\d{2}-\d{2}$/.test(value) || text.includes(value),
   );
 }
-
-/* Every example matches its definition in schema.json */
 
 for (const name of Object.keys(EXAMPLE_DEFINITIONS) as ExampleName[]) {
   const definition = EXAMPLE_DEFINITIONS[name];
@@ -83,14 +77,11 @@ const completeQuotes = [offersQuote, noOfferQuote];
 const sells = (line: unknown, country: unknown) =>
   aipDocument.lines.some((item) => item.line === line && item.countries.includes(String(country)));
 
-/** True when the URL is on the domain, or on one of its subdomains. */
 function onDomain(url: string, domain: string | undefined): boolean {
   if (!domain) return false;
   const host = new URL(url).hostname;
   return host === domain || host.endsWith(`.${domain}`);
 }
-
-/* Rules R1 to R13 */
 
 const matchesAnswersSchema = draft2020.compile(answersSchema);
 check(matchesAnswersSchema(answers) === true, "R1 the questions compile as JSON Schema 2020-12, and the complete answers match them");
@@ -147,7 +138,6 @@ check(
   "R10 each cover with an excess above zero gives its basis",
 );
 
-// tools.json gives each tool its MCP input and output schemas. Each example of params or of a result matches them.
 interface ToolDefinition {
   name: string;
   inputSchema: object;
@@ -159,7 +149,6 @@ const pascal = (tool: string) => tool.replace(/(^|_)([a-z])/g, (_, __, letter: s
 const toolMismatches: string[] = [];
 for (const name of Object.keys(EXAMPLE_DEFINITIONS) as ExampleName[]) {
   const definition = EXAMPLE_DEFINITIONS[name];
-  // The confirmation is an MCP elicitation inside the result of get_quote, not the params or the result of a tool.
   if (!/(Params|Result)$/.test(definition)) continue;
   const tool = toolDefinitions.find((candidate) => [`${pascal(candidate.name)}Params`, `${pascal(candidate.name)}Result`].includes(definition));
   if (!tool) {
@@ -180,7 +169,6 @@ check(
   "R12 each waiting period applies to a cover of included",
 );
 
-// A flat answers_schema: the keywords of AnswersSchema and AnswerQuestion only, and a simple type for each question.
 const SCHEMA_KEYWORDS = new Set(["type", "properties", "required"]);
 const QUESTION_KEYWORDS = new Set(["type", "enum", "title", "description", "format", "pattern", "minimum", "maximum", "minLength", "maxLength"]);
 const SIMPLE_TYPES = new Set(["string", "number", "integer", "boolean"]);
@@ -195,8 +183,6 @@ const notFlat = [answersSchema, countryRefused.answers_schema].flatMap((schema) 
 ]);
 check(notFlat.length === 0, `R13 answers_schema is flat: each question has a simple type, and no keyword of logic${notFlat.length ? ` (${notFlat.join(", ")})` : ""}`);
 
-/* Registry rules RG1 to RG10 */
-
 const NOT_LICENSED_REASONS: NotLicensedReason[] = [
   "no_entry",
   "subdivision_not_covered",
@@ -204,7 +190,6 @@ const NOT_LICENSED_REASONS: NotLicensedReason[] = [
   "licence_not_active",
 ];
 
-/** How many of the four tests of `VerifyLicenceResult` an entry passes, in order. 4 means that it covers the question. */
 function testsPassed(entry: LicenceCheck, params: VerifyLicenceParams): number {
   const tests = [
     entry.status !== "not_found" && (entry.country === params.country || (entry.passports ?? []).includes(params.country)),
@@ -216,7 +201,6 @@ function testsPassed(entry: LicenceCheck, params: VerifyLicenceParams): number {
   return failed < 0 ? tests.length : failed;
 }
 
-/** The verdict that the entries give, before the domain link and the registers that did not answer. */
 function verdictFromEntries(result: VerifyLicenceResult): { verdict: "licensed" } | { verdict: "not_licensed"; reason: NotLicensedReason } {
   let best = -1;
   let bestEntry: LicenceCheck | undefined;
@@ -272,8 +256,6 @@ for (const [paramsName, resultName] of verifications) {
   );
 }
 
-// Each result gives the aip.json of the domain, about that domain, unless the registry found no valid one.
-// The AI agent sends the answers only to its mcp_url.
 for (const [, resultName] of verifications) {
   const { params, subject, outcome, aip } = await readExample(resultName);
   const invalid = outcome.verdict === "unknown" && outcome.reason === "aip_json_invalid";
@@ -282,8 +264,6 @@ for (const [, resultName] of verifications) {
   check(document && listed, `RG10 ${resultName}: the result gives the aip.json of the domain, about that domain, unless it found no valid one`);
 }
 
-// The registry server, with its test data, gives each example result. The times and the
-// check_id differ on each call, so the check leaves them out.
 process.env.TEST_DATA = "1";
 delete process.env.FICTIONAL_ORIGIN;
 const { checkLicence } = await import("../registry/src/tools/verify-licence");
@@ -297,7 +277,6 @@ for (const [paramsName, resultName] of verifications) {
   check(isDeepStrictEqual(given, example), `the registry server gives ${resultName}`);
 }
 
-/** The top-level `key: value` lines of a YAML front matter. Lists and nested keys are left out. */
 function frontMatter(content: string): Record<string, string> {
   const match = /^---\n([\s\S]*?)\n---\n/.exec(content);
   if (!match?.[1]) return {};
@@ -311,7 +290,6 @@ function frontMatter(content: string): Record<string, string> {
 
 const SKILL_DIR = join(import.meta.dir, "..", "skills", "agentic-insurance-protocol");
 
-/** The path in this repository of a file of the skill, from its `skill://agentic-insurance-protocol/...` URI. */
 function skillPath(uri: string): string | null {
   const match = /^skill:\/\/agentic-insurance-protocol\/(.+)$/.exec(uri);
   return match?.[1] ? join(SKILL_DIR, match[1]) : null;
@@ -365,7 +343,6 @@ for (const [paramsName, resultName] of RULES_EXAMPLES) {
   );
 }
 
-// No customer data: the params of each registry tool are closed objects, and hold only these fields.
 const MARKET_AND_COMPANY_FIELDS = new Set([
   "country",
   "subdivision",
@@ -382,7 +359,6 @@ interface SchemaNode {
   items?: SchemaNode;
 }
 
-/** The field names of a definition and of the objects it refers to, or null when one object is open. */
 function fieldNames(node: SchemaNode, seen = new Set<string>()): string[] | null {
   if (node.$ref) {
     const name = node.$ref.replace("#/definitions/", "");
@@ -410,10 +386,8 @@ check(
   `RG8 the params of the ${paramsDefinitions.length} registry tools hold no customer data`,
 );
 
-// The registry checks and never chooses: no result of a registry tool holds a price or a list of sellers.
 const SELLING_FIELDS = new Set(["distributors", "sellers", "offers", "offer", "pricing", "premium", "price"]);
 
-/** Every property name of a definition and of the definitions it refers to. */
 function propertyNames(node: SchemaNode, seen = new Set<string>()): string[] {
   if (node.$ref) {
     const name = node.$ref.replace("#/definitions/", "");
@@ -435,8 +409,6 @@ check(
   `RG1 the results of the ${resultDefinitions.length} registry tools hold no price and no list of sellers`,
 );
 
-/* Skill SK1 to SK4 */
-
 const skillText = await Bun.file(join(SKILL_DIR, "SKILL.md")).text();
 const skillHeader = frontMatter(skillText);
 const skillName = skillHeader["name"] ?? "";
@@ -451,7 +423,6 @@ check(
   `SK1 SKILL.md has the name of its folder, a description that starts "Use this when", and at most ${SKILL_MAX_LINES} lines`,
 );
 
-// SKILL.md points to each file. The guidelines name every tool of the seller and of the registry.
 const guidelinesText = await Bun.file(join(SKILL_DIR, "guidelines.md")).text();
 const allToolNames = [...Object.keys(TOOL_NAMES), ...Object.keys(REGISTRY_TOOLS)];
 const namedFiles = [...skillText.matchAll(/`([a-z0-9/._-]+\.md)`/g)].map((match) => match[1] ?? "");
@@ -464,7 +435,6 @@ check(
   `SK2 SKILL.md points to the guidelines and to files that exist, and the guidelines name each of the ${allToolNames.length} tools`,
 );
 
-// A country folder holds country.md, and files of states in states/ and of lines in lines/.
 const countriesDir = join(SKILL_DIR, "references", "countries");
 const rulesFiles: { path: string; country: string; subdivision?: string; line?: string }[] = [];
 for (const code of (await readdir(countriesDir)).sort()) {
@@ -505,7 +475,6 @@ for (const file of rulesFiles) {
       /^# .+$/m.test(body),
     `SK3 rules file ${file.path}: the front matter matches its place and gives the version, owner, status, language, date and sources`,
   );
-  // Each rule is one item of a numbered list. A file with no legal review marks each rule "Not reviewed".
   const items = body.split("\n").filter((line) => /^\d+\. /.test(line));
   check(
     items.length > 0 &&
@@ -515,10 +484,6 @@ for (const file of rulesFiles) {
   );
 }
 
-/* Evaluation SK5 */
-
-// Each test case names the customer's country, its risk and the rules it tests,
-// and each rule is a section of a specification or an item of a file of the skill.
 const evals = evalFile();
 const unknownRules = evals.evals.flatMap((item) => (item.rules ?? []).filter((rule) => !ruleExists(rule)).map((rule) => `${item.id}: ${rule}`));
 check(

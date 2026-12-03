@@ -10,12 +10,10 @@ export function getCountryRules(params: GetCountryRulesParams): CallToolResult {
   return ok({ files }, `${files.length} rules file(s): ${files.map((file) => file.url).join(", ")}.`);
 }
 
-/** The countries that have a rules file, for example "FR" for fr/country.md. */
 export const RULES_COUNTRIES = Object.keys(RULES_FILES)
   .filter((path) => path.endsWith("/country.md"))
   .map((path) => path.split("/")[0]!.toUpperCase());
 
-/** The fields of the front matter of a rules file. */
 export function frontMatter(content: string): Record<string, string> {
   const block = content.match(/^---\n([\s\S]*?)\n---/)?.[1] ?? "";
   const fields: Record<string, string> = {};
@@ -45,7 +43,6 @@ function rulesFile(path: string, content: string): RulesFile {
   };
 }
 
-/** The files for the params: the country first, then the subdivision and the line when they have a file. Empty when the country has none. */
 function countryRules(params: GetCountryRulesParams): RulesFile[] {
   const folder = params.country.toLowerCase();
   if (!RULES_FILES[`${folder}/country.md`]) return [];

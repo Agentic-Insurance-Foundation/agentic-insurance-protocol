@@ -2,8 +2,6 @@ import type { CallToolResult } from "@modelcontextprotocol/server";
 import type { RegistryErrorCode } from "../schema.js";
 
 export function ok(data: object, text: string): CallToolResult {
-  // A short summary, then the same JSON as structuredContent, for the hosts that
-  // show the AI agent only content.
   return {
     content: [
       { type: "text", text },

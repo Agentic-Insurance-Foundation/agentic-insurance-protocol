@@ -1,8 +1,8 @@
 {
-  "name": "@agentic-insurance-protocol/sandbox-seller",
+  "name": "@agentic-insurance-protocol/sandbox",
   "version": "0.1.0",
   "private": true,
-  "description": "Example Pets, a fictional pet insurance seller of AIP, for the sandbox and the end-to-end test.",
+  "description": "The AIP sandbox: Example Pets, the fictional seller of the worked example, the websites that the registry must catch, and the fictional public registers.",
   "license": "Apache-2.0",
   "type": "module",
   "engines": {

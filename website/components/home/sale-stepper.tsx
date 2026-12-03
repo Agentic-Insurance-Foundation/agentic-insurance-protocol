@@ -3,12 +3,6 @@
 import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { button, label, pill } from "@/lib/ui";
 
-// The sales of the home page, step by step. A tab for each sale. On the left,
-// the chat between the customer and the AI agent, with a short line for each
-// call of a tool and a card for each product and each offer. On the right,
-// what happens at the step, the details of its calls, its owner and its proof.
-// The reader moves from step to step.
-
 export type Party = "customer" | "agent" | "registry" | "seller";
 
 export interface SaleMessage {
@@ -21,21 +15,14 @@ export interface SaleCall {
   kind: "call";
   from: Party;
   to: Party;
-  /** The tool or the file, or what the customer does, after their name. */
   label: string;
-  /** True when `label` is a tool or a file. */
   code: boolean;
-  /** What the call gives, with `code` spans. */
   result: string;
-  /** The call shows that the seller cannot sell. */
   stop?: boolean;
-  /** A read that the chat does not show. It stays in the details of the step. */
   quiet?: boolean;
 }
 
-/** An offer as the seller gives it. Every offer of a quote has the same facts, in the same order. */
 export interface SaleOffer {
-  /** Set when the offers come from more than one seller. */
   seller?: string;
   plan: string;
   price: string;
@@ -43,7 +30,6 @@ export interface SaleOffer {
   facts: [label: string, value: string][];
 }
 
-/** The offers of a quote, side by side, with no ranking. */
 export interface SaleOffers {
   kind: "offers";
   offers: SaleOffer[];
@@ -51,17 +37,12 @@ export interface SaleOffers {
 
 export interface SaleStep {
   title: string;
-  /** Set on a step that comes before the procedure of the skill. */
   kicker?: string;
-  /** What happens, with `code` spans. */
   text: string;
-  /** The checks of a step that happens outside the chat, in order, with `code` spans. */
   checks?: string[];
-  /** The messages, the calls and the offers of the step, in order. */
   chat: (SaleMessage | SaleCall | SaleOffers)[];
   owner: string;
   proof: string;
-  /** The seller at this step, when it is not the seller of the sale. */
   seller?: string;
 }
 
@@ -75,18 +56,14 @@ export interface Sale {
   steps: SaleStep[];
 }
 
-// The entries of a new step come in one after the other, after --delay.
 const NEW = "animate-sale-in motion-reduce:animate-none";
 const ENTRY_DELAY_MS = 500;
-// The padding of the chat (p-4), kept above and below the entry in view.
 const LOG_PADDING = 16;
 
-/** Text with `code` spans. */
 function withCode(text: string): ReactNode[] {
   return text.split("`").map((part, index) => (index % 2 === 1 ? <code key={index}>{part}</code> : part));
 }
 
-/** A wrench for a call of a tool, a person for what the customer does. */
 function CallIcon({ tool }: { tool: boolean }) {
   return (
     <svg
@@ -112,7 +89,6 @@ export function SaleStepper({ sales }: { sales: Sale[] }) {
   const id = useId();
   const [saleIndex, setSaleIndex] = useState(0);
   const [stepIndex, setStepIndex] = useState(0);
-  // The details of the calls stay open from step to step once the reader opens them.
   const [details, setDetails] = useState(false);
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
   const log = useRef<HTMLOListElement>(null);
@@ -120,9 +96,6 @@ export function SaleStepper({ sales }: { sales: Sale[] }) {
   const sale = sales[saleIndex];
   const step = sale?.steps[stepIndex];
 
-  // The chat follows each entry of the step as it comes in, as a chat does. An
-  // entry takes its place before it fades in, so a jump to the end would hide the
-  // first entries of a long step. An entry taller than the chat shows from its top.
   useEffect(() => {
     const element = log.current;
     if (!element) return;
@@ -137,7 +110,6 @@ export function SaleStepper({ sales }: { sales: Sale[] }) {
       return { top: box.top + offset - LOG_PADDING, bottom: box.bottom + offset + LOG_PADDING - element.clientHeight };
     };
     if (still) {
-      // Every entry is there at once: show the end of the step, but never above its first entry.
       element.scrollTo({ top: Math.min(edges(first).top, edges(last).bottom) });
       return;
     }
@@ -183,7 +155,6 @@ export function SaleStepper({ sales }: { sales: Sale[] }) {
     ({ customer: sale.customer, agent: "AI agent", registry: "Registry", seller: item.seller ?? sale.seller })[party];
   const callName = (call: SaleCall, item: SaleStep) => (call.code ? <code>{call.label}</code> : `${nameOf(call.from, item)} ${call.label}`);
 
-  // The list of calls already ends on a rule, so the owner drops its own.
   const callsOpen = details && calls.length > 0;
 
   return (
@@ -228,7 +199,6 @@ export function SaleStepper({ sales }: { sales: Sale[] }) {
               <p className="text-12 text-ink-subtle">Any assistant that loads the AIP skill</p>
             </div>
           </div>
-          {/* The log scrolls inside the panel. The first entry sits low, so that the chat fills from the bottom. */}
           <ol
             className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4 *:first:mt-auto"
             ref={log}
@@ -240,7 +210,6 @@ export function SaleStepper({ sales }: { sales: Sale[] }) {
               <li className="mb-auto self-center text-14/6.5 text-ink-subtle">{sale.customer} hasn&apos;t asked anything yet.</li>
             )}
             {entries.map(({ entry, item, index, order }) => {
-              // The entries of the current step come in one after the other.
               const isNew = index === stepIndex;
               const style = isNew ? ({ "--delay": `${(order * ENTRY_DELAY_MS) / 1000}s` } as CSSProperties) : undefined;
               const key = `${sale.id}-${index}-${order}`;
@@ -258,7 +227,6 @@ export function SaleStepper({ sales }: { sales: Sale[] }) {
                 );
               }
               if (entry.kind === "offers") {
-                // One card for each offer, side by side, with the same facts in the same order and no ranking.
                 return (
                   <li key={key} data-new={isNew || undefined} className={`grid grid-cols-2 gap-3 ${isNew ? NEW : ""}`} style={style}>
                     {entry.offers.map((offer) => (
@@ -282,7 +250,6 @@ export function SaleStepper({ sales }: { sales: Sale[] }) {
                   </li>
                 );
               }
-              // A call of a tool, or what the customer does on the seller's page: one quiet line with an icon.
               return (
                 <li
                   key={key}
@@ -328,7 +295,6 @@ export function SaleStepper({ sales }: { sales: Sale[] }) {
             <h3 className="text-title-3">{step.title}</h3>
             <p className="text-ink-muted">{withCode(step.text)}</p>
             {step.checks && (
-              // The checks of a step outside the chat, such as the review of a seller.
               <ol className="mt-2 grid list-decimal gap-2 pl-6 text-ink-muted marker:font-mono marker:text-ink-subtle">
                 {step.checks.map((check) => (
                   <li key={check}>{withCode(check)}</li>
@@ -336,7 +302,6 @@ export function SaleStepper({ sales }: { sales: Sale[] }) {
               </ol>
             )}
             {calls.length > 0 && (
-              // The details of the calls of the step, which the reader opens.
               <div className="mt-2 grid gap-3">
                 <button
                   type="button"

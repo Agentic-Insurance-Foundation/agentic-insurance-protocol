@@ -19,8 +19,6 @@ import { button, label } from "@/lib/ui";
 import { type RegistryToolName, type VerifyLicenceResult } from "@spec/registry";
 import type { ToolName } from "@spec/schema";
 
-// Each step of a sale through an agent, the party that owns it, and the
-// record that proves it.
 const OWNERS = [
   {
     step: "Write the rules that AI agents follow in a country",
@@ -37,11 +35,8 @@ const OWNERS = [
   { step: "Sign and pay", owner: "The customer, on the seller's site. The AI agent never commits.", proof: "What they bought, and the AI agent that took part, kept by the seller" },
 ];
 
-// The FCA's advice to consumers who use personal AI agents. The site cites it,
-// and claims no review or endorsement of AIP by the FCA.
 const FCA_AGENTS_HREF = "https://www.fca.org.uk/consumers/using-personal-ai-agents";
 
-// What partners, carriers and regulators ask first, with the answer of draft 0.1.
 const QUESTIONS = [
   {
     question: "Don't the existing rules already cover this?",
@@ -89,7 +84,6 @@ const QUESTIONS = [
   },
 ];
 
-/** A call of a tool, or the read of a file, shown in code. */
 function call(
   from: Party,
   to: Party,
@@ -100,7 +94,6 @@ function call(
   return { kind: "call", from, to, label, code: true, result, ...(stop && { stop }) };
 }
 
-/** What the customer does outside the chat: on the seller's page, or in a form that their AI app shows. The chat shows `label` after their name. */
 function act(label: string, result: string): SaleCall {
   return { kind: "call", from: "customer", to: "seller", label, code: false, result };
 }
@@ -110,11 +103,6 @@ const answer = (text: string): SaleMessage => ({ kind: "message", from: "agent",
 const offers = (...list: SaleOffer[]): SaleOffers => ({ kind: "offers", offers: list });
 
 
-// The sale of the explainer video, on the steps of the skill: Alice insures
-// her cat in Texas, and Acme Pets, a licensed seller, sells the policy. Each
-// key is the title of a step in guidelines.md.
-// A seller registers long before a sale, and the registry lists it only
-// after a review. Nothing of it happens in the chat.
 const LISTING: SaleStep = {
   kicker: "Before the sale",
   title: "Acme Pets registers",
@@ -189,8 +177,6 @@ function saleStep(title: string): SaleStep {
   return { title, ...step };
 }
 
-// Sam compares two sellers in the United Kingdom, where an AI agent must not
-// rank the offers. Sam buys on the site of the seller they choose.
 const COMPARISON: SaleStep[] = [
   {
     title: "Understand the need",
@@ -250,9 +236,6 @@ const COMPARISON: SaleStep[] = [
   },
 ];
 
-// Camille asks for a seller found on the web, and the registry finds no
-// licence for it in France. The seller and the registry's words come from the
-// worked example, so that the page and the spec cannot disagree.
 function licenceStop(): SaleStep[] {
   const check = readRepoJson<VerifyLicenceResult>("spec/examples/registry-08-verify_licence.result.no_licence.json");
   const listed = readRepoJson<AipDocument>("spec/examples/insurance-00-aip.json");
@@ -431,8 +414,6 @@ const PARTS = [
   },
 ];
 
-// A summary of each country file of the skill. The files hold the rules and
-// their legal sources.
 const COUNTRIES = [
   {
     code: "us",
@@ -487,9 +468,6 @@ const ISSUE_FORMS = [
   { template: "4-proposal.yml", title: "New topic", text: "Something many implementations need that the draft does not cover." },
 ];
 
-// Under each column: the points, one per --line rule. In the aligned columns of
-// the countries, each row lines up across the columns, as in a table. A
-// country has five rows: the name, the regulator, two points and the link.
 const gain = "-mt-2 text-15 text-ink-subtle";
 const points = "mt-2 grid";
 const point = "border-t py-3 text-15 text-ink-muted";
@@ -563,7 +541,6 @@ export default function Home() {
             AI agent do.
           </p>
         </SectionHead>
-        {/* One numbered step per line, then a cell for each fact about it, each under its own label. */}
         <ol className="mb-8 border-t border-ink">
           {OWNERS.map((item, index) => (
             <li

@@ -8,7 +8,6 @@ import { DESCRIPTION, OG_IMAGE, SITE_NAME, SITE_URL } from "@/lib/site";
 import "./tokens.css";
 import "./globals.css";
 
-// The font files of the AIP Design System, served from this site.
 const sans = localFont({
   src: [
     { path: "./fonts/IBMPlexSans-Variable.woff2", weight: "100 700", style: "normal" },

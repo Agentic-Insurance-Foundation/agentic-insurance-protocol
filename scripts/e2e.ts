@@ -1,10 +1,3 @@
-// Runs one whole sale on this machine, as an AI agent with the skill would: the
-// registry with its test data, and Example Pets, the sandbox seller that the customer names. It calls
-// each tool in the order of section 1.4 of the spec, checks each result against
-// schema.json, confirms the answers in the form of section 9.1 as the host would,
-// and opens the continue_url of an offer as the customer. On the way it checks rules
-// of a live server that the examples cannot show (section 3.2 of the spec).
-// Run it with `bun run e2e`. It needs the ports 4100 and 4300.
 import Ajv from "ajv";
 import addFormats from "ajv-formats";
 import { join } from "node:path";
@@ -13,19 +6,18 @@ import { examplePath } from "./example-files";
 
 const root = join(import.meta.dir, "..");
 const REGISTRY_PORT = 4300;
-const SELLER_PORT = 4100;
+const SANDBOX_PORT = 4100;
 const REGISTRY = `http://localhost:${REGISTRY_PORT}`;
 
 const ajv = new Ajv({ allErrors: true, strict: false });
 addFormats(ajv);
 ajv.addSchema(await Bun.file(join(root, "spec", "schema.json")).json(), "aip");
 
-/* The two servers */
-
-const env = { ...process.env, FICTIONAL_ORIGIN: `http://{label}.example.localhost:${SELLER_PORT}` };
+const { TEST_DATA: _testData, ...inherited } = process.env;
+const env = { ...inherited, FICTIONAL_ORIGIN: `http://{label}.example.localhost:${SANDBOX_PORT}` };
 const servers = [
-  Bun.spawn(["bun", "registry/src/index.ts"], { cwd: root, env: { ...env, TEST_DATA: "1", PORT: String(REGISTRY_PORT), PUBLIC_URL: REGISTRY }, stdout: "ignore", stderr: "inherit" }),
-  Bun.spawn(["bun", "sandbox/seller/src/server.ts"], { cwd: root, env: { ...env, PORT: String(SELLER_PORT) }, stdout: "ignore", stderr: "inherit" }),
+  Bun.spawn(["bun", "registry/src/index.ts"], { cwd: root, env: { ...env, SANDBOX: "1", PORT: String(REGISTRY_PORT), PUBLIC_URL: REGISTRY }, stdout: "ignore", stderr: "inherit" }),
+  Bun.spawn(["bun", "sandbox/src/server.ts"], { cwd: root, env: { ...env, PORT: String(SANDBOX_PORT) }, stdout: "ignore", stderr: "inherit" }),
 ];
 const stop = () => servers.forEach((server) => server.kill());
 process.on("SIGINT", () => {
@@ -38,14 +30,11 @@ async function waitFor(url: string): Promise<void> {
     try {
       if ((await fetch(url, { headers: { accept: "application/json" } })).ok) return;
     } catch {
-      // Not up yet.
     }
     await Bun.sleep(100);
   }
   throw new Error(`${url} did not start`);
 }
-
-/* A small client of the MCP Streamable HTTP transport */
 
 type ToolResult = {
   resultType?: string;
@@ -55,12 +44,6 @@ type ToolResult = {
   requestState?: string;
 };
 
-/**
- * Speaks MCP 2025-11-25 with a session (the registry), or MCP 2026-07-28 with no
- * session (the seller), where each request carries its own envelope and a tool
- * can return `input_required`. `capabilities` are the client's, sent in each
- * 2026 request: `{ elicitation: { form: {} } }` lets the seller ask for the form.
- */
 class Mcp {
   private id = 1;
   private session: string | undefined;
@@ -114,21 +97,17 @@ class Mcp {
     await this.send({ jsonrpc: "2.0", method: "notifications/initialized" });
   }
 
-  /** The whole result of a tool call. `retry` carries the responses to the input requests of an earlier result. */
   async result(name: string, args: object, retry?: { inputResponses: object; requestState?: string | undefined }): Promise<ToolResult> {
     const message = await this.send({ jsonrpc: "2.0", id: this.id++, method: "tools/call", params: { name, arguments: args, ...retry } });
     if (!message?.result) throw new Error(`${name}: no result (${JSON.stringify(message?.error)})`);
     return message.result;
   }
 
-  /** The `structuredContent` of a tool result, and whether it is an error. */
   async call(name: string, args: object): Promise<{ data: Record<string, unknown>; isError: boolean }> {
     const result = await this.result(name, args);
     return { data: (result.structuredContent ?? {}) as Record<string, unknown>, isError: result.isError === true };
   }
 }
-
-/* Checks */
 
 let failures = 0;
 function check(what: string, ok: boolean, detail = ""): void {
@@ -148,37 +127,41 @@ async function example<T>(name: string): Promise<T> {
   return Bun.file(examplePath(name as never)).json();
 }
 
-/* The sale */
-
 try {
-  await Promise.all([waitFor(`${REGISTRY}/`), waitFor(`http://pets.example.localhost:${SELLER_PORT}/`)]);
+  await Promise.all([waitFor(`${REGISTRY}/`), waitFor(`http://pets.example.localhost:${SANDBOX_PORT}/`)]);
   const registry = new Mcp(`${REGISTRY}/mcp`);
   await registry.open();
 
-  // 1. The rules of France, for the pet line.
   const rules = await registry.call("get_country_rules", { country: "FR", line: "pet" });
   check("get_country_rules gives the rules of France", !rules.isError && matches("GetCountryRulesResult", rules.data));
 
-  // 2. The customer names Example Pets. The registry gives no list of sellers. The AI agent sends
-  // the domain to verify_licence, and the registry reads its aip.json, checks the licence, and gives the document.
   const domain = `pets.example.localhost`;
   const sellerCheck = await registry.call("verify_licence", { domain, country: "FR", line: "pet" });
-  const result = sellerCheck.data as { outcome?: { verdict?: string; reason?: string }; subject?: { listed?: boolean }; aip?: { seller: { domain: string }; lines: { line: string; countries: string[] }[]; mcp_url: string } };
+  const result = sellerCheck.data as {
+    outcome?: { verdict?: string; reason?: string };
+    subject?: { listed?: boolean; domain_link?: string };
+    licences?: { register: string; status: string; source_url: string }[];
+    aip?: { seller: { domain: string }; lines: { line: string; countries: string[] }[]; mcp_url: string };
+  };
   check(
     "verify_licence of the seller is licensed, before any answer",
     matches("VerifyLicenceResult", sellerCheck.data) && result.outcome?.verdict === "licensed",
     JSON.stringify(result.outcome),
   );
-  const served = await (await fetch(`http://${domain}:${SELLER_PORT}/.well-known/aip.json`)).json();
+  const served = await (await fetch(`http://${domain}:${SANDBOX_PORT}/.well-known/aip.json`)).json();
   check(
     "the result gives the aip.json that the seller's website serves, about that domain",
     matches("AipDocument", result.aip) && result.aip?.seller.domain === domain && isDeepStrictEqual(result.aip, served),
   );
+  const entry = result.licences?.find((item) => item.register === "ORIAS");
+  check("the registry read the entry in ORIAS, which gives the domain", entry?.status === "active" && result.subject?.domain_link === "register", JSON.stringify(result.subject));
+  const entryPage = entry ? await fetch(entry.source_url) : undefined;
+  const entryHtml = entryPage?.ok ? await entryPage.text() : "";
+  check("the source_url of the entry is a public page of the register, with the website", entryHtml.includes("EXAMPLE PETS SAS") && entryHtml.includes(domain), entry?.source_url);
   const document = result.aip ?? { seller: { domain }, lines: [], mcp_url: "" };
   const seller = new Mcp(document.mcp_url, "2026", { elicitation: { form: {} } });
   await seller.open();
 
-  // A site that copies the whole aip.json of Example Pets: the copy is about another domain.
   const copyCheck = await registry.call("verify_licence", { domain: "petsclone.example.localhost", country: "FR", line: "pet" });
   const copyResult = copyCheck.data as { outcome?: { verdict?: string; reason?: string }; aip?: unknown };
   check(
@@ -187,10 +170,21 @@ try {
     JSON.stringify(copyResult.outcome),
   );
 
-  // 3. The lines of the seller: pet insurance in France.
+  const cases: [string, Record<string, string>, string, string][] = [
+    ["a site that gives an ORIAS number that ORIAS does not have", { domain: "petcover.example.localhost", country: "FR", line: "pet" }, "not_licensed", "no_entry"],
+    ["a site that copies the name and the ORIAS number of Example Pets", { domain: "petsdirect.example.localhost", country: "FR", line: "pet" }, "unknown", "domain_not_linked"],
+    ["an agency whose Texas licence lapsed, for a customer in Texas", { domain: "agency.example.localhost", country: "US", subdivision: "US-TX", line: "pet" }, "not_licensed", "licence_not_active"],
+  ];
+  for (const [what, params, verdict, reason] of cases) {
+    const caught = await registry.call("verify_licence", params);
+    const outcome = (caught.data as { outcome?: { verdict?: string; reason?: string } }).outcome;
+    check(`verify_licence of ${what} is ${verdict}, ${reason}`, matches("VerifyLicenceResult", caught.data) && outcome?.verdict === verdict && outcome.reason === reason, JSON.stringify(outcome));
+  }
+  const oklahoma = await registry.call("verify_licence", { domain: "agency.example.localhost", country: "US", subdivision: "US-OK", line: "pet" });
+  check("the same agency is licensed for a customer in Oklahoma", (oklahoma.data as { outcome?: { verdict?: string } }).outcome?.verdict === "licensed");
+
   check("the aip.json lists pet insurance in France", document.lines.some((item) => item.line === "pet" && item.countries.includes("FR")));
 
-  // 4. The quote loop: the questions that are still open, then the offers.
   const elsewhere = await seller.call("get_quote", { answers: { line: "pet", country: "GB" } });
   const refused = (elsewhere.data.missing_fields as { field: string; issue: string }[] | undefined) ?? [];
   check(
@@ -244,7 +238,6 @@ try {
   const offer = offers.find((item) => item.tier_name === "Essentiel 70");
   if (!offer) throw new Error("No offer for Essentiel 70, so the sale stops here");
 
-  // 5. The customer continues on the seller's site, at the continue_url of the offer.
   const page = new URL(offer.continue_url);
   check("the continue_url is on the seller's domain", page.hostname === domain, page.hostname);
   check(
@@ -253,7 +246,6 @@ try {
     page.pathname,
   );
 
-  // A GET only shows the page.
   const shown = await fetch(offer.continue_url);
   const html = await shown.text();
   check("a GET shows the page of the offer", shown.ok && html.includes("Your offer") && html.includes("Buy this offer"));

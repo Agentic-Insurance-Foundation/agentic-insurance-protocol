@@ -14,7 +14,6 @@ import type {
 
 export const EXAMPLES_DIR = join(import.meta.dir, "..", "spec", "examples");
 
-/** Each example file, by name, with the schema type it must match. */
 export interface Examples {
   "insurance-00-aip": AipDocument;
   "insurance-04-get_quote.params.first": GetQuoteParams;
@@ -42,7 +41,6 @@ export interface Examples {
 
 export type ExampleName = keyof Examples;
 
-/** The `schema.json` definition that each example file must match. */
 export const EXAMPLE_DEFINITIONS: { [K in ExampleName]: string } = {
   "insurance-00-aip": "AipDocument",
   "insurance-04-get_quote.params.first": "GetQuoteParams",
@@ -72,7 +70,6 @@ export function examplePath(name: ExampleName): string {
   return join(EXAMPLES_DIR, `${name}.json`);
 }
 
-/** Reads an example file. The caller validates it against `schema.json` before it relies on the type. */
 export async function readExample<K extends ExampleName>(name: K): Promise<Examples[K]> {
   return (await Bun.file(examplePath(name)).json()) as Examples[K];
 }

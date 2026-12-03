@@ -2,14 +2,6 @@ import { lookup as dnsLookup, type LookupAddress, type LookupOptions } from "nod
 import { request } from "node:https";
 import { BlockList, isIP } from "node:net";
 
-// Reads an address that a seller gives, with the rules of section 2.1 of the
-// registry spec: HTTPS on port 443 only, on a host whose addresses are all
-// public, with a limit on the time and the size of each read. The check of the
-// addresses runs in the DNS lookup of each connection, so a DNS answer that
-// changes after a check cannot send the read to a private network. A redirect
-// to another host fails. The caller shows the seller the kind of failure, and
-// never the body or the error text of the address.
-
 export type FetchFailure = "not_https" | "private_address" | "unreachable" | "timeout" | "too_large" | "redirect";
 
 export type FetchResult =
@@ -22,12 +14,9 @@ type FetchOptions = {
   body?: string;
   maxBytes: number;
   timeoutMs: number;
-  // For a stream that the server keeps open: return true when the body holds
-  // what the caller needs, and the read stops there.
   done?: (body: string) => boolean;
 };
 
-// The IPv4 ranges that are not public (RFC 6890 and the IANA special-purpose registry).
 const PRIVATE_V4 = new BlockList();
 for (const [address, prefix] of [
   ["0.0.0.0", 8],
@@ -48,8 +37,6 @@ for (const [address, prefix] of [
   PRIVATE_V4.addSubnet(address, prefix, "ipv4");
 }
 
-// An IPv6 address is public only in 2000::/3, and outside the special ranges
-// in it. This also refuses the IPv6 forms of an IPv4 address, such as ::ffff:10.0.0.1.
 const GLOBAL_V6 = new BlockList();
 GLOBAL_V6.addSubnet("2000::", 3, "ipv6");
 const SPECIAL_V6 = new BlockList();
@@ -73,7 +60,6 @@ class FetchError extends Error {
   }
 }
 
-// The lookup of each connection. It refuses the host when one of its addresses is not public.
 function publicLookup(
   hostname: string,
   options: LookupOptions,
@@ -88,8 +74,6 @@ function publicLookup(
   });
 }
 
-// Whether an address is HTTPS on port 443, on a host name. A host that is an
-// IP address skips the lookup, so it is refused here.
 export function isAllowedUrl(url: URL): boolean {
   const host = url.hostname.replace(/^\[|\]$/g, "");
   return url.protocol === "https:" && (url.port === "" || url.port === "443") && !url.username && !url.password && isIP(host) === 0;
@@ -145,7 +129,6 @@ function readOnce(url: URL, options: FetchOptions): Promise<FetchResult> {
   });
 }
 
-// Reads an address. A GET follows at most three redirects on the same host. A POST follows none.
 export async function safeFetch(address: string, options: FetchOptions): Promise<FetchResult> {
   let url: URL;
   try {

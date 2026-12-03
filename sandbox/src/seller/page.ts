@@ -1,6 +1,3 @@
-// The pages that a person sees on Example Pets: the page of an offer at its
-// continue_url (section 5), a fictional document and the complaints page.
-// Every text and price is fictional.
 import { display, label, type OfferState, type StoredOffer } from "./sale.js";
 
 function escape(text: string): string {
@@ -39,7 +36,6 @@ const STATE_TEXT: Record<Exclude<OfferState, "open">, string> = {
   expired: "This offer expired. Ask your assistant to quote again.",
 };
 
-/** The page of an offer at its continue_url. Only a form that the person submits buys, never a GET. */
 export function offerPage(stored: StoredOffer, state: OfferState): string {
   if (state !== "open") return layout("Your offer", `<h1>Your offer</h1><p>${escape(STATE_TEXT[state])}</p>`);
 
@@ -69,6 +65,17 @@ export function offerPage(stored: StoredOffer, state: OfferState): string {
 </form>
 <p class="note">This page follows section 5 of AIP draft 0.1. The offer holds until ${escape(validUntil.toISOString())}.</p>`;
   return layout("Your offer", body);
+}
+
+export function homePage(document: { seller: { legal_name: string }; licences: { register: string; identifier: string }[]; mcp_url: string }): string {
+  const licences = document.licences.map((licence) => `${escape(licence.register)} ${escape(licence.identifier)}`).join(", ");
+  return layout(
+    "Example Pets",
+    `<h1>Pet insurance for cats and dogs in France</h1>
+<p>Ask your AI assistant for a quote from Example Pets. It checks our licence with the AIP registry, then asks you the questions of our quote. You confirm your answers in a form before you see a price, and you buy here, on this site.</p>
+<section class="band"><h2>Legal notice</h2><p>${escape(document.seller.legal_name)}, insurance broker, registered with ${licences}.</p></section>
+<section><h2>For AI agents</h2><ul><li><a href="/.well-known/aip.json">Our AIP document</a></li><li>Our MCP server: <code>${escape(document.mcp_url)}</code></li></ul></section>`,
+  );
 }
 
 export function notFoundPage(): string {
