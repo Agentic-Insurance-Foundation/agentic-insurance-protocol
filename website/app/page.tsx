@@ -5,6 +5,7 @@ import {
   type Party,
   type Sale,
   type SaleCall,
+  type SaleForm,
   type SaleMessage,
   type SaleOffer,
   type SaleOffers,
@@ -12,9 +13,7 @@ import {
 } from "@/components/home/sale-stepper";
 import { actions, column, columns, Hero, heroTitle, lede, Section, SectionHead } from "@/components/section";
 import { readRepoJson } from "@/lib/repo-files";
-import { EVALUATION_HREF, JOIN_HREF, PARTNER_EMAIL, REGISTRY_HREF, REPO_URL, SKILL_HREF, SPEC_HREF, TAGLINE } from "@/lib/site";
-import { skillSteps, type SkillStep } from "@/lib/skill-content";
-import type { AipDocument } from "@spec/schema";
+import { EVALUATION_HREF, INFRASTRUCTURE_HREF, JOIN_HREF, PARTNER_EMAIL, REGISTRY_HREF, REPO_URL, SKILL_HREF, SPEC_HREF, TAGLINE } from "@/lib/site";
 import { button, label } from "@/lib/ui";
 import { type RegistryToolName, type VerifyLicenceResult } from "@spec/registry";
 import type { ToolName } from "@spec/schema";
@@ -108,70 +107,96 @@ function act(label: string, result: string): SaleCall {
 const say = (text: string): SaleMessage => ({ kind: "message", from: "customer", text });
 const answer = (text: string): SaleMessage => ({ kind: "message", from: "agent", text });
 const offers = (...list: SaleOffer[]): SaleOffers => ({ kind: "offers", offers: list });
+const form = (content: Omit<SaleForm, "kind">): SaleForm => ({ kind: "form", ...content });
 
 
-// The sale of the explainer video, on the steps of the skill: Alice insures
-// her cat in Texas, and Acme Pets, a licensed seller, sells the policy. Each
-// key is the title of a step in guidelines.md.
-// A seller registers long before a sale, and the registry lists it only
-// after a review. Nothing of it happens in the chat.
-const LISTING: SaleStep = {
-  kicker: "Before the sale",
-  title: "Acme Pets registers",
-  text: "Weeks before any sale, Acme Pets asks the AIP registry to confirm that its domain belongs to the holder of its licence in Texas. The registry puts it in no list that an AI agent reads: it only checks it, sale after sale.",
-  checks: [
-    "Acme Pets publishes `/.well-known/aip.json`, which proves that it controls its domain.",
-    "The registry reads in it the licence that Acme Pets claims, and the address of its MCP server.",
-    "It checks the licence in the public register of Texas, and the holder of the licence confirms the domain.",
-    "It checks that the server has every AIP tool.",
-    "It lists Acme Pets, so that a check of its domain gives `licensed`, and checks it again at least every 7 days.",
-  ],
-  chat: [],
-  owner: "The registry, run by the AIP maintainers",
-  proof: "The licence check of the listing",
-};
+// The five parts of a sale, as section 1.4 of the specification tells it. Each
+// step of a sale on the page is one part, and links to its section.
+const PART = {
+  rules: { label: "Specification, section 2", href: `${SPEC_HREF}#2-country-rules` },
+  verification: { label: "Specification, section 3", href: `${SPEC_HREF}#3-verification` },
+  quoting: { label: "Specification, section 4", href: `${SPEC_HREF}#4-quoting` },
+  confirmation: { label: "Specification, section 4.2", href: `${SPEC_HREF}#4-2-confirmation` },
+  purchase: { label: "Specification, section 5", href: `${SPEC_HREF}#5-purchase` },
+} satisfies Record<string, SaleStep["section"]>;
 
-const SALE: Record<string, Omit<SaleStep, "title">> = {
-  "Understand the need": {
-    text: "Alice says what she wants to insure, where she lives and what the cover must do. The AI agent records her words, and loads the rules of Texas and of pet insurance there. The AIP maintainers wrote these rules from the model acts that most states follow, and the state insurance department can review them.",
+/** A read that the registry makes and the chat does not show. It stays in the details of the step. */
+function quietRead(result: string): SaleCall {
+  return { ...call("registry", "seller", "/.well-known/aip.json", result), quiet: true };
+}
+
+// The sale of the explainer video: Alice insures her cat in Texas, and Acme
+// Pets, a licensed seller, sells the policy.
+const ALICE: SaleStep[] = [
+  {
+    section: PART.rules,
+    title: "Country rules",
+    text: "Alice says what she wants to insure and where she lives. As soon as the AI agent knows the country and the state, it loads the rules of the United States and of pet insurance there, and follows them for the rest of the sale. The AIP maintainers wrote them from the model acts that most states follow, and the state insurance department can review them.",
     chat: [
       say("Can you insure my cat? We live in Texas, and I'd like her vet bills covered."),
-      call("agent", "registry", "get_country_rules", "The rules of Texas and of pet insurance there, with their version"),
+      call("agent", "registry", "get_country_rules", "The rules of the United States and of pet insurance there, each with its version"),
       answer("Happy to help. Let me find a licensed pet insurer in Texas for you."),
     ],
-    owner: "Alice and her AI agent",
-    proof: "The version of the rules file",
+    owner: "The AI agent, with the rules that the AIP maintainers keep",
+    proof: "The version of each rules file",
   },
-  "Find a seller, and check it": {
-    text: "The AI agent finds Acme Pets, a pet insurer that sells in Texas, with a web search, and reads the `aip.json` of its website. Before it shares anything, it asks the registry to check that Acme Pets holds a licence for pet insurance in Texas.",
+  {
+    section: PART.verification,
+    title: "Verification",
+    text: "The AI agent finds Acme Pets with a web search. Before it shares anything, it asks the registry to check the website of Acme Pets for pet insurance in Texas. The registry reads the `aip.json` of that website, checks that the file belongs to it, and checks the licence in the public register. The Texas register gives no website, so Acme Pets confirmed its domain with the registry before any sale. The verdict is `licensed`, and the result gives the address of the MCP server of Acme Pets. Alice agrees, and her app connects to it.",
     chat: [
-      call("agent", "seller", "/.well-known/aip.json", "Acme Pets, with its licence in Texas, and pet insurance in Texas among its lines"),
-      call("agent", "registry", "verify_licence", "`licensed` in Texas, with the register and the time of the read"),
-      answer("Found one. Acme Pets sells pet insurance in Texas, and they're licensed there."),
+      call("agent", "registry", "verify_licence", "`licensed` in Texas, with the `aip.json` of Acme Pets: pet insurance in Texas among its lines, and the address of its MCP server"),
+      quietRead("Acme Pets, the licence that it claims in Texas, its lines and its `mcp_url`. The file is about this website."),
+      answer("Found one: Acme Pets. They're licensed to sell pet insurance in Texas. Shall I connect to them for a quote?"),
+      say("Yes, go ahead."),
     ],
     owner: "The AI agent, through the registry",
-    proof: "The registry answer",
+    proof: "The licence check, with the register and the time of the read",
   },
-  "Ask the questions and quote": {
-    text: "The AI agent sends Acme Pets the line, the state and what Alice already said. Acme Pets gives its questions, and the AI agent asks only the ones that are still open. When every answer is in, Acme Pets asks Alice to confirm them, in a form that her AI app shows and the AI agent cannot fill in. Only then does it give two offers. The AI agent shows each offer in the seller's words, with no ranking. Only the seller advises.",
+  {
+    section: PART.quoting,
+    title: "Quoting",
+    text: "The AI agent sends Acme Pets the line, the state and what Alice already said. Acme Pets returns the questions that are still open, and the AI agent asks Alice only those. Each call carries every answer, until no question is open.",
     chat: [
-      call("agent", "seller", "get_quote", "The seller's questions. The chat already answers most of them, so three are open: the cat's name, its breed, and whether it is spayed."),
+      call("agent", "seller", "get_quote", "`needs_input`. The chat already answers most questions, so three are open: the cat's name, its breed, and whether it is spayed."),
       answer("Acme Pets has three quick questions: what's your cat's name, what breed is she, and is she spayed?"),
       say("Miso, a domestic shorthair, and yes, she's spayed."),
-      call("agent", "seller", "get_quote", "A form for Alice: each answer in plain words, and one box to confirm them. Her app shows it, and the AI agent never answers it."),
+    ],
+    owner: "The licensed seller, through its tools",
+    proof: "The seller's questions, and Alice's answers",
+  },
+  {
+    section: PART.confirmation,
+    title: "Confirmation",
+    text: "Every answer is in, so Acme Pets does not price yet. It sends a form that lists each answer in plain words, and Alice's app shows it to her. Alice reads it, ticks the box and presses Submit herself: the AI agent never fills in this form. Only then does Acme Pets give two offers, and the AI agent shows them side by side, in the seller's words, with no ranking.",
+    chat: [
+      call("agent", "seller", "get_quote", "`input_required`, with an MCP form, `elicitation/create`: a message that lists each answer in plain words, and one boolean, `answers_true`. Her app shows it, and the AI agent never answers it."),
       answer("Acme Pets wants you to check your answers before it gives a price. Your app is showing you the form."),
-      act("confirms her answers in the form her app shows", "Alice reads each answer, ticks the box and confirms. Her app sends the confirmation to Acme Pets with `get_quote`, and Acme Pets gives two indicative offers."),
+      form({
+        from: "Acme Pets",
+        server: "mcp.acmepets.example.com",
+        message: "Acme Pets needs you to check your answers before it gives you a price. They are part of the contract: if one is false, the insurer can refuse a claim.",
+        answers: [
+          ["Cat", "Miso, female, domestic shorthair, spayed"],
+          ["Home", "Texas"],
+          ["Cover", "vet bills"],
+        ],
+        confirm: "My answers are true and complete",
+      }),
+      call("agent", "seller", "get_quote", "The same answers, with Alice's response to the form: `accept`, and `answers_true: true`. Acme Pets gives two indicative offers."),
       answer("Here are your two quotes, side by side. Acme Pets confirms the final price on its site, before you buy."),
       offers(
         { plan: "Essential", price: "$14.90", period: "/ month", facts: [["Annual limit", "$3,000"], ["Reimbursement", "70%"], ["Deductible", "$250"]] },
         { plan: "Complete", price: "$24.50", period: "/ month", facts: [["Annual limit", "$10,000"], ["Reimbursement", "90%"], ["Deductible", "$100"]] },
       ),
     ],
-    owner: "The licensed seller, through its tools",
-    proof: "Alice's confirmation of her answers, and the offers",
+    owner: "Alice, in a form that her AI app shows",
+    proof: "Alice's confirmation, which Acme Pets keeps with the offers",
   },
-  "Continue on the seller's site": {
-    text: "Alice picks an offer. The AI agent gives her the link of that offer on Acme Pets' site, and stops there. On that page, Alice reads the documents, the final terms and the answers she confirmed, then signs and pays, so her card details never reach the AI agent. Acme Pets keeps what she bought.",
+  {
+    section: PART.purchase,
+    title: "Purchase",
+    text: "Alice picks an offer. The AI agent gives her the link of that offer on Acme Pets' site, and stops there. On that page, Alice reads the documents, the firm price and the answers she confirmed, then signs and pays, so her card details never reach the AI agent. Acme Pets keeps what she bought.",
     chat: [
       say("Let's go with Complete."),
       answer("Acme Pets finishes the purchase on its own site. This link opens your offer, with the documents and the final price."),
@@ -181,48 +206,78 @@ const SALE: Record<string, Omit<SaleStep, "title">> = {
     owner: "Alice and the seller",
     proof: "The seller's record of what she bought",
   },
-};
-
-function saleStep(title: string): SaleStep {
-  const step = SALE[title];
-  if (!step) throw new Error(`app/page.tsx: no sale text for the skill step "${title}"`);
-  return { title, ...step };
-}
+];
 
 // Sam compares two sellers in the United Kingdom, where an AI agent must not
 // rank the offers. Sam buys on the site of the seller they choose.
-const COMPARISON: SaleStep[] = [
+const SAM: SaleStep[] = [
   {
-    title: "Understand the need",
-    text: "Sam rents a flat in Leeds and wants cover for their belongings. The AI agent loads the rules of the United Kingdom. To recommend an offer, or to rank the offers, is advice, and advice needs an FCA authorisation.",
+    section: PART.rules,
+    title: "Country rules",
+    text: "Sam rents a flat in Leeds and wants cover for their belongings. The AI agent loads the rules of the United Kingdom. To recommend an offer, or to rank the offers, is advice, and advice needs an FCA authorisation, so the AI agent will do neither.",
     chat: [
       say("I rent a flat in Leeds. Can you find me contents insurance?"),
       call("agent", "registry", "get_country_rules", "The rules of the United Kingdom, with their version"),
       answer("Sure. I'll get quotes from a couple of authorised insurers so you can compare them."),
     ],
-    owner: "Sam and their AI agent",
+    owner: "The AI agent, with the rules that the AIP maintainers keep",
     proof: "The version of the rules file",
   },
   {
-    title: "Check the sellers",
-    text: "The AI agent finds two sellers of home insurance in Leeds, and asks the registry to check each one in the FCA register before it shares anything. It shows no ranking of the two.",
+    section: PART.verification,
+    title: "Verification",
+    text: "The AI agent finds two sellers of home insurance in Leeds. It asks the registry to check the website of each one, and the registry checks each licence in the FCA register before the AI agent shares anything. The order in which it found them is no ranking.",
     chat: [
-      call("agent", "registry", "verify_licence", "Example Home and Example Cover, each authorised by the FCA"),
-      answer("Example Home and Example Cover both insure flats in Leeds. I'm asking each of them for a quote."),
+      call("agent", "registry", "verify_licence", "Example Home and Example Cover, each authorised by the FCA, each with the address of its MCP server"),
+      answer("Example Home and Example Cover both insure flats in Leeds, and both are authorised. I'm asking each of them for a quote."),
     ],
     owner: "The AI agent, through the registry",
-    proof: "The registry answer",
+    proof: "The licence check of each seller",
     seller: "Two sellers",
   },
   {
-    title: "Quote with each seller",
-    text: "The AI agent sends each seller what Sam already said, and each seller lists the questions that are still open. When every answer is in, each seller asks Sam to confirm them in a form that Sam's AI app shows. Then each one gives its offer. The AI agent shows them side by side, with the same fields in the same order, so that Sam compares them alone. When Sam asks which one is best, the AI agent sends the question to the sellers.",
+    section: PART.quoting,
+    title: "Quoting",
+    text: "The AI agent sends each seller what Sam already said, and each seller returns the questions that are still open. The AI agent asks each question once, even when both sellers ask it.",
     chat: [
-      call("agent", "seller", "get_quote", "The questions of each seller. Two are open: the postcode and the floor area."),
+      call("agent", "seller", "get_quote", "The open questions of each seller. Two are open: the postcode and the floor area."),
       answer("Both insurers just need your postcode and roughly how big the flat is."),
       say("LS6, and about 55 square metres."),
-      act("confirms the answers in the form of each seller", "Each seller sends a form with Sam's answers in plain words. Sam's app shows both, and Sam confirms each one."),
-      call("agent", "seller", "get_quote", "The indicative offer of each seller, and its statement of Sam's demands and needs"),
+    ],
+    owner: "The licensed sellers, through their tools",
+    proof: "The questions of each seller, and Sam's answers",
+    seller: "Two sellers",
+  },
+  {
+    section: PART.confirmation,
+    title: "Confirmation",
+    text: "Each seller asks Sam to confirm the answers before it prices, in its own MCP form, and Sam's app shows the two forms one after the other. Each one names the seller's server that asks. Sam ticks the box and presses Submit on each. Then each seller gives its offer and its statement of Sam's demands and needs. The AI agent shows the offers side by side, with the same facts in the same order. When Sam asks which one is best, the AI agent sends the question to the sellers.",
+    chat: [
+      call("agent", "seller", "get_quote", "`input_required` from each seller, with an MCP form, `elicitation/create`: a message that lists Sam's answers, and one boolean, `answers_true`"),
+      answer("Each insurer wants you to check your answers before it gives a price. Your app is showing you their forms, one after the other."),
+      form({
+        from: "Example Home",
+        server: "mcp.home.example.com",
+        message: "Example Home needs you to check your answers before it gives you a price. They are part of the contract: if one is false, we can refuse a claim.",
+        answers: [
+          ["Home", "a rented flat in Leeds, LS6"],
+          ["Floor area", "55 square metres"],
+          ["Cover", "contents"],
+        ],
+        confirm: "My answers are true and complete",
+      }),
+      form({
+        from: "Example Cover",
+        server: "mcp.cover.example.com",
+        message: "Example Cover needs you to check your answers before it gives you a price. They are part of the contract: if one is false, we can refuse a claim.",
+        answers: [
+          ["Home", "a rented flat in Leeds, LS6"],
+          ["Floor area", "55 square metres"],
+          ["Cover", "contents"],
+        ],
+        confirm: "My answers are true and complete",
+      }),
+      call("agent", "seller", "get_quote", "The same answers, with Sam's response to each form: `accept`, and `answers_true: true`. Each seller gives its indicative offer, and its statement of Sam's demands and needs."),
       answer("Here are both offers, laid out the same way so they're easy to compare. Each insurer confirms its final price when you buy."),
       offers(
         { seller: "Example Home", plan: "Contents", price: "£9.80", period: "/ month", facts: [["Contents cover", "£25,000"], ["Excess", "£100"], ["Accidental damage", "Included"]] },
@@ -231,13 +286,14 @@ const COMPARISON: SaleStep[] = [
       say("Which one would you pick?"),
       answer("That's your call, so I won't pick one for you. Both insurers can give you advice if you'd like it."),
     ],
-    owner: "The licensed sellers, through their tools",
-    proof: "The offers, and each seller's statement of demands and needs",
+    owner: "Sam, in the form of each seller",
+    proof: "Sam's confirmations, the offers, and each seller's statement of demands and needs",
     seller: "Two sellers",
   },
   {
-    title: "Buy on the seller's site",
-    text: "Sam picks the offer of Example Home. The offer carries a link to Example Home's page, where Sam buys this exact offer, with the answers they confirmed, and gives their bank details.",
+    section: PART.purchase,
+    title: "Purchase",
+    text: "Sam picks the offer of Example Home. Its link opens Example Home's page for this exact offer, with the answers Sam confirmed, and Sam gives their bank details there.",
     chat: [
       say("I'll take the Example Home one with the lower excess."),
       answer("Example Home finishes the purchase on their own site. This link takes you straight to your offer."),
@@ -245,89 +301,91 @@ const COMPARISON: SaleStep[] = [
       answer("I've kept a copy of the offer and your answers."),
     ],
     owner: "Sam and the seller",
-    proof: "The offer and the answers, kept by the AI agent",
+    proof: "The seller's record of what Sam bought",
     seller: "Example Home",
   },
 ];
 
-// Camille asks for a seller found on the web, and the registry finds no
-// licence for it in France. The seller and the registry's words come from the
-// worked example, so that the page and the spec cannot disagree.
-function licenceStop(): SaleStep[] {
-  const check = readRepoJson<VerifyLicenceResult>("spec/examples/registry-08-verify_licence.result.no_licence.json");
-  const listed = readRepoJson<AipDocument>("spec/examples/insurance-00-aip.json");
-  const named = readRepoJson<VerifyLicenceResult>("spec/examples/registry-06-verify_licence.result.licensed.json");
-  const { params, outcome, licences } = check;
-  const identifier = licences[0]?.identifier;
-  if (!identifier || outcome.verdict !== "not_licensed" || named.outcome.verdict !== "licensed") {
-    throw new Error("app/page.tsx: the licence check of the example no longer gives not_licensed for a named seller");
+// Camille asks for a seller found on the web. Its aip.json copies the ORIAS
+// number of a real broker, and ORIAS ties that entry to the broker's own
+// website. The words of the registry come from the worked example, so that the
+// page and the spec cannot disagree.
+function camille(): SaleStep[] {
+  const copied = readRepoJson<VerifyLicenceResult>("spec/examples/registry-12-verify_licence.result.copied.json");
+  const real = readRepoJson<VerifyLicenceResult>("spec/examples/registry-06-verify_licence.result.licensed.json");
+  const entry = copied.licences[0];
+  const { outcome } = copied;
+  if (!entry || outcome.verdict !== "unknown" || outcome.reason !== "domain_not_linked" || real.outcome.verdict !== "licensed") {
+    throw new Error("app/page.tsx: the copied licence of the example no longer gives unknown with domain_not_linked");
   }
-  const { domain } = params;
-  const seller = "Pet Cover Online";
-  const name = `${seller} SARL`;
-  const found = listed.seller.trading_name ?? listed.seller.legal_name;
-  const role = listed.seller.roles[0] ?? "seller";
+  const fake = copied.params.domain;
+  const site = real.params.domain;
+  const broker = real.subject.legal_name ?? "the broker";
+  const name = entry.name_in_register;
   return [
     {
-      title: "Understand the need",
+      section: PART.rules,
+      title: "Country rules",
       text: "Camille found a pet insurer on the web, and asks the AI agent to insure their dog with it. The AI agent loads the rules of France: a seller of insurance must be in ORIAS, the register of intermediaries.",
       chat: [
-        say(`I found ${domain}. Can you insure my dog with them?`),
+        say(`I found ${fake}. Can you insure my dog with them?`),
         call("agent", "registry", "get_country_rules", "The rules of France, with their version"),
         answer("Sure. Let me check that they're allowed to sell insurance in France first."),
       ],
-      owner: "Camille and their AI agent",
+      owner: "The AI agent, with the rules that the AIP maintainers keep",
       proof: "The version of the rules file",
-      seller,
+      seller: fake,
     },
     {
-      title: "Check the seller",
-      text: `The seller's aip.json says that it is ${name}, with the ORIAS number ${identifier}. The registry looks for this number and this name in ORIAS, and finds neither.`,
+      section: PART.verification,
+      title: "Verification",
+      text: `The \`aip.json\` of ${fake} says that it is ${broker}, with the ORIAS number ${entry.identifier}. That entry is real and active. But ORIAS ties it to the website of ${broker}, and only ${fake} says that the entry is its own. The registry cannot say that this website belongs to the holder, so the verdict is \`${outcome.verdict}\`.`,
       chat: [
-        call("agent", "seller", "/.well-known/aip.json", `${name}, with the ORIAS number ${identifier}`),
-        call("agent", "registry", "verify_licence", `\`${outcome.verdict}\`, for the reason \`${outcome.reason}\``, true),
+        call("agent", "registry", "verify_licence", `\`${outcome.verdict}\`, for the reason \`${outcome.reason}\`: ${name} is active in ORIAS, but nothing ties it to ${fake}`, true),
+        quietRead(`${broker}, with the ORIAS number ${entry.identifier}, and an MCP server on ${fake}`),
       ],
       owner: "The AI agent, through the registry",
       proof: "The licence check, with the register and the time of the read",
-      seller,
+      seller: fake,
     },
     {
-      title: "Stop with this seller",
-      text: "The AI agent sends this seller no answer of Camille's, and never applies through it. It tells Camille why, in the words of the registry, and keeps the licence check.",
+      section: PART.verification,
+      title: "Stop with this website",
+      text: "The AI agent sends this website no answer of Camille's, and never applies through it. It tells Camille why, in the words of the registry, and keeps the licence check.",
       chat: [
-        answer(`I couldn't find ${name} in ORIAS, the official register, so they can't sell insurance in France.`),
-        answer("I haven't shared anything about you or your dog with them."),
+        answer(`${fake} uses the licence number of ${broker}, but I can't confirm the site belongs to them. I haven't shared anything about you or your dog with it.`),
       ],
       owner: "The AI agent",
       proof: "The licence check, kept for Camille",
-      seller,
+      seller: fake,
     },
     {
-      title: "Check another seller",
-      text: `Camille names another seller, ${found}. The registry finds it in ORIAS as a ${role}, with an active entry. From here, the sale goes on as in Texas.`,
+      section: PART.verification,
+      title: "Check the real broker",
+      text: `Camille goes to the website of ${broker}, ${site}. ORIAS gives that website for the entry, so the link comes from the register itself, and the verdict is \`${real.outcome.verdict}\`. From here, the sale goes on as in Texas: quoting, confirmation and purchase.`,
       chat: [
-        say(`What about ${found}? A friend uses them.`),
-        call("agent", "registry", "verify_licence", `\`${named.outcome.verdict}\`, a ${role} in ORIAS`),
-        answer(`${found} is a registered ${role} and sells pet insurance in France. Want me to get you a quote?`),
+        say(`What about ${site}? That's their real site.`),
+        call("agent", "registry", "verify_licence", `\`${real.outcome.verdict}\`: ORIAS gives ${site} for the entry of ${broker}`),
+        answer(`${broker} is a registered broker, and ${site} is theirs. Want me to get you a quote?`),
         say("Yes, please."),
       ],
       owner: "The AI agent, through the registry",
-      proof: "The registry answer",
-      seller: found,
+      proof: "The licence check",
+      seller: broker,
     },
   ];
 }
 
-function sales(steps: SkillStep[]): Sale[] {
+function sales(): Sale[] {
   return [
     {
       id: "texas",
       tag: "Texas",
       title: "Insure a cat, as in the video",
-      summary: `Alice insures her cat with Acme Pets, a licensed seller. The AI agent follows the ${steps.length} steps of the skill, and Alice buys on Acme Pets' site.`,
+      summary: "Alice insures her cat with Acme Pets, a licensed seller, through the five parts of a sale, and buys on Acme Pets' site.",
       customer: "Alice",
       seller: "Acme Pets",
-      steps: [LISTING, ...steps.map((step) => saleStep(step.title))],
+      steps: ALICE,
     },
     {
       id: "united-kingdom",
@@ -337,16 +395,16 @@ function sales(steps: SkillStep[]): Sale[] {
         "Sam gets quotes from two sellers. The AI agent shows the offers side by side and ranks none, because advice needs an FCA authorisation. Sam buys on the site of the seller they choose.",
       customer: "Sam",
       seller: "Example Home",
-      steps: COMPARISON,
+      steps: SAM,
     },
     {
       id: "france",
-      tag: "France · Licence check",
-      title: "Stop at a seller with no licence",
-      summary: "Camille asks for a seller found on the web. ORIAS has no entry for it, so the AI agent sends it nothing and finds a licensed seller in the registry.",
+      tag: "France · Copied licence",
+      title: "Stop at a site that copies a licence",
+      summary: "Camille asks for a site found on the web that uses the ORIAS number of a real broker. ORIAS ties the number to the broker's own website, so the AI agent sends the site nothing.",
       customer: "Camille",
-      seller: "Pet Cover Online",
-      steps: licenceStop(),
+      seller: "the website",
+      steps: camille(),
     },
   ];
 }
@@ -370,7 +428,7 @@ const AUDIENCES = [
       { lead: "Keep the evidence", text: "of each sale: the licence checked, the documents delivered, the answers that the customer confirmed and the offer they chose." },
       { lead: "Give AI agents your own price,", text: "from your quote engine, with its cover, limits, excess and documents." },
       { lead: "Keep the advice with your licensed staff.", text: "The AI agent shows the facts of each offer, and sends questions on advice to you." },
-      { lead: "Know which AI agent took part", text: "in each sale, and whether it passed the evaluation." },
+      { lead: "Know which AI agent took part", text: "in each sale, when it calls you through PAP." },
     ],
   },
   {
@@ -511,7 +569,6 @@ function Points({ items, aligned = false }: { items: { lead: string; text: strin
 }
 
 export default function Home() {
-  const steps = skillSteps();
   return (
     <div data-flush>
       <Hero aside={<ExplainerVideo />}>
@@ -629,8 +686,9 @@ export default function Home() {
       <Section id="blocks">
         <SectionHead title="The building blocks">
           <p>
-            AIP has four building blocks: a registry that checks licences, an MCP standard for insurers, a skill for AI agents, and an evaluation
-            that tests each AI agent on the rules of each country.
+            AIP has four building blocks. The MCP standard is the specification that each seller builds into its own MCP server. The other three
+            are the <a href={INFRASTRUCTURE_HREF}>infrastructure</a> that AIP runs for everyone: a registry that checks licences, a skill for AI
+            agents, and an evaluation that tests each AI agent on the rules of each country.
           </p>
         </SectionHead>
         <ul className={columns(2)}>
@@ -682,14 +740,15 @@ export default function Home() {
       <Section id="example">
         <SectionHead title="From discovery to the contract">
           <p>
-            Three sales, one in each country of draft 0.1. Alice insures her cat in Texas, as in the video, and the AI agent follows the{" "}
-            {steps.length} steps of the skill. In the United Kingdom, Sam compares two sellers, and the AI agent must not rank their offers. A
-            seller found on the web has no licence in France, so the AI agent stops before it sends any data.{" "}
+            Three sales, one in each country of draft 0.1, each in the five parts of a sale in the specification: country rules, verification,
+            quoting, confirmation and purchase. Alice insures her cat in Texas, as in the video. In the United Kingdom, Sam compares two sellers,
+            and the AI agent must not rank their offers. In France, a site copies the licence number of a real broker, so the AI agent stops
+            before it sends any data.{" "}
             <a href={`${SKILL_HREF}#what-the-ai-agent-does`}>Read each step of the skill</a>, or{" "}
             <a href={`${SPEC_HREF}#1-4-sale-flow`}>every call of a sale</a>.
           </p>
         </SectionHead>
-        <SaleStepper sales={sales(steps)} />
+        <SaleStepper sales={sales()} />
         <p className={note}>Each proof names who did the step, and the version of the rules that applied.</p>
       </Section>
 
