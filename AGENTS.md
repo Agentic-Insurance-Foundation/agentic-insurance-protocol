@@ -46,6 +46,8 @@ Example Pets (`sandbox/src/seller/`) serves the seller tool with the data of the
 
 On Vercel, the sandbox registry is a second project of `registry/`, at `registry.sandbox.agenticinsuranceprotocol.org`, with `SANDBOX=1` and `FICTIONAL_ORIGIN=https://{label}.sandbox.agenticinsuranceprotocol.org`. The sandbox is a project of `sandbox/`, with the same `FICTIONAL_ORIGIN` and a `CONFIRMATION_SECRET`, on `*.sandbox.agenticinsuranceprotocol.org` or on one domain for each label. Never set `SANDBOX` or `TEST_DATA` on the production registry.
 
+`sandbox/demo/` records a real Claude Code session that buys through the live sandbox with the AIP skill: run `vhs quote.tape` in that folder. It connects Claude Code to the sandbox registry and to Example Pets, types the customer's request, ticks the confirmation form, and writes `aip-sandbox-quote.mp4` once the offers show. It needs `vhs`, Claude Code, and the AIP skill in your Claude skills folder.
+
 ## Imports
 
 Import the spec with the `@spec/` alias, for example `@spec/schema` or `@spec/schema.json`. The root and the website both define it, so a file that both compile resolves it the same way. The registry is the exception, for the reason above. For the rest, `@/` points to the root of the repository in the scripts, and to `website/` in the website, for example `@/lib/site`. Use `./` only for a file in the same folder.
