@@ -3,7 +3,7 @@
 // document, and the page of each offer at its continue_url, where only the
 // customer buys.
 // `get_quote` asks the customer to confirm the answers with an MCP form before it
-// prices (section 9.1), as an input request of MCP 2026-07-28.
+// prices (section 4.2), as an input request of MCP 2026-07-28.
 // It is not a template: the template of install-aip-seller-mcp stays a shell.
 import { toNodeHandler } from "@modelcontextprotocol/node";
 import { McpServer, createMcpHandler, inputRequired, inputResponse, type CallToolResult } from "@modelcontextprotocol/server";
@@ -27,7 +27,7 @@ function ok(data: object): CallToolResult {
   return { content: [{ type: "text", text: JSON.stringify(data) }], structuredContent: data as Record<string, unknown> };
 }
 
-/** An AipError in `structuredContent.error`, as section 11 asks. */
+/** An AipError in `structuredContent.error`, as section 7 asks. */
 function fail(error: unknown): CallToolResult {
   const known = error instanceof AipError;
   const body = {
@@ -103,7 +103,7 @@ app.use(express.urlencoded({ extended: false }));
 const mcp = toNodeHandler(createMcpHandler(createServer));
 app.all("/mcp", (req, res) => void mcp(req, res, req.body));
 
-/** The AIP document of section 2: who sells, its licences and lines, and the address of its MCP server. */
+/** The AIP document of section 3.1: who sells, its licences and lines, and the address of its MCP server. */
 app.get("/.well-known/aip.json", (_req, res) => {
   res.json(sale.aipDocument);
 });

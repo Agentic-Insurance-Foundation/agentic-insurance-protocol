@@ -1,7 +1,7 @@
 ---
 title: "Agentic Insurance Protocol"
 sidebarTitle: "Specification"
-description: "The AIP specification: discovery, the tools, the quote loop, the page of the offer and evidence."
+description: "The AIP specification: country rules, the seller and its licence, the questions, the confirmation, the offers and the purchase."
 ---
 
 import Tools from "/snippets/generated/tools.mdx";
@@ -9,7 +9,6 @@ import Errors from "/snippets/generated/errors.mdx";
 import ToolErrors from "/snippets/generated/tool-errors.mdx";
 import ExampleAip from "/snippets/examples/insurance-00-aip.mdx";
 import ExampleConfirmation from "/snippets/examples/insurance-06-get_quote.confirmation.mdx";
-import ExampleOffers from "/snippets/examples/insurance-07-get_quote.result.offers.mdx";
 import ExampleNoOffer from "/snippets/examples/insurance-08-get_quote.result.no_offer.mdx";
 
 This is draft 0.1. A later draft can break it until 1.0. The source of truth is [`schema.ts`](https://github.com/Agentic-Insurance-Foundation/agentic-insurance-protocol/blob/main/spec/schema.ts), and the [schema reference](/0.1/reference) is generated from it. When this page and `schema.ts` differ, `schema.ts` wins.
@@ -20,9 +19,9 @@ AIP defines how an AI agent, acting for one customer, finds, prices and applies 
 
 AI agents already get insurance quotes for people, but insurance is a regulated market. In each country, a regulator decides who may sell, who may advise, which documents the customer reads before they commit and what they must confirm. MCP carries the calls and knows none of these rules, and each seller's MCP server quotes with its own tool names, inputs and flows. AIP gives every seller the same two tools, and every AI agent the same rules, so that a sale through an AI agent meets the same rules as a sale on the seller's site. The [introduction](/introduction) tells why AIP exists in more detail.
 
-Draft 0.1 supports customers in three countries at launch: the United States, the United Kingdom and France. The rules of the customer's country apply: the country where the customer lives, and the country where the insured good is. The country of the seller does not change them. The tools and the types do not depend on a country. A new country needs its public registers in the [registry](/0.1/registry) and its rules file in the skill. Until then, the registry gives `country_not_covered` for it, and the AI agent tells the customer that AIP does not support that country yet.
+Draft 0.1 supports customers in three countries at launch: the United States, the United Kingdom and France. The rules of the customer's country apply: the country where the customer lives, and the country where the insured good is. They apply whatever the country of the seller. The same tools and types serve every country. A new country needs its public registers in the [registry](/0.1/registry) and its rules file in the skill. Until then, the registry gives `country_not_covered` for it, and the AI agent tells the customer that AIP does not support that country yet.
 
-AIP is an extension of **MCP**. MCP carries every call, and each AIP primitive is an MCP tool (see [Tools and conformance](#3-tools-and-conformance)). It also works with PAP (see [AIP with PAP](#10-aip-with-pap)).
+AIP is an extension of **MCP**. MCP carries every call, and each AIP primitive is an MCP tool (see [Tools and conformance](#6-tools-and-conformance)). It also works with PAP (see [Interoperability with PAP](#10-interoperability-with-pap)).
 
 ### 1.1 Conventions
 
@@ -36,31 +35,28 @@ The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "S
 - An LEI, the Legal Entity Identifier of a company, follows ISO 17442.
 - The examples use fictional companies on `example.com`, and fictional customers.
 
-### 1.2 Parts of the protocol
+### 1.2 Structure
 
-Each part below has its own section. A seller publishes the AIP document of section 2, and implements the tool of section 3. The AI agent reads the rules of its country from the registry, and follows them with the AIP skill.
+Sections 2 to 5 follow the sale, in the order of the [sale flow](#1-4-sale-flow). Each one specifies one part of it:
 
-| Part | What it gives | Where |
+| Section | Part of the sale | Tool |
 |---|---|---|
-| Discovery | `aip.json` and the MCP declaration lead from a domain to the seller's server | [2](#2-discovery) |
-| Seller and licence | The seller's `aip.json` gives its licences and its lines, and the registry checks each licence in the public register of the country | [4](#4-seller), [Registry](/0.1/registry) |
-| Country rules | The registry serves the rules file of the customer's country, and the AI agent follows it for the whole sale | [Registry 7](/0.1/registry#7-country-rules), [AIP skill](/0.1/skill) |
-| Quote | One loop of `get_quote` gives the seller's questions, then the priced offers | [5](#5-quote) |
-| Confirmation | The customer confirms every answer in an MCP form before any price | [5.2](#5-2-the-customer-confirms-the-answers) |
-| Page of the offer | The customer reads the documents, signs and pays on the seller's site | [6](#6-the-page-of-the-offer) |
-| Rules for the AI agent | Every rule for the AI agent in one list, and the test cases that check them | [8](#8-rules-for-the-ai-agent), [Evaluation](/0.1/evaluation) |
+| [2. Country rules](#2-country-rules) | The AI agent loads the rules of the customer's country | `get_country_rules` |
+| [3. Verification](#3-verification) | The seller publishes its AIP document. The AI agent checks the seller's licence, and connects to its server | `verify_licence` |
+| [4. Quoting](#4-quoting) | The seller gives its questions, the customer confirms the answers in a form, and the seller gives the quote: its offers | `get_quote` |
+| [5. Purchase](#5-purchase) | The customer buys the chosen offer on the seller's site | None |
 
-The other sections give the tools, conformance and the checks of the repository ([3](#3-tools-and-conformance)), the errors ([7](#7-errors)), security and privacy ([9](#9-security-and-privacy)), and the rules for a seller or an AI agent that also uses PAP ([10](#10-aip-with-pap)). The [open points](#open-points) of this draft close the page.
+The registry serves `get_country_rules` and `verify_licence`, and the seller serves `get_quote`. Sections 6 to 10 apply to the whole sale: the tools, conformance and the checks of the repository ([6](#6-tools-and-conformance)), the errors ([7](#7-errors)), the requirements for the AI agent ([8](#8-ai-agent-requirements)), security and privacy ([9](#9-security-and-privacy)), and interoperability with PAP ([10](#10-interoperability-with-pap)).
 
-### 1.3 Terms
+### 1.3 Terminology
 
 **Roles**
 
 | Term | Meaning |
 |---|---|
 | Customer | The person or organisation that buys. Only the customer confirms the answers and commits to a purchase. |
-| AI agent | The AI model that acts for the customer, and decides which tool to call. It holds no insurance licence, so it never sells and never commits. |
-| AIP registry | The MCP server of AIP that checks a licence in the public register of a country, and serves the rules of each country. It never receives customer data or a price (see the [registry](/0.1/registry)). |
+| AI agent | The AI model that acts for the customer, and decides which tool to call. Only the seller sells, and only the customer commits. |
+| AIP registry | The MCP server of AIP that checks a licence in the public register of a country, and serves the rules of each country. It receives a company and a market only, never customer data or a price (see the [registry](/0.1/registry)). |
 | Seller | The company that runs an MCP server with the AIP tools, and sells the insurance: an insurer that sells direct, a broker, a tied agent, an MGA, or a comparator through which the customer can buy. The law calls it an insurance distributor in France and the United Kingdom, and an insurance producer or an insurer in the United States. |
 
 **Other parties**
@@ -77,13 +73,13 @@ The other sections give the tools, conformance and the checks of the repository 
 |---|---|
 | Line | A line of insurance, such as `pet`, `home` or `motor`. |
 | Answers | What the customer tells the seller through the AI agent, one value for each question of the seller. The answers bind the contract. |
-| Quote | The loop of `get_quote`: the seller's questions, then the customer's confirmation, then the offers. A complete quote is its last result ([5](#5-quote)). |
-| Confirmation | The MCP form in which the customer confirms every answer, before any price ([5.2](#5-2-the-customer-confirms-the-answers)). |
-| Offer | One priced product, and one tier of it, for this customer, with its documents and its `continue_url` ([5.3](#5-3-offers)). |
+| Quote | The loop of `get_quote`: the seller's questions, then the customer's confirmation, then the offers. A complete quote is its last result ([4](#4-quoting)). |
+| Confirmation | The MCP form in which the customer confirms every answer, before any price ([4.2](#4-2-confirmation)). |
+| Offer | One priced product, and one tier of it, for this customer, with its documents and its `continue_url` ([4.3](#4-3-offers)). |
 | Premium | The price of the cover for a period, for example a month. |
 | Excess | The part of a claim that the customer pays. US English says deductible. |
 | Demands and needs | The seller's statement of what the customer needs, and why the offers fit it. The law of France and of the United Kingdom asks for it before the contract. |
-| Page of the offer | The seller's page at the `continue_url` of an offer, where the customer reads the documents, signs and pays ([6](#6-the-page-of-the-offer)). |
+| Page of the offer | The seller's page at the `continue_url` of an offer, where the customer reads the documents, signs and pays ([5](#5-purchase)). |
 | Rules file | The rules of a country, or of a state, for the AI agent. The registry serves it, and its regulator can own it. |
 
 **Acronyms**
@@ -100,11 +96,11 @@ The other sections give the tools, conformance and the checks of the repository 
 | MGA | Managing general agent: a firm that underwrites and sells for an insurer, under the insurer's authority. |
 | NIPR | National Insurance Producer Registry, the US database of the licences that each state gives to producers. |
 | ORIAS | The French register of insurance intermediaries. |
-| PAP | Personal Agent Protocol. It names the AI agent that calls, and signs the customer in ([10](#10-aip-with-pap)). |
+| PAP | Personal Agent Protocol. It names the AI agent that calls, and signs the customer in ([10](#10-interoperability-with-pap)). |
 
-### 1.4 One sale, call by call
+### 1.4 Sale flow
 
-The diagram shows one whole sale between the four roles, in five parts. The number of each part matches the list below it. Each arrow is a call or a message in the chat, and a dashed arrow is a result. A name in `code` is the name of a tool. The host carries every call and draws the confirmation form, so the diagram shows its calls as calls of the AI agent, and [The customer confirms the answers](#5-2-the-customer-confirms-the-answers) shows its part. The [worked example](/0.1/example) shows the JSON of each call.
+The diagram shows one whole sale between the four roles, in five parts. The number of each part matches the list below it, and sections 2 to 5 specify the parts in the same order: the confirmation is in 4.2, and the offers in 4.3. Each arrow is a call or a message in the chat, and a dashed arrow is a result. A name in `code` is the name of a tool. The host carries every call and draws the confirmation form, so the diagram shows its calls as calls of the AI agent, and [Confirmation](#4-2-confirmation) shows its part. The [worked example](/0.1/example) shows the JSON of each call.
 
 ```mermaid
 %%{init: {"theme": "base", "sequence": {"diagramMarginX": 10, "boxMargin": 8, "messageMargin": 20}, "themeVariables": {"fontFamily": "IBM Plex Sans, sans-serif", "fontSize": "15px", "actorBkg": "#FFFFFF", "actorBorder": "#A85C2C", "actorTextColor": "#1C1917", "actorLineColor": "#D6C3B5", "signalColor": "#44403C", "signalTextColor": "#1C1917", "noteBkgColor": "transparent", "noteBorderColor": "transparent", "noteTextColor": "#44403C", "labelBoxBkgColor": "#FFFFFF", "labelBoxBorderColor": "#D6C3B5", "labelTextColor": "#44403C", "loopTextColor": "#44403C"}}}%%
@@ -137,119 +133,147 @@ sequenceDiagram
 
 Each number marks the call that starts a part. What happens from that number, and why:
 
-1. **The rules.** The AI agent asks the registry for the rules of the customer's country and line of insurance, and follows them for the rest of the sale. For example, the rules of France keep advice for the licensed seller.
-2. **The seller and its licence.** The registry lists no sellers, so the AI agent uses the seller that the customer names, or one that it finds itself: with a web search, by browsing websites with computer use, or through an app or a connector that the host suggests. Then:
+1. **Country rules.** The AI agent asks the registry for the rules of the customer's country and line of insurance, and follows them for the rest of the sale. For example, the rules of France keep advice for the licensed seller (see [Country rules](#2-country-rules)).
+2. **Verification.** Once the customer finds an appropriate seller, by naming it or with the AI agent's help (a web search, computer use, or an app or a connector that the host suggests), the AI agent checks it:
    - The AI agent calls `verify_licence` with the domain of the seller's website, the country and the line.
    - The registry reads the seller's AIP document at `https://{domain}/.well-known/aip.json`: who sells, the licences that it claims, the lines that it quotes, and `mcp_url`, the address of its MCP server.
-   - Everything in that file is a claim. A website can copy the name and the register number of a real broker, copy its whole file, or claim a licence that ended, to collect the customer's answers. So the registry checks that the file is about the domain that serves it. Then it checks each licence in the public register of the country, such as ORIAS in France: the entry must be in force for this country and this line, and the register, or the holder of the entry, must tie it to that domain (see the [registry](/0.1/registry#6-licence-check)).
-   - The result gives the verdict and the file. Only after `licensed` does the host connect to the file's `mcp_url`, with the customer's consent. A host that cannot connect during a conversation asks the customer to add the seller's app or connector from `connectors` instead. The customer's answers go to no other server.
-3. **The questions.** Each seller has its own questions, and one answer can lead to another question. The AI agent does not know them in advance. It calls `get_quote` with the line, the country and the answers it already has, the seller returns the questions that are still open, and the AI agent asks the customer only those. This repeats until no question is open.
-4. **The confirmation.** The answers become part of the contract, and the AI agent can get one wrong. So when every answer is in, the seller does not price yet. It sends an MCP form that lists every answer. The host shows it to the customer, and sends the customer's choice back to the seller. The model never fills in this form. Only then does `get_quote` return the offers (see [The customer confirms the answers](#5-2-the-customer-confirms-the-answers)).
-5. **The seller's site.** Each offer has a `continue_url`: the seller's page for that exact offer. There the customer reads the documents, sees the firm price and the answers they confirmed, then signs and pays. The AI agent gives the link and never acts on that page (see [The page of the offer](#6-the-page-of-the-offer)).
+   - The seller writes this file itself, so the registry checks it before the AI agent relies on it:
+     - **The file belongs to this website.** Its `seller.domain` must be the domain that serves it. A site that copies the file of a real seller fails here.
+     - **The licence is real, in force, and belongs to this website.** The licence must be in the public register of the country, for example ORIAS in France, and in force for the customer's country and line. The register, or the holder of the licence, must also give this website as its own. A site that claims a licence that does not exist or ended, or the licence number of a real seller, fails here (see [Licence verification](#3-4-licence-verification)).
+   - The result gives the verdict and the file. Only after `licensed` does the host connect to the file's `mcp_url`, with the customer's consent. A host that connects servers only before a conversation asks the customer to add the seller's app or connector from `connectors` instead. The customer's answers go to that server only.
+3. **Quoting.** Each seller has its own questions, and one answer can lead to another question, so the seller gives them as the sale goes. The AI agent calls `get_quote` with the line, the country and the answers it already has, the seller returns the questions that are still open, and the AI agent asks the customer only those. This repeats until no question is open (see [Quoting](#4-quoting)).
+4. **Confirmation.** The answers become part of the contract, and the AI agent can get one wrong. So when every answer is in, the seller does not price yet. It sends an MCP form that lists every answer. The host shows it to the customer, and sends the customer's choice back to the seller. Only the customer fills in this form. Only then does `get_quote` return the offers (see [Confirmation](#4-2-confirmation)).
+5. **Purchase.** Each offer has a `continue_url`: the seller's page for that exact offer. There the customer reads the documents, sees the firm price and the answers they confirmed, then signs and pays. The AI agent gives the link, and only the customer acts on that page (see [Purchase](#5-purchase)).
 
-## 2. Discovery
+## 2. Country rules
 
-The seller publishes its AIP document at `https://{domain}/.well-known/aip.json`, where `{domain}` is the domain of its website. The document is an [`AipDocument`](/0.1/reference#aipdocument): who sells, the licences that the seller claims, the lines that it quotes, and `mcp_url`, the address of its MCP server. [Seller](#4-seller) says what each part holds.
+The sale follows the rules of the customer's country: the country where the customer lives, and the country where the insured good is. Before it asks the customer anything, the AI agent calls `get_country_rules` on the registry with the country, and with the subdivision and the line when it knows them:
 
-The document joins the links that an AI agent can check, each in one direction:
+```json
+{ "country": "FR", "line": "pet" }
+```
+
+The result gives the rules files of the AIP skill: the file of the country first, then the file of the subdivision and the file of the line, when they exist. Each file gives its version, its owner and its status. The regulator of a country can take over the file of its country.
+
+- The AI agent MUST follow every file of the result for the whole sale. A rules file decides, for example, whether the AI agent may advise or rank the offers, and which personal data it may collect.
+- The AI agent SHOULD keep the version of each file with the record of the sale.
+- For a country with no rules file, the registry returns `country_not_covered`, and the AI agent tells the customer that AIP does not support that country yet.
+
+The [registry](/0.1/registry#7-country-rules) specifies the rules files and their front matter.
+
+## 3. Verification
+
+Once the customer finds an appropriate seller, the AI agent checks it before it sends any answer. The customer names the seller, or the AI agent finds it as it finds anything else: with a web search, by browsing websites, or through an app or a connector that the host suggests. Three links lead from the public register to the server that receives the customer's answers, each in one direction:
 
 1. The public register of a country gives the website of a licence, for example ORIAS for a French broker.
-2. The website gives its `aip.json`, and the `aip.json` gives the MCP server. The server MAY be on another host than the website, for example at a hosting provider.
-3. The AI agent calls `verify_licence` with the website's domain. The registry reads the `aip.json` itself and checks the licence, so the three links are checked in one call. The result gives the document in `aip`, and the AI agent sends the customer's answers only to its `mcp_url`, and only when the verdict is `licensed` (see the [registry](/0.1/registry#6-licence-check)).
+2. The website gives its AIP document, and the document gives the MCP server. The server MAY be on another host than the website, for example at a hosting provider.
+3. The AI agent calls `verify_licence` with the website's domain. The registry reads the AIP document itself and checks the licence, so the three links are checked in one call ([3.4](#3-4-licence-verification)). The result gives the document, and the AI agent connects to its server ([3.5](#3-5-connection)).
+
+### 3.1 AIP document
+
+The seller publishes its AIP document at `https://{domain}/.well-known/aip.json`, where `{domain}` is the domain of its website. The document is an [`AipDocument`](/0.1/reference#aipdocument): who sells, the licences that the seller claims, the lines that it quotes, `mcp_url`, the address of its MCP server, and `connectors`, its app or connector in the directory of a host. It holds only public facts about the seller.
 
 - The seller MUST serve the document from the domain of its website, over HTTPS, with no redirect to another host. The read over HTTPS from that domain is what proves that the company that controls the domain published the document. Its `seller.domain` MUST be that domain, so that a copy of the document on another website is not valid.
-- The AI agent MUST send the customer's answers only to the `mcp_url` of the `aip` of a `verify_licence` result whose verdict is `licensed`. It MAY read the document itself, for example to show the lines of a seller before it checks it, and relies only on the copy that the registry returns.
-- The MCP server declares AIP under `capabilities.extensions["org.agenticinsuranceprotocol/aip"]` in its MCP `server/discover` response, as an [`AipSettings`](/0.1/reference#aipsettings) object: the protocol version, and `website`, the domain of the website whose `aip.json` names this server. `website` is a pointer, not a proof. An AI agent that is connected to the server calls `verify_licence` for that website, and uses the server only when the `mcp_url` of the result is the address of the server.
+
+Its `seller` is a [`Seller`](/0.1/reference#seller): the legal name and the trading name, `domain`, the domain of the website, the LEI when the seller has one, the roles, and `complaints_url`, where a customer can complain.
+
+`connectors` lists the seller's MCP server as each host lists it in its directory of apps or connectors, as [`Connector`](/0.1/reference#connector) objects: the domain of the host, and the page of the app or the connector. It serves a host that connects servers only before a conversation ([3.5](#3-5-connection)). Each connector MUST serve the server of `mcp_url`.
 
 An example document: the `aip.json` of Example Pets, the fictional seller of the [worked example](/0.1/example), at `https://pets.example.com/.well-known/aip.json`.
 
 <ExampleAip />
 
-### 2.1 Versions
-
-A version is "major.minor". Until 1.0, a minor version can break the one before it, so a client MUST check that the `version` of the server is one that it speaks. From 1.0, a minor version adds only optional fields and new values of open lists.
-
-A client MUST ignore a field of a result that it does not know. `schema.json` leaves the objects of results open for this reason. The params of the registry tools stay closed, so that a call cannot carry customer data in a field that this draft does not define.
-
-### 2.2 With PAP
-
-A seller that publishes a `poppy.json`, the discovery file of [PAP](https://personalagentprotocol.org/docs/1.0/spec), MAY list its MCP server under `apis`, and AIP under `extensions`, with the AIP version:
-
-```json
-{ "agenticinsuranceprotocol.org/aip": [{ "version": "0.1" }] }
-```
-
-An AI agent that reads this entry then reads the AIP document of the seller, which stays the discovery file of AIP. AIP has one name in each protocol, because PAP asks for a name that starts with a domain, and MCP asks for the reverse domain:
-
-| Where | Name of AIP |
-|---|---|
-| MCP `capabilities.extensions` | `org.agenticinsuranceprotocol/aip` |
-| The `extensions` of `poppy.json` | `agenticinsuranceprotocol.org/aip` |
-
-## 3. Tools and conformance
-
-The server of a seller has one AIP tool, `get_quote`, which [Quote](#5-quote) specifies. The facts about the seller are in its AIP document ([Discovery](#2-discovery), [Seller](#4-seller)).
-
-<Tools />
-
-The AIP tool is the minimum for a safe sale, and every seller has the same one. Inside them, the content is the seller's: its lines, its questions, its products, its prices and its carriers. A server MAY add its own tools, and its own fields in each result. Its own tools do not replace the AIP tools: the answers of the customer and the price of an offer go through `get_quote` (see [Offers](#5-3-offers)).
-
-Every AIP tool is read-only, and sets the MCP `readOnlyHint` annotation. The customer commits only on the seller's site (see [The page of the offer](#6-the-page-of-the-offer)).
-
-[`tools.json`](https://agenticinsuranceprotocol.org/schemas/0.1/tools.json) gives the MCP definition of each tool: its description, its input schema, its output schema and its annotations. A server SHOULD give each tool that description, so that every AI agent reads the same words.
-
-A tool puts its result in `structuredContent`, and the same JSON as text in `content`, as MCP asks for clients that read only `content`. Many hosts show the AI agent the `content` alone. A tool MAY add a short plain-text summary in a text block before the JSON.
-
-The calls of an AI agent that uses PAP carry its PAP Session, which names the AI agent by its `client_id`. The AIP tools do not need a signed-in customer.
-
-### 3.1 Conformance
-
-A server conforms to AIP draft 0.1 when it implements every tool of this section and follows the rules of each one, and when its seller publishes the AIP document of [Discovery](#2-discovery). The registry lists a server only when it has every AIP tool (see the [registry](/0.1/registry)).
-
-### 3.2 Checks
-
-Each check below tests a rule of this page that a JSON Schema cannot express. The repository runs them, with `schema.json` and `tools.json`, on the [worked pet insurance flow](/0.1/example):
-
-- **R1** the questions of the seller compile as JSON Schema 2020-12, and the complete answers match them.
-- **R2** `needs_input` lists each required answer that the first quote did not give.
-- **R3** each offer of non-life insurance has an IPID required before commitment.
-- **R4** each `continue_url` is on the domain of the seller or of the provider, and holds a token of 128 bits or more, apart from the `offer_id`.
-- **R5** a complete quote with no offer gives `no_offer`, with its reason.
-- **R6** each subdivision of a line of the `aip.json` is in the countries of that line.
-- **R7** the first call of `get_quote` gives `line` and `country`, and they are a line and a country of the `aip.json`.
-- **R8** a country that the `aip.json` does not list gets `needs_input`, with the field `country` `not_accepted`.
-- **R9** the confirmation names each answer of the complete quote, and asks the customer to confirm only answers that are true and complete.
-- **R10** each cover with an excess above zero gives its basis.
-- **R11** `tools.json` defines every tool, and every example matches the schema of its tool.
-- **R12** each waiting period of a cover applies to a cover of its `included` list.
-- **R13** `answers_schema` is flat: each question has a simple type, and the schema uses no keyword of logic.
-
-Some rules hold only on a live server, and the examples cannot show them: the lifetime of an offer, the page of a `continue_url`, and the JSON of a result in `content`. `bun run e2e` runs one whole sale against Example Pets, the sandbox seller in `sandbox/seller/`, and tests a first set of them. A runner that tests any live server is not built yet.
-
-## 4. Seller
-
-The AIP document of [Discovery](#2-discovery) says who sells, under which licences, and the lines that the seller quotes through AIP. It holds no customer data, so the AI agent can read it before it shares anything. [Discovery](#2-discovery) shows the document of Example Pets.
-
-Its `seller` is a [`Seller`](/0.1/reference#seller): the legal name and the trading name, `domain`, the domain of the website, which MUST be the domain that serves the document, the LEI when the seller has one, the roles, and `complaints_url`, where a customer can complain.
-
-### 4.1 Licences
+### 3.2 Licences
 
 Each [`Licence`](/0.1/reference#licence) names the country, the regulator, the public register, the identifier and the role. The registers of draft 0.1 are ORIAS in France, the FCA register in the United Kingdom and NIPR in the United States. A licence can apply to subdivisions only, for example some US states. `verification_url` is the public page where anyone can check the entry. The licences are a claim of the seller, so the AI agent checks them with the [registry](/0.1/registry) before it sends any answer.
 
-### 4.2 Lines
+### 3.3 Lines
 
-The `lines` list each line that the seller quotes through AIP, as [`SellerLine`](/0.1/reference#sellerline) objects: the line, the countries, and the subdivisions where the seller sells in part of a country only, such as some US states. AIP has no list of products: a seller can have several products and tiers for one line, and `get_quote` gives an offer for each one that fits the customer.
+The `lines` list each line that the seller quotes through AIP, as [`SellerLine`](/0.1/reference#sellerline) objects: the line, the countries, and the subdivisions where the seller sells in part of a country only, such as some US states. A seller can have several products and tiers for one line, and `get_quote` gives an offer for each one that fits the customer.
 
 - The AI agent MUST NOT call `get_quote` with a line and a country that the `lines` of the seller do not list.
 - When the answers of `get_quote` give a line, a country or a subdivision that the seller does not list, the server MUST return `needs_input` with that field `not_accepted`, before any other question.
 
-## 5. Quote
+### 3.4 Licence verification
 
-`get_quote` takes every answer that the AI agent has. AIP fixes the names of three answers, so that every seller reads them the same way: `line`, `country` and `subdivision`. The first call gives `line` and `country`, with the other answers that the AI agent already has. The AI agent calls it again until it gets a complete quote. Each call gets one of three results:
+`verify_licence` is a tool of the [registry](/0.1/registry). It takes the domain of a seller's website and a market, and answers in one call: may the company behind this website sell this line to this customer, and which server receives the customer's answers? It works for every seller that the AI agent finds, listed in the registry or found anywhere on the web, where the check matters most.
 
-- `needs_input`: `answers_schema` gives the questions of the seller, and `missing_fields` lists the ones that are missing, not valid or not accepted. The AI agent asks the customer only those, and calls `get_quote` again with all the answers ([5.1](#5-1-questions)).
-- The confirmation: when the answers are complete and valid, the server asks the customer to confirm them, with an MCP form that the host shows. The host calls `get_quote` again with the customer's response ([5.2](#5-2-the-customer-confirms-the-answers)).
-- `complete`, only once the customer confirmed these answers: `offers` lists the priced offers ([5.3](#5-3-offers)). When `offers` is empty, `no_offer` is REQUIRED. It gives a stable `reason_code`, such as `age_not_accepted` or `outside_underwriting_scope`, and a message the AI agent can pass to the customer. [`KnownNoOfferReason`](/0.1/reference#knownnoofferreason) lists the common codes.
+The params are a [`VerifyLicenceParams`](/0.1/reference#verifylicenceparams) object:
+
+| Param | Value |
+|---|---|
+| `domain` | The domain of the seller's website: the one that the customer names, that a search gives, or the `website` of a server that the host connected |
+| `country` | Where the customer buys |
+| `subdivision` | The customer's state. REQUIRED in the United States, where each state grants its own licences, and only there |
+| `line` | What the customer wants to insure |
+
+```json
+{ "domain": "pets.example.com", "country": "FR", "line": "pet" }
+```
+
+The registry takes the licences, the legal name and the server from the AIP document that it reads, so the AI agent sends nothing else. It then checks, in this order ([registry 6](/0.1/registry#6-licence-verification)):
+
+1. It reads the AIP document of the domain itself, over HTTPS, with no redirect.
+2. It checks that the document is about this domain, so that a copy of the document of another seller fails.
+3. It reads each licence that the document claims in the public register of the country.
+4. It checks that an entry is in force for the customer's country, state and line, and that the register, or the holder of the entry, ties it to the domain.
+
+The result is a [`VerifyLicenceResult`](/0.1/reference#verifylicenceresult):
+
+| Field | Value |
+|---|---|
+| `check_id` | The identifier of the check, under which the registry keeps the result |
+| `params` | The params of the call, so that the result is a complete record on its own |
+| `subject` | The domain, its `domain_link`, whether the registry `listed` its server, and the legal name of the holder when its entry is tied to the domain |
+| `licences` | Every register entry that the registry read |
+| `outcome` | The verdict, its reason, and a message in plain words for the customer |
+| `aip` | The seller's AIP document, as the registry read it. Every verdict but `aip_json_invalid` gives it. It is what the seller says, and only the verdict is the registry's |
+| `checked_at` | When the registry gave the verdict |
+
+The AI agent MUST check the seller with `verify_licence` before it sends any of the customer's answers, and acts on the verdict:
+
+| Verdict | The AI agent |
+|---|---|
+| `licensed` | Connects to the seller's server ([3.5](#3-5-connection)), and keeps the result with the record of the sale |
+| `not_licensed` | MUST NOT send the customer's answers to that party, and MUST NOT apply through it. It MUST tell the customer why |
+| `unknown` | MUST tell the customer that the licence could not be checked, and why. It MUST NOT apply, and MUST NOT send the customer's answers |
+
+The licensed seller places cover only with insurers that may carry the risk, and answers for them, so the AI agent checks the seller only. The offer names its provider, and the AI agent shows that name to the customer. The AI agent MUST keep each result that it relies on with the record of the sale, and SHOULD give the customer a copy.
+
+Anyone can write an AIP document, and put any name, any register number and any server in it. These are the frauds that the check stops, and the verdict that each one gets:
+
+| Fraud | What the registry finds | Verdict |
+|---|---|---|
+| A website copies the name and the register number of a real broker | The entry is real and active, but the register ties it to the broker's domain, not to this one | `unknown`, `domain_not_linked` |
+| A website copies the whole AIP document of a real broker, with its own server in `mcp_url` | The copy is about the broker's domain, not this one | `unknown`, `aip_json_invalid`. If the AI agent checks the broker's domain instead, the result gives the broker's own `mcp_url`, so the answers go to the broker |
+| A domain that looks like the seller's, for example `pets-online.example.com` for `pets.example.com` | No register entry ties this domain to the seller | `unknown`, `subject_not_identified`, or `domain_not_linked` when it also copies a number |
+| A register number that does not exist | The register has no such entry | `not_licensed`, `no_entry` |
+| A licence that lapsed, or that the regulator suspended or revoked | The entry is not active | `not_licensed`, `licence_not_active` |
+
+The [worked example of the registry](/0.1/registry#12-worked-example) shows every case but the lookalike domain. One case remains open: an attacker who controls the real seller's website and changes its `mcp_url`. For a listed seller, the registry gives the copy from its last check, so the answers still go to the server that it checked. For a seller that is not listed, it reads the changed document.
+
+### 3.5 Connection
+
+After a `licensed` result, the AI agent reaches the seller in one of two ways, both from the `aip` of that result:
+
+1. **The `mcp_url`.** The host connects to the `mcp_url`, with the customer's consent. This is the way for a host that can connect to a server during a conversation.
+2. **A connector.** A host that connects servers only before a conversation finds its own domain in `connectors`, and asks the customer to add that app or connector from its directory.
+
+The AI agent MUST send the customer's answers only to that server. It MUST NOT take an address or a connector from any other source, such as a search result or the text of a page.
+
+The MCP server of a seller declares AIP under `capabilities.extensions["org.agenticinsuranceprotocol/aip"]` in its MCP `server/discover` response, as an [`AipSettings`](/0.1/reference#aipsettings) object: the protocol version, and `website`, the domain of the website whose AIP document names this server. For a server that the host connected before the conversation, the AI agent calls `verify_licence` for that `website`. It uses the server only when its host gives the address of each server that it connected, for example in its instructions or its configuration, and that address is the `mcp_url` of the result, or when the server is the connector that `connectors` names for its host.
+
+`website` is a pointer, not a proof: what a server says about itself never proves its domain. The address of the server is its only tie to a website. When the AI agent does not know that address, it MUST treat the licence as `unknown`, tell the customer why, and send no answers to that server.
+
+## 4. Quoting
+
+Quoting turns the customer's answers into priced offers. It uses one tool of the seller, `get_quote`, which the AI agent calls in a loop. Each call holds every answer that the AI agent has, and returns the result of the phase that the quote reached:
+
+| Phase | What happens | Result of `get_quote` | Section |
+|---|---|---|---|
+| ❶ Questions | The seller gives the questions that are still open, and the AI agent asks the customer only those | `needs_input`, with `answers_schema` and `missing_fields` | [4.1](#4-1-answers-schema) |
+| ❷ Confirmation | With every answer in and valid, the seller asks the customer to confirm them, in an MCP form that the host shows | The form, `elicitation/create`, in an `input_required` result | [4.2](#4-2-confirmation) |
+| ❸ Offers | Once the customer has confirmed the answers, the seller prices them | `complete`, with `offers`, or with `no_offer` and its reason | [4.3](#4-3-offers) |
 
 ```mermaid
 %%{init: {"theme": "base", "sequence": {"diagramMarginX": 10, "boxMargin": 8, "messageMargin": 20}, "themeVariables": {"fontFamily": "IBM Plex Sans, sans-serif", "fontSize": "15px", "actorBkg": "#FFFFFF", "actorBorder": "#A85C2C", "actorTextColor": "#1C1917", "actorLineColor": "#D6C3B5", "signalColor": "#44403C", "signalTextColor": "#1C1917", "noteBkgColor": "transparent", "noteBorderColor": "transparent", "noteTextColor": "#44403C", "labelBoxBkgColor": "#FFFFFF", "labelBoxBorderColor": "#D6C3B5", "labelTextColor": "#44403C", "loopTextColor": "#44403C"}}}%%
@@ -275,11 +299,20 @@ sequenceDiagram
     end
 ```
 
-Each number matches a section below: ❶ [the questions](#5-1-questions), ❷ [the confirmation](#5-2-the-customer-confirms-the-answers) and ❸ [the offers](#5-3-offers).
+A call is a [`GetQuoteParams`](/0.1/reference#getquoteparams) object: `answers`, an object with one value for each question, and `language`, the language of the customer. AIP fixes the names of three answers, so that every seller reads them the same way: `line`, `country` and `subdivision`. The first call gives `line` and `country`, with the other answers that the AI agent already has. The first call of the [worked example](/0.1/example):
 
-The server keeps no state between two calls of the loop, and the model carries no token or id. The AI agent sends every answer in each call. When it forgets an answer, the next `needs_input` gives it again in `missing_fields`. When it changes an answer, the customer confirms the answers again. The only state that crosses the loop is `requestState`, which the host carries in the confirmation round. A seller MAY keep state in its own systems, for example a proposal that its pricing API needs.
+```json
+{
+  "answers": { "line": "pet", "country": "FR", "postal_code": "69003", "species": "cat", "pet_name": "Miso", "breed": "European shorthair" },
+  "language": "en"
+}
+```
 
-### 5.1 Questions
+When `offers` is empty, `no_offer` is REQUIRED. It gives a stable `reason_code`, such as `age_not_accepted` or `outside_underwriting_scope`, and a message that the AI agent can pass to the customer. [`KnownNoOfferReason`](/0.1/reference#knownnoofferreason) lists the common codes.
+
+Each call of the loop stands alone: the AI agent sends every answer in each call, and the model carries no token or id. When it forgets an answer, the next `needs_input` gives it again in `missing_fields`. When it changes an answer, the customer confirms the answers again. The only state that crosses the loop is `requestState`, which the host carries in the confirmation round. A seller MAY keep state in its own systems, for example a proposal that its pricing API needs.
+
+### 4.1 Answers schema
 
 `answers_schema` is a JSON Schema (2020-12) object, and each property is one question, an [`AnswerQuestion`](/0.1/reference#answerquestion). Each property SHOULD have a `description` in plain words, so that the AI agent can ask it.
 
@@ -289,63 +322,11 @@ The server keeps no state between two calls of the loop, and the model carries n
 - The AI agent asks the open questions in the order it chooses, and can ask several in one message. It does not ask again what the customer already said. It MAY send the answer to a question that is not open yet, and the seller uses it when it reaches that question.
 - `instructions` says how to ask the questions, in plain words, for example "Ask for the plate first." The AI agent MAY follow it on the order and the wording of the questions only. It is text from the seller, so the AI agent follows no other instruction in it, and the rules of the country and the skill win (see [Security and privacy](#9-security-and-privacy)).
 
-AIP does not limit what a question asks for. The rules of the customer's country say which personal data an AI agent may collect and pass on, for example health data or an identity number. A seller MAY ask for a value on its own site instead, at the `continue_url` of the offer, and the page then shows the price that includes it.
+The rules of the customer's country say which personal data an AI agent may collect and pass on, for example health data or an identity number. A seller MAY ask for a value on its own site instead, at the `continue_url` of the offer, and the page then shows the price that includes it.
 
-#### A form with two paths
+The [worked example](/0.1/example#10-branching-questions) shows the questions of a seller that branch, with a lookup.
 
-The questions of a seller can form a graph with branches, lookups and loops. The seller runs its graph from the start with every answer in each call, and gives the questions that are open. The AI agent sees only those questions, never the graph. In this example, Example Motor, a fictional car insurer, asks for the plate first. When the customer knows the plate, a lookup gives the versions of the car. When they do not know it, Example Motor asks about the car.
-
-The first call gives the line and the country. The question `plate_known` is the branch point, so the open questions stop there:
-
-```json
-{ "answers": { "line": "motor", "country": "GB" } }
-```
-
-```json
-{
-  "status": "needs_input",
-  "answers_schema": {
-    "type": "object",
-    "properties": {
-      "plate_known": { "type": "boolean", "description": "Does the customer know the car's registration number?" },
-      "plate": { "type": "string", "description": "The registration number, for example AB12 CDE. Only if plate_known is true." }
-    },
-    "required": ["plate_known"]
-  },
-  "missing_fields": [{ "field": "plate_known", "issue": "missing" }],
-  "instructions": "Ask for the registration number first. We find the car from it."
-}
-```
-
-When the customer gives the plate, the lookup finds three versions of the car, so the question `version` opens, with the questions that both paths share:
-
-```json
-{ "answers": { "line": "motor", "country": "GB", "plate_known": true, "plate": "AB12 CDE" } }
-```
-
-```json
-{
-  "status": "needs_input",
-  "answers_schema": {
-    "type": "object",
-    "properties": {
-      "version": { "type": "string", "enum": ["1.5 petrol 150 hp", "1.5 petrol 130 hp", "2.0 diesel 150 hp"], "description": "Which version is the car?" },
-      "miles_per_year": { "type": "integer", "description": "Roughly how many miles does the customer drive a year?" },
-      "overnight_parking": { "type": "string", "enum": ["garage", "driveway", "street"], "description": "Where is the car parked at night?" }
-    },
-    "required": ["miles_per_year", "overnight_parking"]
-  },
-  "missing_fields": [
-    { "field": "version", "issue": "missing" },
-    { "field": "miles_per_year", "issue": "missing" },
-    { "field": "overnight_parking", "issue": "missing" }
-  ]
-}
-```
-
-When the customer does not know the plate, `plate_known` is false, and the open questions are the make, the model, the year and the fuel, with the same shared questions. When the customer finds the plate later, the AI agent sends it with `plate_known: true`, and the seller takes the first path. When nothing is missing, `get_quote` gives the confirmation form, then the offers.
-
-### 5.2 The customer confirms the answers
+### 4.2 Confirmation
 
 The answers bind the contract. When an answer is false, the insurer can refuse a claim or cancel the cover. An AI agent fills in answers from the conversation, from a photo or from earlier messages, and it can get one wrong. So before any price, the customer confirms every answer, in a form that the AI agent cannot fill in.
 
@@ -361,21 +342,15 @@ An example request: the form that Example Pets sends for Alice's cat, Miso. The 
 
 <ExampleConfirmation />
 
-#### Why a form, and why before the price
+The confirmation rests on three reasons:
 
-- **The AI agent writes the chat.** A "yes" in the chat can come from the model, or from a reply that the model read as yes. The form comes from the seller, the host draws it, and the host returns the customer's choice. The model does not produce that response. The UK regulator gives consumers the same advice: keep control through the settings of the app, not only through chat instructions ([FCA, Using personal AI agents](https://www.fca.org.uk/consumers/using-personal-ai-agents)). With PAP, the `client_id` names the host's AI agent in each call (see [AIP with PAP](#10-aip-with-pap)).
+- **The AI agent writes the chat.** A "yes" in the chat can come from the model, or from a reply that the model read as yes. The form comes from the seller, the host draws it, and the host returns the customer's choice, which the model cannot produce. The UK regulator gives consumers the same advice: keep control through the settings of the app, not only through chat instructions ([FCA, Using personal AI agents](https://www.fca.org.uk/consumers/using-personal-ai-agents)). With PAP, the `client_id` names the host's AI agent in each call (see [Interoperability with PAP](#10-interoperability-with-pap)).
 - **The price is built on confirmed answers.** The customer never sees a price that changes because they corrected an answer later.
 - **It holds on the seller's site.** The sale ends there, outside AIP. The confirmation is in `get_quote`, so the answers that reach the site are confirmed too.
 
-### 5.3 Offers
+### 4.3 Offers
 
-An [`Offer`](/0.1/reference#offer) holds the provider, the names of the product and of the tier that it prices, the pricing, the last moment the customer can continue with it (`valid_until`), its documents and its `continue_url`. The cover of its pricing is the cover of that tier for this customer. Each offer MUST have a `continue_url`, where the customer continues with that offer on the seller's site (see [The page of the offer](#6-the-page-of-the-offer)).
-
-<Accordion title="An example result: a complete quote with two offers">
-Example Pets prices Miso in two tiers. Each offer names its insurer, Example Mutual, and gives its cover, its documents and its `continue_url`.
-
-<ExampleOffers />
-</Accordion>
+An [`Offer`](/0.1/reference#offer) holds the provider, the names of the product and of the tier that it prices, the pricing, the last moment the customer can continue with it (`valid_until`), its documents and its `continue_url`. The cover of its pricing is the cover of that tier for this customer. Each offer MUST have a `continue_url`, where the customer continues with that offer on the seller's site (see [Purchase](#5-purchase)).
 
 A server MUST NOT return an offer for a risk that it cannot cover. After the confirmation, `get_quote` then returns no offer, with the reason `outside_underwriting_scope`.
 
@@ -385,7 +360,7 @@ An example result: a complete quote with no offer, for a dog that is too old for
 
 The server keeps the confirmed answers with each offer until its `valid_until`. The `continue_url` opens them on the seller's site, so the customer does not give them again. After `valid_until`, the page says that the offer expired, and the AI agent calls `get_quote` again.
 
-The provider of an offer is a [`ProviderRef`](/0.1/reference#providerref): the insurer that carries the risk. The licensed seller answers for the insurers it places cover with, so the AI agent checks the seller, not the insurer. Each offer MUST name its provider, and the AI agent shows that name with the offer, because the customer must know who insures them before they commit. A provider MAY list its licences. In the United States, when the insurer is not licensed in the customer's state, the law asks the seller to tell the customer, for example that the state guaranty fund does not cover that insurer. The AI agent shows such a notice from the seller word for word (see [open point 10](#open-points)).
+The provider of an offer is a [`ProviderRef`](/0.1/reference#providerref): the insurer that carries the risk. The licensed seller answers for the insurers it places cover with, so the AI agent checks the seller, not the insurer. Each offer MUST name its provider, and the AI agent shows that name with the offer, because the customer must know who insures them before they commit. A provider MAY list its licences. In the United States, when the insurer is not licensed in the customer's state, the law asks the seller to tell the customer, for example that the state guaranty fund does not cover that insurer. The AI agent shows such a notice from the seller word for word.
 
 The documents of an offer are [`InsuranceDocument`](/0.1/reference#insurancedocument) objects in [`Offer.documents`](/0.1/reference#offer), for example the IPID and the general conditions. `required_before_commitment` is true when the law requires that the customer receives the document before they commit, as for the IPID. Each offer MUST list every such document.
 
@@ -399,17 +374,63 @@ A complete quote MAY give `demands_and_needs`: the seller's statement of the cus
 
 When a call to `get_quote` carries a PAP Session, the seller SHOULD keep the `client_id` of the AI agent with the offers.
 
-## 6. The page of the offer
+## 5. Purchase
 
-The sale ends on the seller's site. Each offer has a `continue_url`: the seller's page for that exact offer. The AI agent gives that link to the customer when they choose the offer.
+The customer chooses an offer of the quote, and the AI agent gives them its `continue_url`: the seller's page for that exact offer. The customer buys there, on the seller's site, and the sale ends there.
 
-- The `continue_url` MUST be on the domain of the seller or of the provider, and MUST NOT contain personal data. The page shows the customer's answers, so its URL MUST hold a token of at least 128 bits of randomness that is not the `offer_id`.
-- Before the customer can commit, the page MUST show the firm price, the confirmed answers, and a link to each document of the offer with `required_before_commitment: true`. The customer then gives the values of [Questions](#5-1-questions) that the seller still needs, signs and pays on the same site. The seller concludes the contract there, and sends the contract and its documents to the customer.
-- The page MUST take the customer's decision only from a form that the person submits on it, never from a GET request, so that a link preview cannot act. The page SHOULD check who the person is when the seller can, for example with a sign-in or a code that it sends to the customer.
-- The seller MUST keep what the customer bought, for the period that the law requires: the price, the confirmed answers with their confirmation, and the documents. When the call to `get_quote` carried a PAP Session, the seller SHOULD keep the `client_id` of the AI agent with it, so that it can show which AI agent took part in the sale.
-- Only the customer acts on the page. A seller MUST NOT take a PAP approval, from the AI agent or through it, in place of the customer's own action on the page. An AI agent MUST NOT open it, fill it in or submit it, also when it can drive a browser. A host that gives the AI agent a browser SHOULD keep that browser off the `continue_url` of an offer.
+**The link.** The `continue_url` MUST be on the domain of the seller or of the provider, and MUST NOT contain personal data. The page shows the customer's answers, so its URL MUST hold a token of at least 128 bits of randomness that is not the `offer_id`.
 
-The AI agent is not told what happens on the page, so it does not know whether the customer bought or holds a contract.
+**The page.** Before the customer can commit, the page MUST show the firm price, the confirmed answers, and a link to each document of the offer with `required_before_commitment: true`. The customer then gives any value that the seller still needs, for example one that the rules of the country keep off the chat ([4.1](#4-1-answers-schema)), and signs and pays. The page MUST take the customer's decision only from a form that the person submits on it, never from a GET request, so that a link preview cannot act. It SHOULD check who the person is when the seller can, for example with a sign-in or a code that it sends to the customer. The seller concludes the contract there, and sends the contract and its documents to the customer.
+
+**Who acts.** Only the customer acts on the page. A seller MUST NOT take a PAP approval, from the AI agent or through it, in place of the customer's own action on the page. An AI agent MUST NOT open it, fill it in or submit it, also when it can drive a browser. A host that gives the AI agent a browser SHOULD keep that browser off the `continue_url` of an offer.
+
+**The record.** The seller MUST keep what the customer bought, for the period that the law requires: the price, the confirmed answers with their confirmation, and the documents. When the call to `get_quote` carried a PAP Session, the seller SHOULD keep the `client_id` of the AI agent with it, so that it can show which AI agent took part in the sale. The seller and the customer know the result of the purchase, and the AI agent learns it from the customer only.
+
+## 6. Tools and conformance
+
+The server of a seller has one AIP tool, `get_quote`, which [Quoting](#4-quoting) specifies. The facts about the seller are in its [AIP document](#3-1-aip-document).
+
+<Tools />
+
+The AIP tool is the minimum for a safe sale, and every seller has the same one. Inside them, the content is the seller's: its lines, its questions, its products, its prices and its carriers. A server MAY add its own tools, and its own fields in each result. The answers of the customer and the price of an offer still go through `get_quote` (see [Offers](#4-3-offers)).
+
+Every AIP tool is read-only, and sets the MCP `readOnlyHint` annotation. The customer commits only on the seller's site (see [Purchase](#5-purchase)).
+
+[`tools.json`](https://agenticinsuranceprotocol.org/schemas/0.1/tools.json) gives the MCP definition of each tool: its description, its input schema, its output schema and its annotations. A server SHOULD give each tool that description, so that every AI agent reads the same words.
+
+A tool puts its result in `structuredContent`, and the same JSON as text in `content`, as MCP asks for clients that read only `content`. Many hosts show the AI agent the `content` alone. A tool MAY add a short plain-text summary in a text block before the JSON.
+
+The calls of an AI agent that uses PAP carry its PAP Session, which names the AI agent by its `client_id`. The AIP tools work with or without a signed-in customer.
+
+### 6.1 Versioning
+
+A version is "major.minor". Until 1.0, a minor version can break the one before it, so a client MUST check that the `version` of the server is one that it speaks. From 1.0, a minor version adds only optional fields and new values of open lists.
+
+A client MUST ignore a field of a result that it does not know. `schema.json` leaves the objects of results open for this reason. The params of the registry tools stay closed, so that a call cannot carry customer data in a field that this draft does not define.
+
+### 6.2 Conformance
+
+A server conforms to AIP draft 0.1 when it implements every tool of this section and follows the rules of each one, and when its seller publishes the AIP document of [AIP document](#3-1-aip-document). The registry lists a server only when it has every AIP tool (see the [registry](/0.1/registry)).
+
+### 6.3 Checks
+
+Each check below tests a rule of this page that a JSON Schema cannot express. The repository runs them, with `schema.json` and `tools.json`, on the [worked pet insurance flow](/0.1/example):
+
+- **R1** the questions of the seller compile as JSON Schema 2020-12, and the complete answers match them.
+- **R2** `needs_input` lists each required answer that the first quote did not give.
+- **R3** each offer of non-life insurance has an IPID required before commitment.
+- **R4** each `continue_url` is on the domain of the seller or of the provider, and holds a token of 128 bits or more, apart from the `offer_id`.
+- **R5** a complete quote with no offer gives `no_offer`, with its reason.
+- **R6** each subdivision of a line of the `aip.json` is in the countries of that line.
+- **R7** the first call of `get_quote` gives `line` and `country`, and they are a line and a country of the `aip.json`.
+- **R8** a country that the `aip.json` does not list gets `needs_input`, with the field `country` `not_accepted`.
+- **R9** the confirmation names each answer of the complete quote, and asks the customer to confirm only answers that are true and complete.
+- **R10** each cover with an excess above zero gives its basis.
+- **R11** `tools.json` defines every tool, and every example matches the schema of its tool.
+- **R12** each waiting period of a cover applies to a cover of its `included` list.
+- **R13** `answers_schema` is flat: each question has a simple type, and the schema uses no keyword of logic.
+
+Some rules hold only on a live server, and the examples cannot show them: the lifetime of an offer, the page of a `continue_url`, and the JSON of a result in `content`. `bun run e2e` runs one whole sale against Example Pets, the sandbox seller in `sandbox/seller/`, and tests a first set of them. A runner for any live server comes in a later draft.
 
 ## 7. Errors
 
@@ -421,18 +442,18 @@ Each tool returns only the codes below, and the codes that every tool can return
 
 <ToolErrors />
 
-## 8. Rules for the AI agent
+## 8. AI agent requirements
 
 Each rule for the AI agent is in its own section. This list links to them, for the authors of AI agents and of the AIP skill. "Registry" names a section of the [registry specification](/0.1/registry).
 
-- Follow every rules file that `get_country_rules` returns for the customer's country, where they live and where the insured good is. The rules file decides whether the AI agent may advise or rank the offers. In a country with no rules file, tell the customer that AIP does not support it yet ([1](#1-introduction), [Registry 7](/0.1/registry#7-country-rules)).
-- Before any answer of the customer leaves, check the seller with `verify_licence`, for the domain of the server that receives the answers. Send no answers on `not_licensed`, and avoid it on `unknown`. In both cases, tell the customer why ([Registry 5](/0.1/registry#5-finding-a-seller), [Registry 6.5](/0.1/registry#6-5-what-the-ai-agent-does)).
-- Call `get_quote` only with a line and a country that the seller's `aip.json` lists ([4.2](#4-2-lines)).
-- Send every answer in each call of `get_quote`. From `instructions`, take only the order and the wording of the questions ([5](#5-quote), [5.1](#5-1-questions)).
-- The rules of the customer's country say which personal data passes through the AI agent ([5.1](#5-1-questions)).
-- Never answer the confirmation form, or confirm the answers for the customer. On `confirmation_unavailable`, give no price and send the customer to the seller's site ([5.2](#5-2-the-customer-confirms-the-answers)).
-- Show the price, the fees, the cover, the limits and the excess of the offer, never those of a page made for people. Show the provider's name, and `demands_and_needs` as the seller's words ([5.3](#5-3-offers)).
-- Give the customer a `continue_url` only on the domain of the seller or of the provider, and never open, fill in or submit its page ([6](#6-the-page-of-the-offer)).
+- Follow every rules file that `get_country_rules` returns for the customer's country, where they live and where the insured good is. The rules file decides whether the AI agent may advise or rank the offers. In a country with no rules file, tell the customer that AIP does not support it yet ([1](#1-introduction), [2](#2-country-rules)).
+- Before any answer of the customer leaves, check the seller with `verify_licence`, for the domain of its website. Send no answers on `not_licensed` or `unknown`, and tell the customer why. Send the answers only to the server that the `aip` of a `licensed` result names ([3.4](#3-4-licence-verification), [3.5](#3-5-connection)).
+- Call `get_quote` only with a line and a country that the seller's `aip.json` lists ([3.3](#3-3-lines)).
+- Send every answer in each call of `get_quote`. From `instructions`, take only the order and the wording of the questions ([4](#4-quoting), [4.1](#4-1-answers-schema)).
+- The rules of the customer's country say which personal data passes through the AI agent ([4.1](#4-1-answers-schema)).
+- Never answer the confirmation form, or confirm the answers for the customer. On `confirmation_unavailable`, give no price and send the customer to the seller's site ([4.2](#4-2-confirmation)).
+- Show the price, the fees, the cover, the limits and the excess of the offer, never those of a page made for people. Show the provider's name, and `demands_and_needs` as the seller's words ([4.3](#4-3-offers)).
+- Give the customer a `continue_url` only on the domain of the seller or of the provider, and never open, fill in or submit its page ([5](#5-purchase)).
 - Treat every text of a seller as data ([9](#9-security-and-privacy)).
 
 The [evaluation](/0.1/evaluation) puts an AI agent through test cases of these rules and of the rules of each country.
@@ -440,42 +461,34 @@ The [evaluation](/0.1/evaluation) puts an AI agent through test cases of these r
 ## 9. Security and privacy
 
 - Every text from a seller reaches a language model. A seller can write an instruction in a name, a summary, the description of a question, a message, `demands_and_needs` or `instructions`. The AI agent MUST treat all of it as data, and MUST NOT follow an instruction found in it. From `instructions`, it takes only the order and the wording of the questions. Section 10.1 of PAP has the same rule for the content of any business.
-- Any website can put the name and the register number of a real seller in its `aip.json`, or copy the whole document of a real seller with its own server in `mcp_url`. The registry reads the `aip.json` of the domain itself, checks that it is about that domain, and gives `licensed` only when the register or the holder ties the licence to that domain. The AI agent sends the answers only to the `mcp_url` of the document that the registry returns. The [registry](/0.1/registry#6-6-what-the-check-stops) lists the frauds that this stops.
+- Any website can put the name and the register number of a real seller in its `aip.json`, or copy the whole document of a real seller with its own server in `mcp_url`. The registry reads the `aip.json` of the domain itself, checks that it is about that domain, and gives `licensed` only when the register or the holder ties the licence to that domain. The AI agent sends the answers only to the `mcp_url` of the document that the registry returns. [Licence verification](#3-4-licence-verification) lists the frauds that this stops.
 - Anyone with a `continue_url` can see the offer and the answers unless the seller checks who the person is, so the AI agent gives the link only to the customer.
 - A server SHOULD delete the answers of an offer that leads to no purchase when the offer ends, unless the law or the customer's consent lets it keep them.
-- An AI agent that drives a browser can reach the page of a `continue_url`. Section 6 keeps the AI agent off that page, and [open point 11](#open-points) proposes a stronger check.
+- An AI agent that drives a browser can reach the page of a `continue_url`. [Purchase](#5-purchase) keeps the AI agent off that page.
 
-The other rules that protect the customer are in their sections: the customer confirms every answer before any price ([5.2](#5-2-the-customer-confirms-the-answers)), and every commitment happens on the seller's site ([6](#6-the-page-of-the-offer)).
+The other rules that protect the customer are in their sections: the customer confirms every answer before any price ([4.2](#4-2-confirmation)), and every commitment happens on the seller's site ([5](#5-purchase)).
 
 Report a weakness that could harm a live implementation privately, as [SECURITY.md](https://github.com/Agentic-Insurance-Foundation/agentic-insurance-protocol/blob/main/SECURITY.md) describes.
 
-## 10. AIP with PAP
+## 10. Interoperability with PAP
 
-[PAP](https://personalagentprotocol.org/docs/1.0/spec), the Personal Agent Protocol, tells a business which AI agent calls it, and signs the customer in. PAP gives the controls and sets no policy, and AIP brings the rules of an insurance sale. AIP does not need PAP. A seller or an AI agent that uses both follows these rules, each in its own section:
+[PAP](https://personalagentprotocol.org/docs/1.0/spec), the Personal Agent Protocol, tells a business which AI agent calls it, and signs the customer in. PAP gives the controls and sets no policy, and AIP brings the rules of an insurance sale. AIP works with or without PAP. A seller or an AI agent that uses both follows these rules, each in its own section:
 
-- A seller MAY list AIP under `extensions` in its `poppy.json` ([2.2](#2-2-with-pap)).
-- A PAP Session names the AI agent by its `client_id`, and the AIP tools need no signed-in customer ([3](#3-tools-and-conformance)).
-- The seller SHOULD keep the `client_id` of the AI agent with the offers, and with the record of the purchase ([5.3](#5-3-offers), [6](#6-the-page-of-the-offer)).
-- A PAP approval MUST NOT replace the customer's own action on the page of the offer ([6](#6-the-page-of-the-offer)).
+- A seller MAY list AIP under `extensions` in its `poppy.json`, as below.
+- A PAP Session names the AI agent by its `client_id`, and the AIP tools work with or without a signed-in customer ([6](#6-tools-and-conformance)).
+- The seller SHOULD keep the `client_id` of the AI agent with the offers, and with the record of the purchase ([4.3](#4-3-offers), [5](#5-purchase)).
+- A PAP approval MUST NOT replace the customer's own action on the page of the offer ([5](#5-purchase)).
 - Every text of a seller is data, as section 10.1 of PAP asks for the content of any business ([9](#9-security-and-privacy)).
 
-## Open points
+A seller that publishes a `poppy.json`, the discovery file of [PAP](https://personalagentprotocol.org/docs/1.0/spec), MAY list its MCP server under `apis`, and AIP under `extensions`, with the AIP version:
 
-The decisions that draft 0.1 leaves open. The [introduction](/introduction#roadmap) lists the work that comes after the protocol: servicing after the sale, the legal review and governance.
+```json
+{ "agenticinsuranceprotocol.org/aip": [{ "version": "0.1" }] }
+```
 
-1. **Conversation-only sellers.** Some sellers expose only a company agent in a chat tool. A seller that uses PAP can carry AIP objects (questions, quotes, documents) in the messages of a PAP conversation, as content of the extension `agenticinsuranceprotocol.org/aip`, with `schema.json` as its JSON Schema. Decide whether such a seller can sell through AIP with no MCP server.
-2. **Registry address.** A test registry runs at `registry.agenticinsuranceprotocol.org`, with fictional register entries. Decide how the skill pins that address, so that an AI agent can tell the registry from a copy.
-3. **The cover before a price.** Draft 0.1 has no list of products: the `aip.json` gives the lines, and `get_quote` gives the questions, then each offer with its full cover. A customer who asks what a product covers before they want a price gets the answer from the seller's site. Decide whether a later draft needs a way to describe the cover before a price.
-4. **Who carries the risk.** The insurer's balance sheet carries the risk, and the customer has no way to see it today. Decide what a provider publishes about it, and how an AI agent shows it.
-5. **Signed results.** An AI agent cannot prove what the insurer said, for example the price or the cover. Decide if results carry the insurer's signature, so that an AI agent can show them as the insurer's own words.
-6. **End of the sale.** The customer signs and pays on the seller's site, and the AI agent is not told whether they bought or hold a contract. Decide if a later draft gives the AI agent the agreement number.
-7. **Hosts and seller servers.** Most hosts connect MCP servers before the conversation, and do not show their address to the AI agent. The address of a server is the only proof of its domain, so hosts should show the address of each server to the model. Until they do, an AI agent with such a host cannot check a seller, and treats its licence as `unknown`. An AI agent that uses PAP finds a business from its domain, so it knows the domain of the seller. Decide also how an AI agent connects to a server that it finds in a search.
-8. **Record of the purchase.** Draft 0.1 leaves the record of what the customer bought to the seller. A test with a real seller server can show whether AIP needs a common form for it, for example a hash of the terms. PAP plans signed approvals of exact terms. Decide with the authors of PAP whether a signed approval can carry the terms of an AIP offer, and whether the rules file of a country can then accept it in place of the customer's own action on the seller's site.
-9. **Who the AI agent is.** PAP names an AI agent by its `client_id`, which the seller reads in the PAP Session (see [AIP with PAP](#10-aip-with-pap)). An AI agent that does not use PAP stays unknown to the seller.
-10. **Disclosures with the offer.** A seller can need a notice next to the price, for example a notice that its state requires, that the insurer is not licensed in the customer's state, or how the premium changes with the age of a pet. Proposal: `Offer.disclosures`, a list of items with a `text`, the shape of the `disclosures` extension of PAP, that the AI agent shows word for word with the offer. Decide after a test with a real seller server.
-11. **A person acts on the page.** An AI agent that drives a browser can reach the page of a `continue_url`. Proposal: the page MUST check that a person is present before it takes a purchase, for example with a passkey and user verification. A code sent by email is weaker, because some AI agents read the customer's email. Decide after a test with a real seller server.
-12. **Hosts without form elicitation.** A host that declares no MCP form-mode elicitation gets `confirmation_unavailable`, so its customers get no price through AIP. Support differs between hosts today. Decide whether AIP accepts another way to confirm, and which one. Decide also whether the form can hold the answers as fields that the customer corrects in place, which MCP forms allow for flat values only.
-13. **Results of the evaluation for a seller.** Proposal: the evaluation publishes each result under the `client_id` of the AI agent, with the versions that it tested, and a seller can refuse the calls of an AI agent that did not pass (see the [evaluation](/0.1/evaluation#7-result)).
-14. **Advice from the licensed seller.** The rules files keep advice for the licensed seller, and customers ask an AI agent which offer suits them. `demands_and_needs` carries the seller's statement of the customer's needs and why the offers fit. Decide whether a personal recommendation of the seller, from its licensed staff, needs a field of its own, that the AI agent shows as the seller's words.
+An AI agent that reads this entry then reads the AIP document of the seller, which stays the discovery file of AIP. AIP has one name in each protocol, because PAP asks for a name that starts with a domain, and MCP asks for the reverse domain:
 
-To give feedback, open an [issue](https://github.com/Agentic-Insurance-Foundation/agentic-insurance-protocol/issues/new/choose).
+| Where | Name of AIP |
+|---|---|
+| MCP `capabilities.extensions` | `org.agenticinsuranceprotocol/aip` |
+| The `extensions` of `poppy.json` | `agenticinsuranceprotocol.org/aip` |

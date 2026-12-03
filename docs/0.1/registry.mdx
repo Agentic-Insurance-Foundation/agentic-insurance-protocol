@@ -40,7 +40,7 @@ Each seller runs its own MCP server with the tools of the specification. The AI 
 - **Provider.** The insurer that carries the risk. It can be the seller itself. The AI agent does not check it: the licensed seller answers for the insurers it places cover with.
 - **Register.** A public list of licensed insurers or intermediaries, kept by a regulator or for one. The registry reads it and never replaces it.
 
-### 1.2 Who runs the registry
+### 1.2 Operation
 
 A regulator decides who holds a licence, and the operator reads that decision in the public register. The operator adds no judgement of its own. Each seller goes through the same steps, and each answer names the register entry it rests on. This keeps the operator independent of the sellers.
 
@@ -76,19 +76,17 @@ The registry SHOULD also serve the AIP skill through the [MCP Skills extension](
 
 Every registry tool is read-only and needs no session, so the registry never learns who the customer is. The params describe a market or a company, never a person. A registry tool MUST refuse a call whose params do not match its input schema, a param that this draft does not define included, and keep nothing of the call. The refusal is an MCP tool result with `isError: true` and the reason as text.
 
-## 5. Finding a seller
+## 5. Seller discovery
 
 The registry has no search, and gives no list of sellers. The AI agent finds a seller as it finds anything else: the customer names it, or the AI agent finds it on the web, in its own index or through its host. A list of every seller of a market would make the registry the front door of insurance, and its order would decide which sellers the AI agent asks. That choice stays with the market.
 
 Before it sends any answer of the customer to a seller, the AI agent MUST check that seller with `verify_licence`, for the domain of the seller's website. The result gives the seller's `aip.json`, as the registry read it, with the server that may receive the answers. The registry MUST NOT give a list of sellers, and no result of a registry tool holds a price (RG1).
 
-The AI agent MUST send the customer's answers only to the server that the `aip` of a `licensed` check names: its `mcp_url`, or the connector of its host in `connectors` ([6.5](#6-5-what-the-ai-agent-does)). For a server that the host connected before the conversation, the AI agent checks the `website` of its AIP settings. It knows that it uses the right server when its host gives the address of each server that it connected, for example in its instructions or its configuration, and that address is the `mcp_url`, or when the server is the connector that `connectors` names for its host. When the address of the server is not that `mcp_url`, the AI agent MUST NOT send the customer's answers to that server.
+The AI agent MUST send the customer's answers only to the server that the `aip` of a `licensed` check names ([specification 3.5](/0.1/spec#3-5-connection)).
 
-When the AI agent does not know the address of the server, it cannot tie the server to a website. It MUST then treat the licence as `unknown`, tell the customer why, and send no answers to that server. What a server says about itself, the `website` of its AIP settings included, never proves its domain. Many hosts connect MCP servers before the conversation and do not show their address: see the [open points](/0.1/spec#open-points) of the specification.
+## 6. Licence verification
 
-## 6. Licence check
-
-`verify_licence` takes the domain of a seller's website and a market, and answers in one call: may the company behind this website sell this line to this customer, and where does it receive the customer's answers? The result gives the verdict and the seller's `aip.json`, which names its MCP server. The check MUST work for a seller that the registry does not list. An AI agent can find a seller anywhere on the web, and the check matters most then.
+`verify_licence` takes the domain of a seller's website and a market, and answers in one call: may the company behind this website sell this line to this customer, and where does it receive the customer's answers? The check MUST work for a seller that the registry does not list. The [specification](/0.1/spec#3-4-licence-verification) gives its params, its result, what the AI agent does with it and the frauds that it stops. This section specifies how the registry decides.
 
 ```mermaid
 %%{init: {"theme": "base", "sequence": {"diagramMarginX": 10, "boxMargin": 8, "messageMargin": 20}, "themeVariables": {"fontFamily": "IBM Plex Sans, sans-serif", "fontSize": "15px", "actorBkg": "#FFFFFF", "actorBorder": "#A85C2C", "actorTextColor": "#1C1917", "actorLineColor": "#D6C3B5", "signalColor": "#44403C", "signalTextColor": "#1C1917", "noteBkgColor": "transparent", "noteBorderColor": "transparent", "noteTextColor": "#44403C", "labelBoxBkgColor": "#FFFFFF", "labelBoxBorderColor": "#D6C3B5", "labelTextColor": "#44403C", "loopTextColor": "#44403C"}}}%%
@@ -98,7 +96,7 @@ sequenceDiagram
     participant W as Seller's website
     participant P as Public register
 
-    A->>R: verify_licence: domain, country, line
+    A->>R: 𝘃𝗲𝗿𝗶𝗳𝘆_𝗹𝗶𝗰𝗲𝗻𝗰𝗲: domain, country, line
     R->>W: ❶ GET /.well-known/aip.json, on the domain
     W-->>R: seller, licences, lines, mcp_url
     R->>R: ❷ the file is about the domain
@@ -113,33 +111,16 @@ Each number marks one step. A step that fails ends the check with the verdict th
 1. **The file.** The registry reads the `aip.json` of the domain itself, over HTTPS, with no redirect. For a listed seller, it uses its copy from the last check. With no valid file, the verdict is `unknown`, with the reason `aip_json_invalid`.
 2. **The domain.** The file must be about this domain: its `seller.domain` is the domain of the params. A copy of the document of another seller fails here, with `unknown` and the reason `aip_json_invalid`. Then the registry checks that it reads a register in the customer's country, and that a check in the United States gives the state.
 3. **The register.** The registry reads each licence that the file claims in the register of its country, for example ORIAS in France. A number that the register does not have gives `not_licensed`, with the reason `no_entry`.
-4. **The licence.** An entry must be active, and cover the customer's country, state and line ([6.4](#6-4-verdict)). The register, or the holder of the entry, must also tie it to the domain ([6.3](#6-3-domains)). An entry that is not active or does not cover the market gives `not_licensed`. An entry that is not tied to the domain gives `unknown`, with the reason `domain_not_linked`.
-5. **The verdict.** The verdict is `licensed` only when every step passes. The result gives it with a message for the customer, each entry that the registry read, and the `aip.json` of the domain, in `aip` ([6.4](#6-4-verdict)). After `licensed`, the AI agent sends the customer's answers only to the server that this `aip` names ([6.5](#6-5-what-the-ai-agent-does)).
+4. **The licence.** An entry must be active, and cover the customer's country, state and line ([6.3](#6-3-verdict)). The register, or the holder of the entry, must also tie it to the domain ([6.2](#6-2-domain-links)). An entry that is not active or does not cover the market gives `not_licensed`. An entry that is not tied to the domain gives `unknown`, with the reason `domain_not_linked`.
+5. **The verdict.** The verdict is `licensed` only when every step passes. The result gives it with a message for the customer, each entry that the registry read, and the `aip.json` of the domain, in `aip` ([specification 3.4](/0.1/spec#3-4-licence-verification)). After `licensed`, the AI agent sends the customer's answers only to the server that this `aip` names ([specification 3.5](/0.1/spec#3-5-connection)).
 
-### 6.1 What the AI agent asks
-
-The params are a [`VerifyLicenceParams`](/0.1/reference#verifylicenceparams) object:
-
-| Param | What the AI agent gives |
-|---|---|
-| `domain` | The domain of the seller's website: the one that the customer names, that a search gives, or the `website` of a server that the host connected |
-| `country` | Where the customer buys |
-| `subdivision` | The customer's state. REQUIRED in the United States, where each state grants its own licences, and only there |
-| `line` | What the customer wants to insure |
-
-```json
-{ "domain": "pets.example.com", "country": "FR", "line": "pet" }
-```
-
-The registry takes the licences, the legal name and the server from the `aip.json` that it reads, so the AI agent sends nothing else.
-
-### 6.2 What the registry reads
+### 6.1 Sources
 
 The registry reads two sources, in this order: the seller's `aip.json`, then the public registers.
 
 **The `aip.json`.** The registry MUST read `https://{domain}/.well-known/aip.json` for the domain of the params, under the rules of [network reads](#2-1-network-reads), with no redirect. For a listed seller, it uses its copy from the last check, and makes no new read. A listed seller that changes its `aip.json` asks the registry to check it again. When the registry cannot read a valid [`AipDocument`](/0.1/reference#aipdocument) there, or when the `seller.domain` of the document is not the domain of the params, the verdict is `unknown` with the reason `aip_json_invalid`. The result then gives no document, and the registry reads no register. Every other result gives the document in `aip`, as the registry read it. The document is what the seller says, and only the verdict is the registry's. The AI agent treats the text of the document as data ([specification 9](/0.1/spec#9-security-and-privacy)).
 
-**The register entries.** The registry reads each licence that the `aip.json` claims in the register of its country, and any entry whose website is the domain. The result lists every entry that it read, as [`LicenceCheck`](/0.1/reference#licencecheck) objects, and that includes the entries that are not active. Each entry gives the register and the identifier, the role, the categories, the subdivisions, the countries of an EU passport, the name in the register, the time of the read, how the registry read it, and the public page where anyone can check it. A claimed licence ties the domain to its entry with the link `claimed` ([6.3](#6-3-domains)).
+**The register entries.** The registry reads each licence that the `aip.json` claims in the register of its country, and any entry whose website is the domain. The result lists every entry that it read, as [`LicenceCheck`](/0.1/reference#licencecheck) objects, and that includes the entries that are not active. Each entry gives the register and the identifier, the role, the categories, the subdivisions, the countries of an EU passport, the name in the register, the time of the read, how the registry read it, and the public page where anyone can check it. A claimed licence ties the domain to its entry with the link `claimed` ([6.2](#6-2-domain-links)).
 
 | Status | Meaning |
 |---|---|
@@ -153,7 +134,7 @@ The registry reads two sources, in this order: the seller's `aip.json`, then the
 
 `register_status` keeps the status in the words of the register, for example "Authorised" or "Inscrit".
 
-### 6.3 Domains
+### 6.2 Domain links
 
 Any domain can claim any register entry, for example in its `aip.json`. That proves control of the domain and nothing more. [`DomainLink`](/0.1/reference#domainlink) says how the registry tied the domain to the entries:
 
@@ -164,9 +145,9 @@ Any domain can claim any register entry, for example in its `aip.json`. That pro
 | `claimed` | Only the domain says that the entries are its own | No |
 | `not_linked` | Nothing ties the domain to the entries | No |
 
-### 6.4 Verdict
+### 6.3 Verdict
 
-The registry first reads the `aip.json` of the domain, as [6.2](#6-2-what-the-registry-reads) says. Then it tests each entry in this order: the country (or an EU passport into it), the subdivision, the line, then the status. An entry that passes the four tests covers the question.
+The registry first reads the `aip.json` of the domain, as [6.1](#6-1-sources) says. Then it tests each entry in this order: the country (or an EU passport into it), the subdivision, the line, then the status. An entry that passes the four tests covers the question.
 
 | Verdict | When | Reasons |
 |---|---|---|
@@ -175,51 +156,6 @@ The registry first reads the `aip.json` of the domain, as [6.2](#6-2-what-the-re
 | `unknown` | The registry cannot decide | `country_not_covered`, `subdivision_required`, `register_unavailable`, `subject_not_identified`, `domain_not_linked`, `aip_json_invalid` |
 
 Each verdict comes with a message in plain words that the AI agent can pass to the customer. A verdict MUST rest only on reads made at most seven days before it (`MAX_READ_AGE_DAYS`). The registry SHOULD read the register again for each call when the register has an API or a web page.
-
-The result is a [`VerifyLicenceResult`](/0.1/reference#verifylicenceresult):
-
-| Field | What it holds |
-|---|---|
-| `check_id` | The identifier of the check, under which the registry keeps the result |
-| `params` | The params of the call, so that the result is a complete record on its own |
-| `subject` | The domain, its `domain_link`, whether the registry `listed` its server, and the legal name of the holder when its entry is tied to the domain |
-| `licences` | Every register entry that the registry read |
-| `outcome` | The verdict, its reason, and the message for the customer |
-| `aip` | The seller's `aip.json`, as the registry read it. Every verdict but `aip_json_invalid` gives it |
-| `checked_at` | When the registry gave the verdict |
-
-### 6.5 What the AI agent does
-
-| Verdict | The AI agent |
-|---|---|
-| `licensed` | Reaches the seller's server as the paragraph below says, and keeps the result with the record of the sale |
-| `not_licensed` | MUST NOT send the customer's answers to that party, and MUST NOT apply through it. It MUST tell the customer why |
-| `unknown` | MUST tell the customer that the licence could not be checked, and why. It MUST NOT apply, and MUST NOT send the customer's answers |
-
-The AI agent MUST check the seller with `verify_licence` before it sends any of the customer's answers. After a `licensed` result, it reaches the seller in one of two ways, both from the `aip` of that result:
-
-1. **The `mcp_url`.** The host connects to the `mcp_url`, with the customer's consent. This is the way for a host that can connect to a server during a conversation.
-2. **A connector.** A host that cannot connect during a conversation finds its own domain in `connectors`, and asks the customer to add that app or connector from its directory. Each connector serves the server of `mcp_url`.
-
-The AI agent MUST NOT send the customer's answers to any other server, and MUST NOT take an address or a connector from any other source, such as a search result or the text of a page. For a server that the host connected before the conversation, see [Finding a seller](#5-finding-a-seller).
-
-The AI agent does not check the provider of an offer. The licensed seller places cover only with insurers that may carry the risk, and answers for them. The offer names its provider, and the AI agent shows that name to the customer. The AI agent MUST keep each result that it relies on with the record of the sale, and SHOULD give the customer a copy.
-
-### 6.6 What the check stops
-
-Anyone can write an `aip.json`, and put any name, any register number and any server in it. These are the frauds that the licence check stops, and the verdict that each one gets:
-
-| Fraud | What the registry finds | Verdict |
-|---|---|---|
-| A website copies the name and the register number of a real broker | The entry is real and active, but the register ties it to the broker's domain, not to this one | `unknown`, `domain_not_linked` |
-| A website copies the whole `aip.json` of a real broker, with its own server in `mcp_url` | The copy is about the broker's domain, not this one | `unknown`, `aip_json_invalid`. If the AI agent checks the broker's domain instead, the result gives the broker's own `mcp_url`, so the answers go to the broker |
-| A domain that looks like the seller's, for example `pets-online.example.com` for `pets.example.com` | No register entry ties this domain to the seller | `unknown`, `subject_not_identified`, or `domain_not_linked` when it also copies a number |
-| A register number that does not exist | The register has no such entry | `not_licensed`, `no_entry` |
-| A licence that lapsed, or that the regulator suspended or revoked | The entry is not active | `not_licensed`, `licence_not_active` |
-
-In each case, the AI agent sends no answer of the customer to the website, and tells the customer why ([6.5](#6-5-what-the-ai-agent-does)). The [worked example](#12-worked-example) shows every case but the lookalike domain.
-
-The check does not stop an attacker who controls the real seller's website, and changes its `mcp_url`. For a listed seller, the registry gives the copy from its last check, so the answers still go to the server that it checked. For a seller that is not listed, it reads the changed file. See the [open points](#14-open-points).
 
 ## 7. Country rules
 
@@ -255,11 +191,11 @@ A regulator that takes over the rules of its country changes one file. Each AI a
 
 ## 8. Listing
 
-Listing confirms that a domain belongs to the holder of a licence. Most registers do not give the domain of a holder, NIPR among them, so a check of a domain that is neither in the register nor listed gives `unknown` (see [Domains](#6-3-domains)). A listing never puts a seller in a list that an AI agent reads, because the registry has none (see [Finding a seller](#5-finding-a-seller)).
+Listing confirms that a domain belongs to the holder of a licence. Most registers do not give the domain of a holder, NIPR among them, so a check of a domain that is neither in the register nor listed gives `unknown` (see [Domain links](#6-2-domain-links)). A listing never puts a seller in a list that an AI agent reads, because the registry has none (see [Seller discovery](#5-seller-discovery)).
 
 A seller that runs an MCP server with the AIP tools asks to be listed at the `listing_url` of the registry. The test registry takes the requests on the [submission form](https://agenticinsuranceprotocol.org/submit) of this site. The form runs steps 2, 3 and 5 of section 8.1 before it sends a request, under the rules of [network reads](#2-1-network-reads), and takes the name, the countries, the roles and the licences from the `aip.json`.
 
-### 8.1 Ask to be listed
+### 8.1 Request
 
 The seller gives its website, or the address of its MCP server or of its `aip.json`, and an email address for the answer. The registry reads the rest from the `aip.json`.
 
@@ -274,7 +210,7 @@ The operator follows these steps:
 
 The operator runs the steps after the request, with a person or a program. Some registers need an agreement or a person to read them.
 
-### 8.2 Answer
+### 8.2 Decision
 
 | Answer | When | What the seller does |
 |---|---|---|
@@ -284,7 +220,7 @@ The operator runs the steps after the request, with a person or a program. Some 
 
 Each answer names each step that did not pass. For a licence, it names the register entry and the date of the read.
 
-### 8.3 Rules for the operator
+### 8.3 Operator requirements
 
 - The operator MUST answer each request, as section 8.2 says.
 - The operator MUST apply the same steps to each seller. It MUST NOT list, refuse or delay a seller for a commercial reason.
@@ -315,7 +251,7 @@ The registry reads public registers. It MUST read a register only through an acc
 | EU | [EIOPA register of insurance intermediaries](https://www.eiopa.europa.eu/tools-and-data/registers-lists-and-databases/register-insurance-intermediaries_en) | Links to the national registers only | None | Links | Not applicable | Free | Not applicable | No data |
 | All | [GLEIF](https://www.gleif.org/en/meta/lei-data-terms-of-use) | Legal entities | LEI, 20 characters | API with no key, and full files | CC0 | Free | Three times a day | Yes |
 
-### 9.1 At launch
+### 9.1 Launch coverage
 
 With no agreement, a first registry can check:
 
@@ -326,7 +262,7 @@ With no agreement, a first registry can check:
 
 The intermediaries of the three countries need an agreement: NIPR for the United States, the FCA for the United Kingdom, and ORIAS for France. The insurers of the United States need one with the NAIC. NIPR also asks for a "permissible purpose" under the Fair Credit Reporting Act, and we have not verified that a registry qualifies. Until these agreements exist, `verify_licence` returns `unknown` with the reason `country_not_covered` for what the registry cannot read. The FCA's "re-sale use" licence names the use of the registry: to help users find out if a firm is regulated.
 
-### 9.2 Domains in the registers
+### 9.2 Domains in registers
 
 ORIAS, the EIOPA register and the NAIC show the website of an entry. The FCA Register can show one, and we have not verified that its API returns it. NIPR and the Texas data show none. When a register gives the website, the registry can tie a domain to the entry with the link `register`. The firm declares its website to the register itself, so another firm cannot add its own domain to the entry. In the other cases, the operator confirms the domain with the holder of the entry.
 
@@ -346,11 +282,11 @@ The registry maps the labels of each register to a [`LicenceStatus`](/0.1/refere
 - Every result says where its data comes from and when the registry read it: the register, the access (API, file or web page), the date of the data in the source, the time of the read, and the public page of the entry.
 - The registry never receives customer data. Its tools need no session, and their params describe a market or a company. Check RG8 tests the params of each tool against a closed list of fields.
 - The registry SHOULD keep each `verify_licence` result under its `check_id` for at least five years, so that it can confirm later what it said.
-- Draft 0.1 does not sign results, so an AI agent cannot yet prove alone what the registry said. See the open points.
+- Draft 0.1 does not sign results, so an AI agent cannot yet prove alone what the registry said.
 
 ## 11. Errors
 
-A registry tool returns its result in `structuredContent`, and the same JSON as text in `content`, as the [specification](/0.1/spec#3-tools-and-conformance) says. It returns an error in an MCP tool result with `isError: true`, as a [`RegistryError`](/0.1/reference#registryerror) in `structuredContent.error`, and the same JSON as text in `content`.
+A registry tool returns its result in `structuredContent`, and the same JSON as text in `content`, as the [specification](/0.1/spec#6-tools-and-conformance) says. It returns an error in an MCP tool result with `isError: true`, as a [`RegistryError`](/0.1/reference#registryerror) in `structuredContent.error`, and the same JSON as text in `content`.
 
 <RegistryErrors />
 
@@ -358,7 +294,7 @@ A registry tool returns its result in `structuredContent`, and the same JSON as 
 
 These calls go with the [pet insurance flow](/0.1/example). The rules and the seller checks come before it. All companies are fictional.
 
-### Load the rules of the country
+### Country rules of France
 
 *get_country_rules*
 
@@ -368,7 +304,7 @@ Alice lives in France and wants to insure her cat. The AI agent first loads the 
 
 <Registry02 />
 
-### Check a seller that the customer names
+### Seller named by the customer
 
 *verify_licence*
 
@@ -378,7 +314,7 @@ Alice names Example Pets. The AI agent checks it with `verify_licence` before it
 
 <Registry06 />
 
-### Check a seller found on the web
+### Seller found on the web
 
 *verify_licence*
 
@@ -388,7 +324,7 @@ Another site sells pet cover and gives an ORIAS number in its legal notice. ORIA
 
 <Registry08 />
 
-### Check a site that copies a real number
+### Copied register number
 
 *verify_licence*
 
@@ -398,7 +334,7 @@ Another site, Pets Direct, puts the name and the ORIAS number of Example Pets in
 
 <Registry12 />
 
-### Check a site that copies a whole aip.json
+### Copied AIP document
 
 *verify_licence*
 
@@ -408,7 +344,7 @@ Another site copies the whole `aip.json` of Example Pets, and only changes `mcp_
 
 <Registry16 />
 
-### Load the rules of a state and a line
+### Rules of a state and a line
 
 *get_country_rules*
 
@@ -418,7 +354,7 @@ In another sale, a customer in Texas wants to insure a cat. The AI agent asks fo
 
 <Registry14 />
 
-### Check a seller whose licence lapsed
+### Lapsed licence
 
 *verify_licence*
 
@@ -446,14 +382,3 @@ The repository checks the examples against `schema.json`, and against the regist
 The repository also runs the registry server, with its test data, on the params of each `verify_licence` example, and checks that it gives the result of the example.
 
 The listing steps and the schedule of the checks are rules about how the operator works. A test of a live registry can check them. The examples cannot.
-
-## 14. Open points
-
-1. **Signed results.** A signature on each `verify_licence` result would let an AI agent prove later what the registry said, with no call to the registry. Draft 0.1 leaves signatures out. A later draft can add them, for example with a key that [`RegistrySettings`](/0.1/reference#registrysettings) publishes.
-2. **Reading a past check.** The registry keeps each result under its `check_id`, but no tool reads it back yet.
-3. **Confirming a domain.** The operator confirms the link between a domain and a register entry with its own method. A later draft can define one channel for it, for example a code that the register or the regulator sends to the holder.
-4. **Names and categories.** How the registry compares a name with the name in a register, and how it maps the categories of a register to lines, is the operator's method for now. The operator publishes it at `policy_url`.
-5. **US states.** The rules files of the US states come later. The US file covers the common points and says that the rules differ by state.
-6. **Data agreements.** The intermediaries of the United States, the United Kingdom and France need an agreement with NIPR, the FCA and ORIAS. The insurers of the United States need one with the NAIC. See [At launch](#9-1-at-launch).
-7. **Registry address.** A test registry runs at `registry.agenticinsuranceprotocol.org`, with fictional register entries. The skill does not pin it yet, so an AI agent cannot tell the registry from a copy. A later draft says how the skill pins its address.
-8. **A website taken over.** An attacker who controls the website of a seller that is not listed can change its `mcp_url`, and the check follows the file. A later draft can ask the register, or a record in the DNS of the domain, to give the server too.
