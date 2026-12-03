@@ -16,7 +16,7 @@ Enter
 Sleep 6s
 Show
 Sleep 1s
-Type "Hi! I'd like pet insurance for my cat Miso, a female European shorthair, born 1 April 2023, spayed, indoor only, not insured today. We live in Lyon, 69003, France. Can you get me a quote from Example Pets (examplepets.vercel.app)?"
+Type "Hi! I'd like pet insurance for my cat Miso, a female European shorthair, born 1 April 2023, spayed, indoor only, not insured today. We live in Lyon, 69003, France. Can you get me a quote from Example Pets (aip-example-pets.vercel.app)?"
 Sleep 1s
 Enter
 Wait+Screen@300s /requests your input/

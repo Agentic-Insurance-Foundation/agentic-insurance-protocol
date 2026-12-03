@@ -5,7 +5,7 @@ export const SANDBOX_HREF = "/sandbox";
 export const SANDBOX_REGISTRY_URL =
   process.env.NEXT_PUBLIC_SANDBOX_REGISTRY_URL ?? (DEV ? "http://localhost:4300/mcp" : "https://registry.sandbox.agenticinsuranceprotocol.org/mcp");
 
-const SANDBOX_ORIGIN = process.env.NEXT_PUBLIC_SANDBOX_ORIGIN ?? (DEV ? "http://{label}.example.localhost:4100" : "https://example{label}.vercel.app");
+const SANDBOX_ORIGIN = process.env.NEXT_PUBLIC_SANDBOX_ORIGIN ?? (DEV ? "http://{label}.example.localhost:4100" : "https://aip-example-{label}.vercel.app");
 
 export function sandboxOrigin(label: string): string {
   return new URL(SANDBOX_ORIGIN.replaceAll("{label}", label)).origin;
