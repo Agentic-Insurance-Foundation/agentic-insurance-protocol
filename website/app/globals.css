@@ -97,6 +97,48 @@
       transform: translateY(6px);
     }
   }
+
+  /* The confirmation form of a sale: a pointer ticks the box, then presses Accept, and the form says that the customer accepted. */
+  --animate-form-tap-box: form-tap 700ms ease-out calc(var(--delay, 0s) + 700ms) both;
+  --animate-form-box: form-check 150ms ease-out calc(var(--delay, 0s) + 1000ms) both;
+  --animate-form-tap-accept: form-tap 700ms ease-out calc(var(--delay, 0s) + 1600ms) both;
+  --animate-form-accept: form-accept 150ms ease-out calc(var(--delay, 0s) + 1900ms) both;
+  --animate-form-done: sale-in 300ms ease-out calc(var(--delay, 0s) + 2300ms) both;
+
+  @keyframes form-tap {
+    0% {
+      opacity: 0;
+      transform: translate(10px, 10px);
+    }
+    40% {
+      opacity: 1;
+      transform: translate(0, 0) scale(1);
+    }
+    55% {
+      transform: scale(0.8);
+    }
+    75% {
+      opacity: 1;
+      transform: scale(1);
+    }
+    100% {
+      opacity: 0;
+    }
+  }
+
+  @keyframes form-check {
+    from {
+      background-color: var(--color-canvas);
+      color: transparent;
+    }
+  }
+
+  @keyframes form-accept {
+    from {
+      background-color: var(--color-canvas);
+      color: var(--color-ink);
+    }
+  }
 }
 
 @layer base {
