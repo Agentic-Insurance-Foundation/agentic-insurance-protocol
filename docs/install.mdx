@@ -1,7 +1,7 @@
 ---
 title: "Install AIP"
 sidebarTitle: "Install"
-description: "The install steps for an AI agent: the AIP skill and the registry to buy insurance, or the MCP server of a seller."
+description: "The install steps for an AI agent: the registry, which also serves the AIP skill, to buy insurance, or the MCP server of a seller."
 ---
 
 These steps are for an AI agent whose user asked it to install AIP. AIP has two parts. Do the part that your user asked for. When it is not clear, ask your user.
@@ -11,7 +11,15 @@ These steps are for an AI agent whose user asked it to install AIP. AIP has two 
 
 ## Registry
 
-1. Install the AIP skill for all the projects of your user:
+1. Add the AIP registry to your MCP servers, for all the projects of your user. It is a remote MCP server over HTTP, named `aip-registry`, at `https://registry.agenticinsuranceprotocol.org/mcp`. In Claude Code, run:
+
+   ```bash
+   claude mcp add --transport http --scope user aip-registry https://registry.agenticinsuranceprotocol.org/mcp
+   ```
+
+   In another AI agent, add the server to your own MCP configuration.
+
+2. The registry also serves the AIP skill, through the MCP Skills extension. When your app loads skills from MCP servers, it gets the skill from the registry, and keeps it up to date, so skip to step 3. Otherwise, install the AIP skill for all the projects of your user:
 
    <CodeGroup>
    ```bash npx
@@ -31,17 +39,9 @@ These steps are for an AI agent whose user asked it to install AIP. AIP has two 
    ```
    </CodeGroup>
 
-   Use the package manager that your user has. The skills CLI finds the AI agent that runs it, and installs the skill for that AI agent.
+   Use the package manager that your user has. The skills CLI finds the AI agent that runs it, and installs the skill for that AI agent. When you are not sure that your app loads skills over MCP, install it: the same skill twice does no harm.
 
-2. Add the AIP registry to your MCP servers, for all the projects of your user. It is a remote MCP server over HTTP, named `aip-registry`, at `https://registry.agenticinsuranceprotocol.org/mcp`. In Claude Code, run:
-
-   ```bash
-   claude mcp add --transport http --scope user aip-registry https://registry.agenticinsuranceprotocol.org/mcp
-   ```
-
-   In another AI agent, add the server to your own MCP configuration.
-
-3. Tell your user what you installed, and ask them to restart you, so that you load the registry tools.
+3. Tell your user what you installed, and ask them to restart you, so that you load the registry tools and the skill.
 
 The registry is a test registry with fictional data. The [AIP skill](/0.1/skill) gives the skill and the rules of each country.
 
