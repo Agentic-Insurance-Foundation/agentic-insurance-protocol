@@ -7,6 +7,7 @@ import { SiteHeader } from "@/components/site-header";
 import { DESCRIPTION, OG_IMAGE, SITE_NAME, SITE_URL } from "@/lib/site";
 import "./tokens.css";
 import "./globals.css";
+import "./design/reference-tokens.css";
 
 const sans = localFont({
   src: [
@@ -14,6 +15,17 @@ const sans = localFont({
     { path: "./fonts/IBMPlexSans-Italic-Variable.woff2", weight: "100 700", style: "italic" },
   ],
   variable: "--font-plex-sans",
+  display: "swap",
+});
+const ronzino = localFont({
+  src: [
+    { path: "./design/fonts/Ronzino-Regular.woff2", weight: "400", style: "normal" },
+    { path: "./design/fonts/Ronzino-Medium.woff2", weight: "500", style: "normal" },
+    { path: "./design/fonts/Ronzino-Bold.woff2", weight: "700", style: "normal" },
+    { path: "./design/fonts/Ronzino-Oblique.woff2", weight: "400", style: "italic" },
+    { path: "./design/fonts/Ronzino-MediumOblique.woff2", weight: "500", style: "italic" },
+  ],
+  variable: "--font-ronzino",
   display: "swap",
 });
 const mono = localFont({
@@ -39,7 +51,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={`${sans.variable} ${mono.variable}`}>
+    <html lang="en" className={`${sans.variable} ${ronzino.variable} ${mono.variable}`}>
       <body>
         <a
           className="absolute -top-15 left-3 z-100 rounded-sm bg-ink px-3 py-2 text-14/6.5 text-canvas focus:top-3 [body:has([data-gate])_&]:hidden"

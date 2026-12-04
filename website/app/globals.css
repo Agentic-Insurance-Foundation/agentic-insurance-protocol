@@ -10,6 +10,7 @@
   --color-ink-muted: var(--ink-muted);
   --color-ink-subtle: var(--ink-subtle);
   --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
   --color-focus: var(--focus);
   --color-selection: var(--selection);
   --color-positive: var(--positive);
@@ -28,6 +29,7 @@
   --radius-*: initial;
   --radius-sm: var(--radius-sm);
   --radius-md: var(--radius-md);
+  --radius-lg: var(--radius-lg);
 
   --breakpoint-*: initial;
   --breakpoint-sm: 641px;
@@ -35,7 +37,7 @@
 }
 
 @theme {
-  --font-sans: var(--font-plex-sans), -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+  --font-sans: var(--font-ronzino), var(--font-plex-sans), -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
   --font-mono: var(--font-plex-mono), ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 
   --text-*: initial;
@@ -151,7 +153,7 @@
   h2,
   h3,
   h4 {
-    font-weight: 600;
+    font-weight: 500;
     text-wrap: balance;
   }
 

@@ -1,5 +1,9 @@
 import Link from "next/link";
+import { CountryGlobe } from "@/components/design/country-globe";
+import { IllustrationSurface } from "@/components/design/illustration-surface";
+import { LaunchPartners } from "@/components/design/launch-partners";
 import { ExplainerVideo } from "@/components/home/explainer-video";
+import { Safeguards, type Safeguard } from "@/components/home/safeguards";
 import {
   SaleStepper,
   type Party,
@@ -17,22 +21,6 @@ import { EVALUATION_HREF, BUILDING_BLOCKS_HREF, JOIN_HREF, PARTNER_EMAIL, REGIST
 import { button, label } from "@/lib/ui";
 import { type RegistryToolName, type VerifyLicenceResult } from "@spec/registry";
 import type { ToolName } from "@spec/schema";
-
-const OWNERS = [
-  {
-    step: "Write the rules that AI agents follow in a country",
-    owner: "The AIP maintainers today. The regulator can review and endorse them.",
-    proof: "The version of the rules file",
-  },
-  {
-    step: "Find a seller and check its licence for the customer",
-    owner: "The AI agent, through the registry. The AIP maintainers run the registry today, and an independent body runs it later.",
-    proof: "The answer of the registry",
-  },
-  { step: "Advise, give the documents, quote and sell", owner: "The licensed seller, through its tools", proof: "The seller's record of the sale" },
-  { step: "Confirm each answer of the declaration, before the price", owner: "The customer, in a form that their AI app shows", proof: "Their confirmation, which the seller keeps" },
-  { step: "Sign and pay", owner: "The customer, on the seller's site. The AI agent never commits.", proof: "What they bought, and the AI agent that took part, kept by the seller" },
-];
 
 const FCA_AGENTS_HREF = "https://www.fca.org.uk/consumers/using-personal-ai-agents";
 
@@ -396,10 +384,8 @@ const AUDIENCES = [
     name: "People and companies who buy insurance",
     gain: "Buy the right product, from a licensed seller, at a real price, with the answers that you confirmed",
     points: [
-      { lead: "Buy only from an authorised seller.", text: "Your AI agent checks the seller in the public register before it shares anything about you." },
-      { lead: "See the full offer", text: "with its cover, limits, excess, fees and documents, before you commit." },
-      { lead: "Confirm each answer", text: "yourself, in a form that your AI app shows, before you see a price." },
-      { lead: "Sign and pay on the seller's site,", text: "so no AI agent commits for you, and your card details never reach it." },
+      { lead: "Every sale has the seven safeguards above,", text: "whichever AI agent you use and whichever licensed seller you buy from." },
+      { lead: "Your card details stay on the seller's site.", text: "No AI agent sees them, and none commits for you." },
     ],
   },
   {
@@ -436,39 +422,45 @@ const AUDIENCES = [
   },
 ];
 
-// The safeguards of every sale, each with the section of the specification that makes it a rule.
-const SAFEGUARDS = [
+const SAFEGUARDS: Safeguard[] = [
   {
+    name: "Licensed seller",
     lead: "A licensed seller.",
     text: "The registry checks the seller's licence in the public register of the customer's country before any answer leaves the conversation.",
     href: `${SPEC_HREF}#3-4-licence-verification`,
   },
   {
+    name: "Country rules",
     lead: "The rules of the customer's country.",
     text: "The AI agent loads them before anything else, and follows them for the whole sale.",
     href: `${SPEC_HREF}#2-country-rules`,
   },
   {
+    name: "The seller's content",
     lead: "The seller's content, in full and unchanged.",
     text: "The price, the cover and the documents come from the seller's own tool, never from a web page or from a summary of the AI agent.",
     href: `${SPEC_HREF}#4-3-offers`,
   },
   {
+    name: "Confirmed answers",
     lead: "The customer confirms every answer.",
     text: "In a form that only they fill in, before any price.",
     href: `${SPEC_HREF}#4-2-confirmation`,
   },
   {
+    name: "The customer buys",
     lead: "The customer chooses and buys.",
     text: "On the seller's site, where they sign and pay. The AI agent never commits for them.",
     href: `${SPEC_HREF}#5-purchase`,
   },
   {
+    name: "A record of the sale",
     lead: "A record of the sale.",
     text: "The seller keeps the confirmed answers, the offer and the documents, and the AI agent keeps a copy for the customer.",
     href: `${SPEC_HREF}#5-purchase`,
   },
   {
+    name: "Tested in each country",
     lead: "Tested in each country.",
     text: "Each rule has test cases in the evaluation, and an AI agent that misses the score of a country does not buy insurance through AIP there.",
     href: EVALUATION_HREF,
@@ -570,20 +562,19 @@ const points = "mt-2 grid";
 const point = "border-t py-3 text-15 text-ink-muted";
 const columnLink = "mt-2 justify-self-start font-medium";
 const note = "mt-6 max-w-measure text-14/5.5 text-ink-subtle";
-const placeholder =
-  "grid aspect-video place-items-center rounded-md border border-dashed border-line-control bg-surface p-6 text-center text-14/6.5 text-ink-subtle";
 
 function Points({ items, aligned = false }: { items: { lead: string; text: string }[]; aligned?: boolean }) {
   return (
     <ul className={aligned ? `${points} row-span-2 grid-rows-subgrid gap-0` : points}>
       {items.map((item) => (
         <li key={item.lead} className={point}>
-          <strong className="font-semibold text-ink">{item.lead}</strong> {item.text}
+          <strong className="font-medium text-ink">{item.lead}</strong> {item.text}
         </li>
       ))}
     </ul>
   );
 }
+
 
 export default function Home() {
   return (
@@ -592,9 +583,8 @@ export default function Home() {
         <p className={label}>Draft 0.1 · US, UK, France</p>
         <h1 className={heroTitle}>{TAGLINE}</h1>
         <p className={lede}>
-          People already ask AI agents to buy insurance, and nothing tells those AI agents how to follow its rules. With AIP, the AI agent
-          checks the seller&apos;s licence and takes the seller&apos;s own price, and the customer confirms each answer, then signs and pays on the
-          seller&apos;s site. It is a first version, a starting point for the industry and regulators to shape together.
+          People already ask AI agents to buy insurance. With AIP, the AI agent checks the seller&apos;s licence and takes the seller&apos;s own
+          price, and the customer confirms each answer, then signs and pays on the seller&apos;s site.
         </p>
         <div className={actions}>
           <a className={button({ primary: true })} href={SPEC_HREF}>
@@ -610,54 +600,36 @@ export default function Home() {
         <SectionHead title="Why it exists">
           <p>
             AI agents now open insurers&apos; websites, fill in the forms and get quotes for the people they serve. Meta launched Muse in September,
-            and Instinct, OpenAI Dots and Claude Duet followed. Insurance is a regulated market, and in each country a regulator decides who may sell,
-            who may advise, which documents the customer reads before they commit and what they must confirm. Those rules apply to a sale through
-            an AI agent too, and nothing yet tells the AI agent how to follow them. The sale is complex, and AI agents make mistakes. One can pick
-            a site with no licence in the customer&apos;s state, show a price read on a page, or write &ldquo;new&rdquo; for a used car, and the
-            answers bind the contract. When a claim comes, nobody can show who wrote them.
+            and Instinct, OpenAI Dots and Claude Duet followed. Each insurer answers alone: Insurify blocked Muse and then opened a gateway with
+            rules of its own, Kin opened its site to AI agents, and Lemonade built its own platform for them. An AI agent meets different rules at
+            each insurer, and the consumer gets different protections at each seller.
           </p>
           <p>
-            Each insurer answers alone. Insurify blocked Muse, then opened a gateway with rules of its own. Kin opened its site to AI agents, and
-            Lemonade built its own platform for them. An insurer can block AI agents, let them in with no rules, or write rules of its own, and none
-            of these works in a regulated market. A block turns away customers who chose an AI agent. An open site takes sales without clear
-            consumer protections, which exposes the insurer to complaints and enforcement. Rules that each insurer writes for itself give
-            consumers different protections at each seller, and leave the practical rules to be set after the fact, through enforcement actions. With the three side by side
-            in one market, an AI agent meets different rules at each insurer.
-          </p>
-          <p>
-            We think shared rules, agreed up front, would protect consumers and give carriers more confidence and a lower compliance risk.
-            Regulators have started to warn consumers: in November 2026 the FCA{" "}
-            <a href={FCA_AGENTS_HREF}>told people who use personal AI agents</a> to check that a firm is authorised, to check each purchase
-            before they approve it, and never to give an AI agent their bank details. Those checks fall on the consumer. So we built the <strong>Agentic Insurance Protocol</strong>,
-            or AIP, a first version intended to start that discussion between the industry and regulators. AIP needs no new law. It writes down
-            the rules of each country with their sources, and a regulator can review and endorse them. In AIP, the sale runs those checks for the
-            consumer: every sale goes through a licensed seller whose licence the AI agent checks, the AI agent never commits, and the buyer
-            confirms each answer before any price. AIP works alongside{" "}
-            <a href="https://personalagentprotocol.org">PAP</a>, which tells the seller which AI agent calls, and AIP adds what the law lets that
-            AI agent do.
+            In November 2026 the FCA <a href={FCA_AGENTS_HREF}>told people who use personal AI agents</a> to check that a firm is authorised, to
+            check each purchase before they approve it, and never to give an AI agent their bank details. The <strong>Agentic Insurance Protocol</strong>{" "}
+            puts those checks into the sale. It writes down the rules of each country with their sources, for regulators to review and endorse, and
+            needs no new law. It works alongside <a href="https://personalagentprotocol.org">PAP</a>, which tells the seller which AI agent calls.
           </p>
         </SectionHead>
-        <ol className="mb-8 border-t border-ink">
-          {OWNERS.map((item, index) => (
-            <li
-              key={item.step}
-              className="grid grid-cols-[minmax(0,5fr)_minmax(0,4fr)_minmax(0,3fr)] gap-x-8 gap-y-3 border-b py-6 max-lg:grid-cols-2 max-sm:grid-cols-1"
-            >
-              <h3 className="flex gap-3 text-title-4 max-lg:col-span-full">
-                <span className="font-mono font-medium text-ink-subtle">{index + 1}</span>
-                {item.step}
-              </h3>
-              <div>
-                <p className={`${label} mb-1`}>Owner</p>
-                <p className="text-ink-muted">{item.owner}</p>
-              </div>
-              <div>
-                <p className={`${label} mb-1`}>Proof</p>
-                <p className="text-ink-muted">{item.proof}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
+      </Section>
+
+      <Section id="how">
+        <SectionHead title="How a sale works">
+          <p>
+            Three sales, one in each country of draft 0.1, each in the five parts of a sale in the specification: country rules, verification,
+            quoting, confirmation and purchase. Alice insures her cat in Texas, as in the video. In the United Kingdom, Sam compares two sellers,
+            and the AI agent must not rank their offers. In France, a site copies the licence number of a real broker, so the AI agent stops
+            before it sends any data. <a href={`${SKILL_HREF}#what-the-ai-agent-does`}>Read each step of the skill</a>, or{" "}
+            <a href={`${SPEC_HREF}#1-4-sale-flow`}>every call of a sale</a>.
+          </p>
+        </SectionHead>
+        <SaleStepper sales={sales()} />
+        <div className="mt-8 flex flex-wrap items-center justify-between gap-4">
+          <p className="text-14/5.5 text-ink-subtle">Each proof names who did the step, and the version of the rules that applied.</p>
+          <Link className={button()} href="/sandbox">
+            Run a sale in the sandbox
+          </Link>
+        </div>
       </Section>
 
       <Section id="safeguards">
@@ -667,58 +639,7 @@ export default function Home() {
             and each AI agent stays responsible for its own obligations.
           </p>
         </SectionHead>
-        <ol className={columns(2)}>
-          {SAFEGUARDS.map((safeguard, index) => (
-            <li key={safeguard.lead} className={`${column} grid-cols-[auto_1fr] gap-x-3`}>
-              <span className="font-mono font-medium text-ink-subtle">{index + 1}</span>
-              <p className="text-ink-muted">
-                <strong className="font-semibold text-ink">{safeguard.lead}</strong> {safeguard.text}{" "}
-                <a className="whitespace-nowrap" href={safeguard.href}>
-                  {"link" in safeguard ? safeguard.link : "The rule"}
-                </a>
-              </p>
-            </li>
-          ))}
-        </ol>
-      </Section>
-
-      <Section id="who">
-        <SectionHead title="Built for buyers, insurers, AI agents and regulators">
-          <p>
-            A buyer gets the full offer from a licensed seller. Any licensed seller can take part, any AI agent can load the skill, and any regulator can
-            review and endorse the rules of its market.
-          </p>
-        </SectionHead>
-        <ul className={columns(2)}>
-          {AUDIENCES.map((audience) => (
-            <li key={audience.name} className={column}>
-              <h3 className="text-title-3">{audience.name}</h3>
-              <p className={gain}>{audience.gain}</p>
-              <Points items={audience.points} />
-            </li>
-          ))}
-        </ul>
-      </Section>
-
-      <Section id="partners" split>
-        <SectionHead title="Launch partners" split>
-          <p>
-            AIP is open source. Every participant can contribute to the dialogue and to its development, and the goal is that regulators take
-            ownership of it. The launch partners meet on an agreed cadence to discuss how the protocol changes.
-          </p>
-          <div className={actions}>
-            <Link className={button({ primary: true })} href={JOIN_HREF}>
-              Become a launch partner
-            </Link>
-          </div>
-        </SectionHead>
-        <div>
-          <div className={placeholder}>[partner logos, same size, alphabetical order]</div>
-          <p className={note}>
-            Launch partners support the discussion on common rules for AI agents in insurance. Being listed does not mean an endorsement of the
-            protocol or of any product, a commercial relationship, or a joint launch between the listed organisations.
-          </p>
-        </div>
+        <Safeguards items={SAFEGUARDS} />
       </Section>
 
       <Section id="blocks">
@@ -732,7 +653,7 @@ export default function Home() {
         <ul className={columns(2)}>
           {PARTS.map((part) => (
             <li key={part.name} className={column}>
-              <p className="text-label text-ink-muted uppercase">{part.who}</p>
+              <p className="text-label text-ink-subtle">{part.who}</p>
               <h3 className="-mt-1 text-title-3">{part.name}</h3>
               <p className="text-ink-muted">{part.text}</p>
               {part.tools.length > 0 && (
@@ -748,14 +669,19 @@ export default function Home() {
             </li>
           ))}
         </ul>
-        <h3 className="mt-16 mb-2 text-title-3">The rules of each country</h3>
-        <p className="mb-6 max-w-measure text-ink-muted">
-          Each country has its own rules, in a file of the skill. In the United States, a state can add a file of its own, and a line such as
-          pet insurance adds its own rules. The AI agent loads each file that applies, and follows the law of the customer&apos;s country, where
-          the customer lives and where the insured good is, whatever the seller&apos;s country. Draft 0.1 has the rules of three countries, and
-          of pet insurance in the United States. Outside them, the AI agent tells the customer that AIP does not support their country yet.
-        </p>
-        <ul className={columns(3)}>
+        <IllustrationSurface className="mt-16 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center gap-8 rounded-lg p-8 max-lg:grid-cols-1 max-sm:p-6">
+          <div className="grid gap-3">
+            <h3 className="text-title-2">The rules of each country</h3>
+            <p className="text-ink-muted">
+              Each country has its own rules, in a file of the skill. In the United States, a state can add a file of its own, and a line such as
+              pet insurance adds its own rules. The AI agent loads each file that applies, and follows the law of the customer&apos;s country, where
+              the customer lives and where the insured good is, whatever the seller&apos;s country. Outside the three countries of draft 0.1, the AI
+              agent tells the customer that AIP does not support their country yet.
+            </p>
+          </div>
+          <CountryGlobe />
+        </IllustrationSurface>
+        <ul className={`${columns(3)} mt-12`}>
           {COUNTRIES.map((country) => (
             <li key={country.code} className={`${column} row-span-5 grid-rows-subgrid`}>
               <h4 className="text-18">{country.name}</h4>
@@ -767,27 +693,23 @@ export default function Home() {
             </li>
           ))}
         </ul>
-        <p className={note}>
-          In the United Kingdom, the FCA&apos;s <a href={FCA_AGENTS_HREF}>advice to consumers who use personal AI agents</a> asks consumers to
-          make these checks themselves: an authorised firm, a check before each approval, and no bank details given to the AI agent. In AIP the
-          sale makes them: the AI agent checks the seller in the Financial Services Register before it sends any answer, the customer confirms
-          each answer before any price, then signs and pays on the seller&apos;s site, and bank details never reach the AI agent.
-        </p>
       </Section>
 
-      <Section id="example">
-        <SectionHead title="From discovery to the contract">
+      <Section id="who">
+        <SectionHead title="Who it's for">
           <p>
-            Three sales, one in each country of draft 0.1, each in the five parts of a sale in the specification: country rules, verification,
-            quoting, confirmation and purchase. Alice insures her cat in Texas, as in the video. In the United Kingdom, Sam compares two sellers,
-            and the AI agent must not rank their offers. In France, a site copies the licence number of a real broker, so the AI agent stops
-            before it sends any data.{" "}
-            <a href={`${SKILL_HREF}#what-the-ai-agent-does`}>Read each step of the skill</a>, or{" "}
-            <a href={`${SPEC_HREF}#1-4-sale-flow`}>every call of a sale</a>.
+            Any licensed seller can take part, any AI agent can load the skill, and any regulator can review and endorse the rules of its market.
           </p>
         </SectionHead>
-        <SaleStepper sales={sales()} />
-        <p className={note}>Each proof names who did the step, and the version of the rules that applied.</p>
+        <ul className={columns(2)}>
+          {AUDIENCES.map((audience) => (
+            <li key={audience.name} className={column}>
+              <h3 className="text-title-3">{audience.name}</h3>
+              <p className={gain}>{audience.gain}</p>
+              <Points items={audience.points} />
+            </li>
+          ))}
+        </ul>
       </Section>
 
       <Section id="questions">
@@ -797,67 +719,66 @@ export default function Home() {
         <dl className="grid grid-cols-2 gap-x-8 border-t max-sm:grid-cols-1">
           {QUESTIONS.map((item) => (
             <div key={item.question} className="grid content-start gap-1 border-b py-5">
-              <dt className="font-semibold">{item.question}</dt>
+              <dt className="font-medium">{item.question}</dt>
               <dd className="m-0 text-ink-muted">{item.answer}</dd>
             </div>
           ))}
         </dl>
       </Section>
 
-      <Section id="test" split>
-        <SectionHead title="A version in test" split>
+      <Section id="join">
+        <SectionHead title="Get involved">
           <p>
-            An AI agent with the skill, a test registry and a test insurer server gets a quote that follows the protocol. The companies and the data in
-            the test are fictional.
+            AIP is open source, and a draft built in the open. Every participant can shape it, and the goal is that regulators take ownership of it.
           </p>
         </SectionHead>
-        <div className={placeholder}>[Recording of the test run]</div>
-      </Section>
-
-      <Section id="regulators">
-        <SectionHead title="Bring your insurer, your AI agent or your country's rules onto AIP">
-          <p>
-            AIP is a draft, built in the open. The skill gives an AI agent no licence, and only a regulator can say what an AI agent that follows its
-            rules may do.
-          </p>
-          <p>
-            The first rules files, for the United States, the United Kingdom and France, come from the AIP maintainers, and no lawyer or regulator
-            has reviewed them yet. We ask each regulator to review the file of its country, to propose changes, and to endorse it, and we
-            invite insurers, technology providers and consumer representatives to comment on it. Write to us at{" "}
-            <a href={`mailto:${PARTNER_EMAIL}`}>{PARTNER_EMAIL}</a>.
-          </p>
-        </SectionHead>
-        <div className={actions}>
-          <a className={button({ primary: true })} href={SPEC_HREF}>
-            Read the spec
-          </a>
-          <a className={button()} href={`${SKILL_HREF}#your-country-your-rules`}>
-            See the country files
-          </a>
-          <a className={button()} href={`${REPO_URL}/issues/new?template=1-feedback.yml`}>
-            Give feedback
-          </a>
-        </div>
-      </Section>
-
-      <Section id="feedback">
-        <SectionHead title="Shape the draft">
-          <p>The draft changes with what implementers learn. Each link opens a GitHub issue form.</p>
-        </SectionHead>
-        <ul className="grid grid-cols-2 border-t max-sm:grid-cols-1">
-          {ISSUE_FORMS.map((form) => (
-            <li key={form.template} className="grid gap-1 border-b py-4 pr-6">
-              <a className="font-semibold" href={`${REPO_URL}/issues/new?template=${form.template}`}>
-                {form.title}
-              </a>
-              <span className="text-14/5.5 text-ink-subtle">{form.text}</span>
-            </li>
-          ))}
-        </ul>
-        <p className={note}>
-          To report a weakness that could harm a live implementation, use{" "}
-          <a href={`${REPO_URL}/security/advisories/new`}>private vulnerability reporting</a>.
+        <LaunchPartners expanded />
+        <p className={`${note} mb-16`}>
+          Launch partners support the discussion on common rules for AI agents in insurance. Being listed does not mean an endorsement of the
+          protocol or of any product, a commercial relationship, or a joint launch between the listed organisations.
         </p>
+        <ul className={columns(3)}>
+          <li className={column}>
+            <h3 className="text-title-3">Launch partners</h3>
+            <p className="text-ink-muted">
+              The launch partners meet on an agreed cadence to discuss how the protocol changes, and anyone can propose a change on GitHub.
+            </p>
+            <Link className={`${button({ primary: true })} mt-2 justify-self-start`} href={JOIN_HREF}>
+              Become a launch partner
+            </Link>
+          </li>
+          <li className={column}>
+            <h3 className="text-title-3">Regulators</h3>
+            <p className="text-ink-muted">
+              The first rules files come from the AIP maintainers, and no lawyer or regulator has reviewed them yet. We ask each regulator to review
+              the file of its country, propose changes and endorse it. Only a regulator can say what an AI agent that follows its rules may do.
+            </p>
+            <p className="text-ink-muted">
+              Write to us at <a href={`mailto:${PARTNER_EMAIL}`}>{PARTNER_EMAIL}</a>.
+            </p>
+            <a className={columnLink} href={`${SKILL_HREF}#your-country-your-rules`}>
+              See the country files
+            </a>
+          </li>
+          <li className={column}>
+            <h3 className="text-title-3">Shape the draft</h3>
+            <p className="text-ink-muted">The draft changes with what implementers learn. Each link opens a GitHub issue form.</p>
+            <ul className="grid">
+              {ISSUE_FORMS.map((issue) => (
+                <li key={issue.template} className="grid gap-0.5 border-t py-3">
+                  <a className="font-medium" href={`${REPO_URL}/issues/new?template=${issue.template}`}>
+                    {issue.title}
+                  </a>
+                  <span className="text-14/5.5 text-ink-subtle">{issue.text}</span>
+                </li>
+              ))}
+            </ul>
+            <p className="text-14/5.5 text-ink-subtle">
+              To report a weakness that could harm a live implementation, use{" "}
+              <a href={`${REPO_URL}/security/advisories/new`}>private vulnerability reporting</a>.
+            </p>
+          </li>
+        </ul>
       </Section>
     </div>
   );
