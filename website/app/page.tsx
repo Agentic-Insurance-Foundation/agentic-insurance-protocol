@@ -17,7 +17,7 @@ import {
 } from "@/components/home/sale-stepper";
 import { actions, column, columns, Hero, heroTitle, lede, Section, SectionHead } from "@/components/section";
 import { readRepoJson } from "@/lib/repo-files";
-import { EVALUATION_HREF, BUILDING_BLOCKS_HREF, JOIN_HREF, PARTNER_EMAIL, REGISTRY_HREF, REPO_URL, SKILL_HREF, SPEC_HREF, TAGLINE } from "@/lib/site";
+import { EVALUATION_HREF, BUILDING_BLOCKS_HREF, JOIN_HREF, CONTACT_EMAIL, REGISTRY_HREF, REPO_URL, SKILL_HREF, SPEC_HREF, TAGLINE } from "@/lib/site";
 import { button, label } from "@/lib/ui";
 import { type RegistryToolName, type VerifyLicenceResult } from "@spec/registry";
 import type { ToolName } from "@spec/schema";
@@ -754,7 +754,7 @@ export default function Home() {
               the file of its country, propose changes and endorse it. Only a regulator can say what an AI agent that follows its rules may do.
             </p>
             <p className="text-ink-muted">
-              Write to us at <a href={`mailto:${PARTNER_EMAIL}`}>{PARTNER_EMAIL}</a>.
+              Write to us at <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
             </p>
             <a className={columnLink} href={`${SKILL_HREF}#your-country-your-rules`}>
               See the country files

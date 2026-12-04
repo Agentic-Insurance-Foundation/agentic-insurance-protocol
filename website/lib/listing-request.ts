@@ -4,7 +4,7 @@ import { database, queryFailure } from "@/db";
 import { listingRequests } from "@/db/schema";
 import { LISTING_LIMITS, checkableLicences, type ListingState, type ListingTextField, type ListingValues, type ServerCheck } from "@/lib/listings";
 import { checkServer } from "@/lib/server-check";
-import { PARTNER_EMAIL } from "@/lib/site";
+import { CONTACT_EMAIL } from "@/lib/site";
 
 const TEXT_FIELDS = Object.keys(LISTING_LIMITS) as ListingTextField[];
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -37,7 +37,7 @@ export async function requestListing(_state: ListingState, form: FormData): Prom
   const db = database();
   if (!db) {
     console.error("DATABASE_URL is not set, so a listing request was not saved.");
-    return fail(`We could not save your request. Write to ${PARTNER_EMAIL}.`);
+    return fail(`We could not save your request. Write to ${CONTACT_EMAIL}.`);
   }
   try {
     await db.insert(listingRequests).values({
@@ -54,7 +54,7 @@ export async function requestListing(_state: ListingState, form: FormData): Prom
     });
   } catch (error) {
     console.error("A listing request was not saved.", queryFailure(error));
-    return fail(`We could not save your request. Try again, or write to ${PARTNER_EMAIL}.`);
+    return fail(`We could not save your request. Try again, or write to ${CONTACT_EMAIL}.`);
   }
   return { status: "sent" };
 }
