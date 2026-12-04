@@ -43,6 +43,10 @@ export const metadata: Metadata = {
   description: DESCRIPTION,
   openGraph: { siteName: SITE_NAME, title: `${SITE_NAME} (AIP)`, description: DESCRIPTION, url: "/", type: "website", images: [OG_IMAGE] },
   alternates: { canonical: "/" },
+  icons: {
+    icon: { url: "/design/aip-favicon.png", type: "image/png", sizes: "64x64" },
+    apple: { url: "/chestnut-touch-icon.png", type: "image/png", sizes: "180x180" },
+  },
 };
 
 export const viewport: Viewport = {
