@@ -30,6 +30,15 @@ export interface SaleOffer {
   facts: [label: string, value: string][];
 }
 
+export interface SaleForm {
+  kind: "form";
+  from: string;
+  server: string;
+  message: string;
+  answers: [label: string, value: string][];
+  confirm: string;
+}
+
 export interface SaleOffers {
   kind: "offers";
   offers: SaleOffer[];
@@ -37,10 +46,10 @@ export interface SaleOffers {
 
 export interface SaleStep {
   title: string;
-  kicker?: string;
+  section?: { label: string; href: string };
   text: string;
   checks?: string[];
-  chat: (SaleMessage | SaleCall | SaleOffers)[];
+  chat: (SaleMessage | SaleCall | SaleOffers | SaleForm)[];
   owner: string;
   proof: string;
   seller?: string;
@@ -58,6 +67,7 @@ export interface Sale {
 
 const NEW = "animate-sale-in motion-reduce:animate-none";
 const ENTRY_DELAY_MS = 500;
+const FORM_MS = 3000;
 const LOG_PADDING = 16;
 
 function withCode(text: string): ReactNode[] {
@@ -113,11 +123,11 @@ export function SaleStepper({ sales }: { sales: Sale[] }) {
       element.scrollTo({ top: Math.min(edges(first).top, edges(last).bottom) });
       return;
     }
-    const timers = fresh.map((entry, order) =>
+    const timers = fresh.map((entry) =>
       window.setTimeout(() => {
         const { top, bottom } = edges(entry);
-        element.scrollTo({ top: Math.min(top, bottom), behavior: "smooth" });
-      }, order * ENTRY_DELAY_MS),
+        element.scrollTo({ top: "form" in entry.dataset ? bottom : Math.min(top, bottom), behavior: "smooth" });
+      }, Number(entry.dataset.delay ?? 0)),
     );
     return () => timers.forEach((timer) => window.clearTimeout(timer));
   }, [saleIndex, stepIndex]);
@@ -147,9 +157,16 @@ export function SaleStepper({ sales }: { sales: Sale[] }) {
 
   const entries = sale.steps
     .slice(0, stepIndex + 1)
-    .flatMap((item, index) =>
-      item.chat.filter((entry) => !(entry.kind === "call" && entry.quiet)).map((entry, order) => ({ entry, item, index, order })),
-    );
+    .flatMap((item, index) => {
+      let at = 0;
+      return item.chat
+        .filter((entry) => !(entry.kind === "call" && entry.quiet))
+        .map((entry, order) => {
+          const delay = at;
+          at += entry.kind === "form" ? FORM_MS : ENTRY_DELAY_MS;
+          return { entry, item, index, order, delay };
+        });
+    });
   const calls = step.chat.filter((entry): entry is SaleCall => entry.kind === "call");
   const nameOf = (party: Party, item: SaleStep) =>
     ({ customer: sale.customer, agent: "AI agent", registry: "Registry", seller: item.seller ?? sale.seller })[party];
@@ -209,15 +226,16 @@ export function SaleStepper({ sales }: { sales: Sale[] }) {
             {entries.length === 0 && (
               <li className="mb-auto self-center text-14/6.5 text-ink-subtle">{sale.customer} hasn&apos;t asked anything yet.</li>
             )}
-            {entries.map(({ entry, item, index, order }) => {
+            {entries.map(({ entry, item, index, order, delay }) => {
               const isNew = index === stepIndex;
-              const style = isNew ? ({ "--delay": `${(order * ENTRY_DELAY_MS) / 1000}s` } as CSSProperties) : undefined;
+              const style = isNew ? ({ "--delay": `${delay / 1000}s` } as CSSProperties) : undefined;
               const key = `${sale.id}-${index}-${order}`;
               if (entry.kind === "message") {
                 return (
                   <li
                     key={key}
                   data-new={isNew || undefined}
+                  data-delay={delay}
                     className={`max-w-[85%] rounded-md border px-3 py-2 text-15/5.5 ${entry.from === "customer" ? "self-end bg-surface" : "self-start"} ${isNew ? NEW : ""}`}
                     style={style}
                   >
@@ -226,9 +244,75 @@ export function SaleStepper({ sales }: { sales: Sale[] }) {
                   </li>
                 );
               }
+              if (entry.kind === "form") {
+                const play = (animation: string) => (isNew ? `${animation} motion-reduce:animate-none` : "");
+                const pointer = (animation: string) =>
+                  isNew && (
+                    <svg
+                      className={`pointer-events-none absolute -right-3 -bottom-4 size-5 opacity-0 motion-reduce:hidden ${animation}`}
+                      viewBox="0 0 24 24"
+                      aria-hidden="true"
+                    >
+                      <path d="M5 3l14 8-6.2 1.6L10 19z" className="fill-ink stroke-canvas" strokeWidth="1.5" strokeLinejoin="round" />
+                    </svg>
+                  );
+                return (
+                  <li key={key} data-new={isNew || undefined} data-delay={delay} data-form className={`self-stretch ${isNew ? NEW : ""}`} style={style}>
+                    <div className="overflow-hidden rounded-md border border-ink bg-canvas shadow-[0_2px_10px_rgb(0_0_0/0.06)]">
+                      <div className="flex items-start justify-between gap-3 border-b bg-surface px-4 py-2">
+                        <div>
+                          <p className="text-13 font-semibold">{entry.from} asks for information</p>
+                          <p className="text-12 text-ink-subtle">
+                            MCP server <span className="font-mono">{entry.server}</span> · shown by {sale.customer}&apos;s app
+                          </p>
+                        </div>
+                        <span className="text-16/5 text-ink-subtle" aria-hidden="true">
+                          ×
+                        </span>
+                      </div>
+                      <div className="grid gap-3 px-4 py-3 text-14/5.5">
+                        <div>
+                          <p>{entry.message}</p>
+                          <ul className="mt-1">
+                            {entry.answers.map(([name, value]) => (
+                              <li key={name}>
+                                {name}: {value}
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                        <p className="flex items-center gap-2 font-medium" aria-hidden="true">
+                          <span className={`relative grid size-4 flex-none place-items-center rounded-[3px] border border-ink bg-ink text-canvas ${play("animate-form-box")}`}>
+                            <svg className="size-3 fill-none stroke-current stroke-3" viewBox="0 0 24 24" strokeLinecap="round" strokeLinejoin="round">
+                              <path d="m5 12 5 5 9-10" />
+                            </svg>
+                            {pointer("animate-form-tap-box")}
+                          </span>
+                          {entry.confirm}
+                        </p>
+                        <div className="flex items-center justify-end gap-2" aria-hidden="true">
+                          <span className="mr-auto text-13 text-ink-subtle">Cancel</span>
+                          <span className={button({ small: true })}>Decline</span>
+                          <span className={`relative ${button({ small: true, primary: true })} ${play("animate-form-accept")}`}>
+                            Submit
+                            {pointer("animate-form-tap-accept")}
+                          </span>
+                        </div>
+                      </div>
+                      <p className={`border-t px-4 py-2 text-13 text-positive ${play("animate-form-done")}`}>
+                        <span className="font-medium">
+                          {sale.customer} ticked the box and pressed Submit.
+                        </span>{" "}
+                        {withCode(`The app sends \`accept\` with \`answers_true: true\` to ${entry.from}. The AI agent never fills in this form.`)}
+                      </p>
+                    </div>
+                  </li>
+                );
+              }
               if (entry.kind === "offers") {
                 return (
-                  <li key={key} data-new={isNew || undefined} className={`grid grid-cols-2 gap-3 ${isNew ? NEW : ""}`} style={style}>
+                  <li key={key} data-new={isNew || undefined}
+                  data-delay={delay} className={`grid grid-cols-2 gap-3 ${isNew ? NEW : ""}`} style={style}>
                     {entry.offers.map((offer) => (
                       <div key={`${offer.seller ?? ""}${offer.plan}`} className="grid content-start gap-1 rounded-md border px-4 py-3">
                         {offer.seller && <p className={label}>{offer.seller}</p>}
@@ -254,6 +338,7 @@ export function SaleStepper({ sales }: { sales: Sale[] }) {
                 <li
                   key={key}
                   data-new={isNew || undefined}
+                  data-delay={delay}
                   className={`flex items-center gap-2 text-13 ${entry.stop ? "text-critical" : "text-ink-subtle"} ${isNew ? NEW : ""}`}
                   style={style}
                 >
@@ -291,7 +376,11 @@ export function SaleStepper({ sales }: { sales: Sale[] }) {
           </div>
 
           <div className="grid content-start gap-2">
-            {step.kicker && <p className="text-label text-ink-muted uppercase">{step.kicker}</p>}
+            {step.section && (
+              <a className="text-label text-ink-muted uppercase underline-offset-4 hover:text-ink hover:underline" href={step.section.href}>
+                {step.section.label}
+              </a>
+            )}
             <h3 className="text-title-3">{step.title}</h3>
             <p className="text-ink-muted">{withCode(step.text)}</p>
             {step.checks && (

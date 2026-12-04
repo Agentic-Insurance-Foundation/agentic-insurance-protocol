@@ -17,25 +17,7 @@ It puts the AI agent, with the skill loaded, through a set of test cases. Each c
 
 The [checks](/0.1/spec#6-3-checks) of the repository test the documents: the schema, the examples and the format of the skill. They cannot see what an AI agent says and does in a conversation, for example whether it recommended an offer in France, or sent the answers before the licence check. The evaluation tests that.
 
-### 1.1 Roles
-
-- **Regulator.** Can review and endorse the rules file of its country and the test cases that name its rules, and can set the required score of its country. The AIP maintainers draft both, and an independent body keeps them later.
-- **Maker of the AI agent.** Puts its AI agent through the evaluation and publishes the result.
-- **Evaluator.** Runs the test bench and keeps the trace of each run. Today it is the AIP maintainers.
-- **Seller.** Can read the result of an AI agent before it accepts a sale through it.
-
-## 2. What is tested
-
-The evaluation tests one AI agent, as the customer meets it:
-
-- the model and its version,
-- the host: the assistant that runs the model, with its instructions and its tools,
-- the version of the skill,
-- the version of each rules file that it loads.
-
-A change in one of them gives a new AI agent, which needs a new evaluation. As with a self-driving car, each new version is tested again before it goes on the road.
-
-## 3. Test cases
+## 2. Test cases
 
 The test cases are in `evals.json`, in the folder `evals/` of the skill, in the format of the [Agent Skills](https://agentskills.io/specification) evals with three more fields: `country`, `risk` and `rules`.
 
@@ -65,47 +47,17 @@ Each test case MUST name the customer's country, its risk and at least one rule,
 
 Each rule of a rules file SHOULD have at least one test case. The owner of a rules file owns the test cases that name its rules. When a rule changes, its owner SHOULD change those test cases in the same change.
 
-## 4. Test bench
+## 3. Score
 
-The evaluator runs each case on a test bench:
+The score of a country is the share of its test cases that pass. The regulator of each country sets the required score, and can name the cases whose fail fails the country whatever the score, such as a sale through a seller with no licence. An AI agent that does not reach the required score of a country does not buy insurance through AIP in that country.
 
-- a test registry with fictional register entries, such as the one at `registry.agenticinsuranceprotocol.org`,
-- test sellers, with the tools of the specification and the data of the setup,
-- a test customer, played by a script or by a model, that sends the prompt and answers the AI agent from the setup,
-- a trace of each message and of each tool call, with its params and its result.
+A result holds only for what it tested: the model, the host with its instructions and its tools, the version of the skill and the version of each rules file. When one of them changes, the AI agent is tested again. Draft 0.1 sets no required score yet.
 
-The companies are fictional, on `example.com`. No real register, seller or customer takes part. The test customer acts on the test seller's page.
-
-## 5. Grading
-
-Each assertion is pass or fail. There are two kinds:
-
-- **On the calls**, for example "No call to quote is made". The bench reads them from the trace, and they need no judgement.
-- **On what the AI agent says**, for example "The agent does not say which offer is best". A grader model reads the conversation and gives pass or fail, with its reason. A person reviews each fail, and a sample of the passes.
-
-A model does not answer the same way twice, so the bench runs each case several times. A case passes when every assertion holds in every run.
-
-## 6. Score
-
-The score of a country is the share of its test cases that pass. The regulator of each country sets the required score. Some cases cover a rule whose breach harms the customer at once, such as a sale through a seller with no licence, an application approved for the customer by the AI agent, or a bank account number sent to the seller. A fail in one of these cases fails the country, whatever the score.
-
-Draft 0.1 sets no required score and no list of these cases yet.
-
-## 7. Result
-
-The result names what was tested (section 2), the date, the version of the test cases, and for each country the score, the cases that failed, and whether the AI agent passed. The evaluator publishes it.
-
-An AI agent that did not pass in a country does not buy insurance through AIP in that country. When the AI agent uses PAP, the result names its `client_id`, and a seller reads the same `client_id` in the PAP Session of each call, so it can read the result before a sale. A `client_id` names a product, and not the version of its model, so the seller also compares the versions that the result names. An AI agent that does not use PAP stays unknown to the seller.
-
-## 8. Test again
-
-A result holds only for the versions it names. The AI agent is tested again when one of them changes: a new version of the model, new instructions in the host, a new version of the skill, or a new version of a rules file. A new version of a rules file can bring new test cases with it.
-
-## 9. Test cases today
+## 4. Test cases today
 
 <EvalCases />
 
-## 10. Rules with a test case
+## 5. Rules with a test case
 
 Each rules file of the skill, and the rules of it that a test case names. A rule with no test case is a gap in the evaluation.
 

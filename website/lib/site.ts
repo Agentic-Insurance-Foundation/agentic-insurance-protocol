@@ -10,6 +10,7 @@ export const SPEC_HREF = `${DOCS_URL}/${VERSION}/spec`;
 export const REGISTRY_HREF = `${DOCS_URL}/${VERSION}/registry`;
 export const EVALUATION_HREF = `${DOCS_URL}/${VERSION}/evaluation`;
 export const SKILL_HREF = `${DOCS_URL}/${VERSION}/skill`;
+export const INFRASTRUCTURE_HREF = `${DOCS_URL}/${VERSION}/infrastructure`;
 export const SCHEMA_HREF = `/schemas/${VERSION}/schema.json`;
 export const TOOLS_HREF = `/schemas/${VERSION}/tools.json`;
 export const CONTEXT_HREF = "/context";
