@@ -15,6 +15,17 @@ writeFileSync(
   `export const RULES_FILES: Record<string, string> = {\n${entries.join("\n")}\n};\n`,
 );
 
+const skill = join(aip, "skills", "agentic-insurance-protocol");
+const skillFiles = readdirSync(skill, { recursive: true, encoding: "utf8" })
+  .filter((path) => path.endsWith(".md") && !path.startsWith("evals"))
+  .sort();
+const skillEntries = skillFiles.map((path) => `  ${JSON.stringify(path)}: ${JSON.stringify(readFileSync(join(skill, path), "utf8"))},`);
+
+writeFileSync(
+  join(root, "src", "generated", "skill-files.ts"),
+  `export const SKILL_FILES: Record<string, string> = {\n${skillEntries.join("\n")}\n};\n`,
+);
+
 mkdirSync(join(root, "public", "fonts"), { recursive: true });
 copyFileSync(join(aip, "website", "public", "aip-mark.svg"), join(root, "public", "aip-mark.svg"));
 copyFileSync(join(aip, "website", "app", "tokens.css"), join(root, "public", "tokens.css"));
@@ -36,4 +47,4 @@ entry.writeUInt32LE(touchIcon.length, 8);
 entry.writeUInt32LE(header.length + entry.length, 12);
 writeFileSync(join(root, "public", "favicon.ico"), Buffer.concat([header, entry, touchIcon]));
 
-console.log(`registry: ${files.length} rules files and the mark`);
+console.log(`registry: ${files.length} rules files, ${skillFiles.length} files of the skill, and the mark`);
