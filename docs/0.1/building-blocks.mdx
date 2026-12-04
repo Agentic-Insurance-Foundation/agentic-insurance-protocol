@@ -1,0 +1,42 @@
+---
+title: "Building blocks"
+sidebarTitle: "Overview"
+description: "The four building blocks of AIP: the MCP standard, the registry, the AIP skill and the evaluation."
+---
+
+AIP has four building blocks. The MCP standard, in the [specification](/0.1/spec), is what each seller builds into its own MCP server and what each AI agent follows. AIP runs the other three once for the whole market: the registry, the AIP skill and the evaluation. Every sale depends on all four.
+
+```mermaid
+%%{init: {"theme": "base", "flowchart": {"curve": "basis", "padding": 16, "nodeSpacing": 28, "rankSpacing": 48}, "themeVariables": {"fontFamily": "IBM Plex Sans, sans-serif", "fontSize": "16px", "primaryColor": "#FFFFFF", "primaryBorderColor": "#A85C2C", "primaryTextColor": "#1C1917", "lineColor": "#44403C", "clusterBkg": "#F7F4EF", "clusterBorder": "#D6C3B5", "edgeLabelBackground": "#FFFFFF"}}}%%
+flowchart TB
+    C([Customer]) <--> A[AI agent]
+    subgraph I [" "]
+        direction LR
+        K["<b>AIP skill</b><br/>procedure and<br/>rules files"]
+        R["<b>Registry</b><br/>licence checks and<br/>rules of each country"]
+        E["<b>Evaluation</b><br/>test cases for<br/>each country"]
+    end
+    A ---|loads| K
+    A ---|calls| R
+    A ---|is tested by| E
+    A -->|get_quote| S["<b>MCP standard</b><br/>the seller's<br/>MCP server"]
+    R -->|reads| P[("Public registers<br/>ORIAS, FCA, NIPR")]
+    R -->|reads| J["Seller's<br/>aip.json"]
+    classDef party fill:#FFFFFF,stroke:#A8A29E,color:#44403C
+    class C,A,J,P party
+```
+
+The four building blocks have a cognac border. The shaded area holds the three that AIP runs for everyone, and the grey boxes are the parties around them.
+
+| Building block | What it answers | Who uses it |
+|---|---|---|
+| [MCP standard](/0.1/spec) | How does the AI agent get the seller's questions, the customer's confirmation and the offers, in the same way from every seller? | Each seller builds it into its own MCP server, and each AI agent follows it. |
+| [Registry](/0.1/registry) | May this seller sell this line to this customer, and which server receives the customer's answers? | The AI agent calls it before it sends any answer. Its operator follows the rules of its page. |
+| [AIP skill](/0.1/skill) | Which rules does the AI agent follow in the customer's country? | The AI agent loads it. The regulator of a country can own the rules file of its country. |
+| [Evaluation](/0.1/evaluation) | Does the AI agent follow those rules in a conversation? | An AI lab puts its AI agent through it, and a seller can read the result. |
+
+The specification calls on the other three at fixed points of the sale: the rules of the country ([section 2](/0.1/spec#2-country-rules)), the licence check ([section 3.4](/0.1/spec#3-4-licence-verification)) and the AI agent requirements that the evaluation tests ([section 8](/0.1/spec#8-ai-agent-requirements)). The pages of this tab cover what the specification leaves to each of them: how the registry reaches a verdict, how a rules file is written and owned, and how a test case names the rules it tests.
+
+## Who runs them
+
+Each seller runs its own MCP server. In draft 0.1, the AIP maintainers run the other three: a test registry with fictional register entries, the first draft of each rules file, and the test cases. An independent body with a public charter takes over later. A regulator can take over its own country at any stage. It can open its register through an API, own the rules file of its country, and set the score that an AI agent must reach there. [Registry 1.4](/0.1/registry#1-4-operation) gives the stages.
