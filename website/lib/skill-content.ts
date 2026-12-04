@@ -1,7 +1,3 @@
-// The docs pages of the skill, the copy of the skill files on the site and the
-// home page read skills/, so that they show the skill as it is in the
-// repository. A file that does not have the expected shape fails the build.
-
 import { existsSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { REPO_ROOT, readRepoFile } from "./repo-files";
@@ -18,11 +14,8 @@ export interface Source {
 }
 
 interface FrontMatter {
-  /** The `key: value` lines. */
   values: Record<string, string>;
-  /** The maps of `key: value` lines, such as `metadata`. */
   maps: Record<string, Record<string, string>>;
-  /** The lists of maps, such as `sources`. */
   lists: Record<string, Record<string, string>[]>;
 }
 
@@ -30,7 +23,6 @@ function unquote(value: string): string {
   return value.trim().replace(/^"(.*)"$/, "$1");
 }
 
-/** Splits a file into its YAML front matter and its body. */
 function splitFrontMatter(text: string, file: string): { header: FrontMatter; body: string } {
   const match = /^---\n([\s\S]*?)\n---\n/.exec(text);
   if (!match?.[1]) throw new Error(`${file} has no front matter`);
@@ -58,7 +50,6 @@ function splitFrontMatter(text: string, file: string): { header: FrontMatter; bo
   return { header, body: text.slice(match[0].length) };
 }
 
-/** The body of a `## title` section of a Markdown text. */
 function section(markdown: string, title: string, file: string): string {
   const heading = `\n## ${title}\n`;
   const start = markdown.indexOf(heading);
@@ -96,14 +87,9 @@ export function skillManifest(): SkillManifest {
 
 export interface SkillStep {
   title: string;
-  /** The text of the step, as Markdown. */
   text: string;
 }
 
-/**
- * The steps of "## Procedure" in guidelines.md, each "N. **Title.** text".
- * The notes after the numbered list are not steps, and stay out.
- */
 export function skillSteps(): SkillStep[] {
   const [list = ""] = section(readSkillFile(GUIDELINES_FILE), "Procedure", GUIDELINES_FILE).split("\n\n");
   return list.split("\n").map((line, index) => {
@@ -115,7 +101,6 @@ export function skillSteps(): SkillStep[] {
   });
 }
 
-/** The items of "## Never" in guidelines.md, as Markdown. */
 export function skillNever(): string[] {
   const never = section(readSkillFile(GUIDELINES_FILE), "Never", GUIDELINES_FILE);
   return never.split("\n").map((line) => {
@@ -125,7 +110,6 @@ export function skillNever(): string[] {
 }
 
 export interface RulesFile {
-  /** The first heading of the file. */
   name: string;
   version: string;
   owner: string;
@@ -134,25 +118,17 @@ export interface RulesFile {
   reviewedAt?: string;
   language: string;
   sources: Source[];
-  /** Path of the file in skills/. */
   path: string;
-  /** The body of the file, from its first heading. */
   body: string;
-  /** Numbered rules in the body. */
   rules: number;
-  /** Rules that still carry "Not reviewed.". */
   notReviewed: number;
 }
 
-/** The `country.md` file of a country folder, with the other files of the folder. */
 export interface CountryFile extends RulesFile {
-  /** The ISO 3166-1 code in lower case, as in the folder name and the page address. */
   code: string;
-  /** The files for one state, in `states/`, and for one line, in `lines/`. Each adds to the country file. */
   extraFiles: RulesFile[];
 }
 
-/** The folders of a country folder that hold extra files, and the front matter key that each of their files must have. */
 const EXTRA_DIRS = [
   { dir: "states", key: "subdivision" },
   { dir: "lines", key: "line" },
@@ -204,17 +180,11 @@ function countryFile(code: string): CountryFile {
   return { ...rulesFile(`${dir}/country.md`, code), code, extraFiles };
 }
 
-/** The country files of the skill, one for each folder in `references/countries/`, by name. */
 export function countryFiles(): CountryFile[] {
   const codes = readdirSync(join(REPO_ROOT, SKILLS_DIR, COUNTRIES_DIR)).filter((entry) => isDirectory(`${COUNTRIES_DIR}/${entry}`));
   return codes.map(countryFile).sort((a, b) => a.name.localeCompare(b.name));
 }
 
-/**
- * Every file of skills/, as a path inside it. The site serves each one as it
- * is. It leaves out hidden files, and the installed packages and the local
- * data of the seller template.
- */
 export function skillFiles(dir = ""): string[] {
   const skipped = new Set(["node_modules", "data"]);
   return readdirSync(join(REPO_ROOT, SKILLS_DIR, dir)).flatMap((entry) => {

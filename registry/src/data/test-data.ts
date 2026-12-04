@@ -1,11 +1,6 @@
-import type { AipDocument, DomainLink, Licence, LicenceCheck, RegisterSource } from "../schema.js";
+import type { AipDocument, Licence, RegisterSource } from "../schema.js";
 import { fictionalDomain, fictionalUrl } from "../config.js";
-
-/** An entry of a public register, as the registry reads it, with the domains tied to it. */
-export interface RegisterEntry extends Omit<LicenceCheck, "checked_at"> {
-  legal_name: string;
-  domains: { domain: string; link: Extract<DomainLink, "register" | "confirmed"> }[];
-}
+import type { Listing, RegisterEntry } from "./types.js";
 
 export const COUNTRIES = ["US", "GB", "FR"];
 
@@ -72,21 +67,8 @@ export const SOURCES: RegisterSource[] = [
   { country: "US", register: "NIPR Producer Database", regulator: "State insurance departments", covers: ["intermediaries"], identifier_type: "npn", access: "api", url: "https://nipr.com/" },
 ];
 
-/**
- * A server that the registry listed: it confirmed that the domain belongs to
- * the holder of the licence, and that the server has every AIP tool. The
- * registry keeps the aip.json of a listed domain from its last check, and
- * makes no new read of it.
- */
-export interface Listing {
-  domain: string;
-  listed_since: string;
-}
-
-/** The servers that the registry lists. */
 export const LISTED: Listing[] = [{ domain: fictionalDomain("pets"), listed_since: "2026-10-24" }];
 
-/** A licence of ORIAS, as an aip.json claims it. */
 const oriasLicence = (identifier: string): Licence => ({
   country: "FR",
   regulator: "ACPR",
@@ -98,7 +80,6 @@ const oriasLicence = (identifier: string): Licence => ({
   verification_url: "https://www.orias.fr/",
 });
 
-/** The aip.json of a fictional seller of pet insurance. */
 function petSeller(label: string, seller: Omit<AipDocument["seller"], "domain">, licence: Licence, country: string, domain = fictionalDomain(label)): AipDocument {
   return {
     version: "0.1",
@@ -109,18 +90,6 @@ function petSeller(label: string, seller: Omit<AipDocument["seller"], "domain">,
   };
 }
 
-/**
- * The aip.json of each fictional domain, as the registry read it. With the
- * test data, the registry reads no live file. The licences that a document
- * claims tie the domain to their entries with the link "claimed", which never
- * supports "licensed".
- *
- * Example Pets is the seller of the worked example. Pet Cover Online claims an
- * ORIAS number that the register does not have. Pets Direct copies the name and
- * the ORIAS number of Example Pets, and ORIAS ties that entry to the website of
- * Example Pets. Pets Clone copies the whole aip.json of Example Pets, with its
- * own server, so its document is about another domain.
- */
 const examplePets = { legal_name: "Example Pets SAS", trading_name: "Example Pets", roles: ["broker" as const], complaints_url: fictionalUrl("pets", "/complaints") };
 const examplePetsConnectors = [{ host: "assistant.example.net", url: "https://assistant.example.net/apps/example-pets" }];
 export const AIP_JSON: Record<string, AipDocument> = Object.fromEntries(

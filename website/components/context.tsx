@@ -1,4 +1,3 @@
-// The figures and the news name no company: each one links to its source.
 export const FIGURES = [
   {
     value: "7,851%",

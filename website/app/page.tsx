@@ -18,8 +18,6 @@ import { button, label } from "@/lib/ui";
 import { type RegistryToolName, type VerifyLicenceResult } from "@spec/registry";
 import type { ToolName } from "@spec/schema";
 
-// Each step of a sale through an agent, the party that owns it, and the
-// record that proves it.
 const OWNERS = [
   {
     step: "Write the rules that AI agents follow in a country",
@@ -36,11 +34,8 @@ const OWNERS = [
   { step: "Sign and pay", owner: "The customer, on the seller's site. The AI agent never commits.", proof: "What they bought, and the AI agent that took part, kept by the seller" },
 ];
 
-// The FCA's advice to consumers who use personal AI agents. The site cites it,
-// and claims no review or endorsement of AIP by the FCA.
 const FCA_AGENTS_HREF = "https://www.fca.org.uk/consumers/using-personal-ai-agents";
 
-// What partners, carriers and regulators ask first, with the answer of draft 0.1.
 const QUESTIONS = [
   {
     question: "Don't the existing rules already cover this?",
@@ -88,7 +83,6 @@ const QUESTIONS = [
   },
 ];
 
-/** A call of a tool, or the read of a file, shown in code. */
 function call(
   from: Party,
   to: Party,
@@ -99,7 +93,6 @@ function call(
   return { kind: "call", from, to, label, code: true, result, ...(stop && { stop }) };
 }
 
-/** What the customer does outside the chat: on the seller's page, or in a form that their AI app shows. The chat shows `label` after their name. */
 function act(label: string, result: string): SaleCall {
   return { kind: "call", from: "customer", to: "seller", label, code: false, result };
 }
@@ -110,8 +103,6 @@ const offers = (...list: SaleOffer[]): SaleOffers => ({ kind: "offers", offers: 
 const form = (content: Omit<SaleForm, "kind">): SaleForm => ({ kind: "form", ...content });
 
 
-// The five parts of a sale, as section 1.4 of the specification tells it. Each
-// step of a sale on the page is one part, and links to its section.
 const PART = {
   rules: { label: "Specification, section 2", href: `${SPEC_HREF}#2-country-rules` },
   verification: { label: "Specification, section 3", href: `${SPEC_HREF}#3-verification` },
@@ -120,13 +111,10 @@ const PART = {
   purchase: { label: "Specification, section 5", href: `${SPEC_HREF}#5-purchase` },
 } satisfies Record<string, SaleStep["section"]>;
 
-/** A read that the registry makes and the chat does not show. It stays in the details of the step. */
 function quietRead(result: string): SaleCall {
   return { ...call("registry", "seller", "/.well-known/aip.json", result), quiet: true };
 }
 
-// The sale of the explainer video: Alice insures her cat in Texas, and Acme
-// Pets, a licensed seller, sells the policy.
 const ALICE: SaleStep[] = [
   {
     section: PART.rules,
@@ -208,8 +196,6 @@ const ALICE: SaleStep[] = [
   },
 ];
 
-// Sam compares two sellers in the United Kingdom, where an AI agent must not
-// rank the offers. Sam buys on the site of the seller they choose.
 const SAM: SaleStep[] = [
   {
     section: PART.rules,
@@ -306,10 +292,6 @@ const SAM: SaleStep[] = [
   },
 ];
 
-// Camille asks for a seller found on the web. Its aip.json copies the ORIAS
-// number of a real broker, and ORIAS ties that entry to the broker's own
-// website. The words of the registry come from the worked example, so that the
-// page and the spec cannot disagree.
 function camille(): SaleStep[] {
   const copied = readRepoJson<VerifyLicenceResult>("spec/examples/registry-12-verify_licence.result.copied.json");
   const real = readRepoJson<VerifyLicenceResult>("spec/examples/registry-06-verify_licence.result.licensed.json");
@@ -489,8 +471,6 @@ const PARTS = [
   },
 ];
 
-// A summary of each country file of the skill. The files hold the rules and
-// their legal sources.
 const COUNTRIES = [
   {
     code: "us",
@@ -545,9 +525,6 @@ const ISSUE_FORMS = [
   { template: "4-proposal.yml", title: "New topic", text: "Something many implementations need that the draft does not cover." },
 ];
 
-// Under each column: the points, one per --line rule. In the aligned columns of
-// the countries, each row lines up across the columns, as in a table. A
-// country has five rows: the name, the regulator, two points and the link.
 const gain = "-mt-2 text-15 text-ink-subtle";
 const points = "mt-2 grid";
 const point = "border-t py-3 text-15 text-ink-muted";
@@ -620,7 +597,6 @@ export default function Home() {
             AI agent do.
           </p>
         </SectionHead>
-        {/* One numbered step per line, then a cell for each fact about it, each under its own label. */}
         <ol className="mb-8 border-t border-ink">
           {OWNERS.map((item, index) => (
             <li

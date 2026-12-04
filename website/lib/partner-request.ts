@@ -8,10 +8,6 @@ import { PARTNER_EMAIL } from "@/lib/site";
 const TEXT_FIELDS = Object.keys(PARTNER_LIMITS) as PartnerTextField[];
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-// Saves a request of the form of the launch partners in the partnerRequests
-// table of db/schema.ts. Anyone can call a server action, so check each value
-// again here. A bot fills the hidden "website" field: drop its request, and
-// answer as if it was sent.
 export async function requestPartnership(_state: PartnerState, form: FormData): Promise<PartnerState> {
   if (form.get("website")) return { status: "sent" };
   const values = Object.fromEntries(

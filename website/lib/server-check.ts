@@ -5,12 +5,6 @@ import { type FetchFailure, type FetchResult, isAllowedUrl, safeFetch } from "@/
 import { EXTENSION_ID, PROTOCOL_VERSION, TOOLS, type AipDocument, type ToolName } from "@spec/schema";
 import schema from "@spec/schema.json";
 
-// Steps 2, 3 and 5 of section 2.5 of the registry spec, for the /submit form:
-// read the aip.json of the domain, with the seller and its licences, reach the
-// MCP server that it names, and check that it has every AIP tool. Step 4, the licences in their registers, stays with the operator.
-// Each failure says what to fix, and never shows a body or an error text that
-// the server returned.
-
 const ajv = new Ajv({ allErrors: false, strict: false });
 addFormats(ajv);
 ajv.addSchema(schema, "aip");
@@ -22,8 +16,6 @@ const MCP_PROTOCOL_VERSION = "2025-11-25";
 
 const HOST = /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9-]{2,63}$/;
 
-// The domain in what the seller writes: a domain, a website or the address of
-// its aip.json or of its MCP server.
 export function domainOf(input: string): string | null {
   const text = input.trim().toLowerCase();
   if (!text) return null;
@@ -60,7 +52,6 @@ function schemaError(errors: ErrorObject[] | null | undefined): string {
   return error.instancePath ? `${error.instancePath} ${error.message}` : `${error.message}`;
 }
 
-// Throws when the value does not match the definition of schema.json.
 function expectSchema(definition: string, value: unknown, what: string): void {
   const validate = ajv.getSchema(`aip#/definitions/${definition}`);
   if (!validate) throw new Error(`schema.json has no definition ${definition}`);
@@ -69,7 +60,6 @@ function expectSchema(definition: string, value: unknown, what: string): void {
 
 type JsonRpcMessage = { id?: unknown; result?: unknown; error?: unknown };
 
-// The JSON-RPC messages of a body, as JSON or as server-sent events.
 function messages(body: string, contentType: string): JsonRpcMessage[] {
   const parse = (text: string): JsonRpcMessage[] => {
     try {
@@ -93,7 +83,6 @@ function messages(body: string, contentType: string): JsonRpcMessage[] {
     .flatMap(parse);
 }
 
-// A client of the MCP Streamable HTTP transport, with only what the checks need.
 class McpClient {
   private nextId = 1;
   private sessionId: string | undefined;
@@ -161,7 +150,6 @@ class McpClient {
     return names;
   }
 
-  // The structuredContent of a tool result. A result with isError fails the check.
   async callTool(name: ToolName, args: object): Promise<unknown> {
     const result = (await this.request("tools/call", { name, arguments: args })) as { isError?: unknown; structuredContent?: unknown };
     if (result.isError === true) throw new CheckFailed(`${name} returned an error.`);
@@ -172,14 +160,12 @@ class McpClient {
   }
 }
 
-// The AIP tools that the server does not list. A server needs every one.
 function missingTools(names: Set<string>): string[] {
   return (Object.keys(TOOLS) as ToolName[]).filter((name) => !names.has(name));
 }
 
 type StepResult = { detail: string };
 
-// Runs the checks in order. A check runs only when the one before it passed.
 export async function checkServer(input: string): Promise<ServerCheck> {
   const domain = domainOf(input);
   if (!domain) return { status: "invalid", message: "Enter a domain, such as pets.example.com." };

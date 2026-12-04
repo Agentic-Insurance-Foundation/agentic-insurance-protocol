@@ -9,7 +9,6 @@ export const metadata: Metadata = {
   alternates: { canonical: JOIN_HREF },
 };
 
-// What a launch partner does, for each type of company in the form.
 const ROLES = [
   {
     who: "Insurers and intermediaries",
@@ -25,14 +24,10 @@ const ROLES = [
   },
 ];
 
-// What a launch partner does on the left, and the form in a card on the right,
-// on --surface from the header to the footer. The page ends on its own --line
-// border, so data-flush tells the footer to drop its border and its gap.
 export default function Join() {
   return (
     <div className="border-b bg-surface" data-flush>
       <div className="wrap grid grid-cols-[minmax(0,5fr)_minmax(0,6fr)] items-start gap-16 pt-16 pb-24 max-lg:grid-cols-1 max-lg:gap-12 max-lg:pt-12 max-lg:pb-16">
-        {/* The text stays in view, under the sticky header, while the reader fills in the form. */}
         <div className="sticky top-[calc(var(--height-header)+var(--space-16))] grid gap-4 max-lg:static">
           <p className={label}>Draft 0.1 · US, UK, France</p>
           <h1 className="text-title-1 max-sm:text-title-2">Become a launch partner</h1>

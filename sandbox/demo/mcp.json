@@ -1,0 +1,6 @@
+{
+  "mcpServers": {
+    "aip-registry": { "type": "http", "url": "https://registry.sandbox.agenticinsuranceprotocol.org/mcp" },
+    "example-pets": { "type": "http", "url": "https://aip-example-pets.vercel.app/mcp" }
+  }
+}

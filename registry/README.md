@@ -15,6 +15,8 @@ The registry reads no register yet. So in production, `verify_licence` gives the
 
 `TEST_DATA=1` turns on the fictional companies of `src/data/test-data.ts`. `bun run dev` sets it. Don't set it on Vercel.
 
+`SANDBOX=1` runs it as the sandbox registry: it reads the `aip.json` of each domain and the fictional registers of `../sandbox/` over HTTP, at the addresses that `FICTIONAL_ORIGIN` gives. Set it only on the sandbox registry. `bun run sandbox` at the root runs it with the sandbox.
+
 ## Run it
 
 Run `bun install` at the root of the repository. Then, in `registry/`:
@@ -35,7 +37,7 @@ src/mcp.ts          the MCP server: it registers each tool with its zod schemas
 src/home.ts         the page at /
 src/config.ts       the environment variables
 src/tools/          the handler of each tool
-src/data/           what the registry serves: nothing in production, the test data with TEST_DATA=1
+src/data/           what the registry reads: nothing in production, the test data with TEST_DATA=1, the sandbox with SANDBOX=1
 src/generated/      the rules files of the skill, written by scripts/generate.ts
 public/             written by scripts/generate.ts: the mark, the icons, the tokens and the fonts
 ```

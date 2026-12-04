@@ -9,19 +9,11 @@ import { PARTNER_EMAIL } from "@/lib/site";
 const TEXT_FIELDS = Object.keys(LISTING_LIMITS) as ListingTextField[];
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-// The first step of the /submit form: steps 2, 3 and 5 of the registry spec.
 export async function checkListingServer(input: string): Promise<ServerCheck> {
   if (typeof input !== "string" || input.length > LISTING_LIMITS.domain) return { status: "invalid", message: "Enter a domain, such as pets.example.com." };
   return checkServer(input);
 }
 
-// Saves a request of the /submit form in the listingRequests table of
-// db/schema.ts. Anyone can call a server action, so check each value again
-// here, and run the checks of the server again: the form sends only the
-// domain, and the request takes the name, the countries, the roles and the
-// licences from the aip.json. The operator checks the licences by hand
-// later. A bot fills the hidden "url" field: drop its request, and answer as
-// if it was sent.
 export async function requestListing(_state: ListingState, form: FormData): Promise<ListingState> {
   if (form.get("url")) return { status: "sent" };
   const values = Object.fromEntries(

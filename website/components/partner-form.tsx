@@ -7,12 +7,8 @@ import { button, control, field, fieldRow, fieldHint, fieldLabel, formError } fr
 
 const IDLE: PartnerState = { status: "idle" };
 
-// The card of the form. After the request is saved, the same card holds the
-// thank-you.
 const CARD = "grid justify-items-start gap-4 rounded-md border bg-canvas p-8 max-sm:p-6";
 
-// The form of the /join page. After an error, it keeps what the visitor wrote.
-// After the request is saved, a thank-you replaces it.
 export function PartnerForm() {
   const [state, action, pending] = useActionState(requestPartnership, IDLE);
   if (state.status === "sent") {
@@ -26,7 +22,6 @@ export function PartnerForm() {
   const values = state.status === "error" ? state.values : undefined;
   return (
     <form className={CARD} action={action}>
-      {/* Two fields side by side, one above the other on a narrow screen. */}
       <div className={fieldRow}>
         <TextField name="firstName" label="First name" autoComplete="given-name" values={values} />
         <TextField name="lastName" label="Last name" autoComplete="family-name" values={values} />
@@ -113,7 +108,6 @@ function SelectField({ name, label, options, values }: SelectFieldProps) {
       <label className={fieldLabel} htmlFor={id}>
         {label}
       </label>
-      {/* React does not apply a new defaultValue to a select, so the key mounts it again with the value of the error. */}
       <select className={control} key={values?.[name]} id={id} name={name} required defaultValue={values?.[name] ?? ""}>
         <option value="" disabled>
           Choose one
