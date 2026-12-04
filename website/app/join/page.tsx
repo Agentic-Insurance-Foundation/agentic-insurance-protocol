@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { PartnerForm } from "@/components/partner-form";
-import { JOIN_HREF, PARTNER_EMAIL, SPEC_HREF } from "@/lib/site";
+import { JOIN_HREF, CONTACT_EMAIL, SPEC_HREF } from "@/lib/site";
 import { label } from "@/lib/ui";
 
 export const metadata: Metadata = {
@@ -45,7 +45,7 @@ export default function Join() {
           </ul>
           <p className="text-14 text-ink-subtle">
             Partners who agree show their logo on the home page at the launch. We answer each request by email, and you can also write to{" "}
-            <a href={`mailto:${PARTNER_EMAIL}`}>{PARTNER_EMAIL}</a>.
+            <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
           </p>
         </div>
         <PartnerForm />

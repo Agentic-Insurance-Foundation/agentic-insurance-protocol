@@ -13,7 +13,7 @@ import {
 } from "@/components/home/sale-stepper";
 import { actions, column, columns, Hero, heroTitle, lede, Section, SectionHead } from "@/components/section";
 import { readRepoJson } from "@/lib/repo-files";
-import { EVALUATION_HREF, BUILDING_BLOCKS_HREF, JOIN_HREF, PARTNER_EMAIL, REGISTRY_HREF, REPO_URL, SKILL_HREF, SPEC_HREF, TAGLINE } from "@/lib/site";
+import { EVALUATION_HREF, BUILDING_BLOCKS_HREF, JOIN_HREF, CONTACT_EMAIL, REGISTRY_HREF, REPO_URL, SKILL_HREF, SPEC_HREF, TAGLINE } from "@/lib/site";
 import { button, label } from "@/lib/ui";
 import { type RegistryToolName, type VerifyLicenceResult } from "@spec/registry";
 import type { ToolName } from "@spec/schema";
@@ -823,7 +823,7 @@ export default function Home() {
             The first rules files, for the United States, the United Kingdom and France, come from the AIP maintainers, and no lawyer or regulator
             has reviewed them yet. We ask each regulator to review the file of its country, to propose changes, and to endorse it, and we
             invite insurers, technology providers and consumer representatives to comment on it. Write to us at{" "}
-            <a href={`mailto:${PARTNER_EMAIL}`}>{PARTNER_EMAIL}</a>.
+            <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
           </p>
         </SectionHead>
         <div className={actions}>

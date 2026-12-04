@@ -1,4 +1,4 @@
-import { PARTNER_EMAIL, REPO_URL, SCHEMA_HREF, VERSION, repoFileUrl } from "@/lib/site";
+import { CONTACT_EMAIL, REPO_URL, SCHEMA_HREF, VERSION, repoFileUrl } from "@/lib/site";
 
 export function SiteFooter() {
   return (
@@ -12,7 +12,7 @@ export function SiteFooter() {
           <a href="/llms.txt">llms.txt</a>
           <a href={repoFileUrl("SECURITY.md")}>Security</a>
           <a href={REPO_URL}>GitHub</a>
-          <a href={`mailto:${PARTNER_EMAIL}`}>Contact</a>
+          <a href={`mailto:${CONTACT_EMAIL}`}>Contact</a>
         </nav>
       </div>
     </footer>

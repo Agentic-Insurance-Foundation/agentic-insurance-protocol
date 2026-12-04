@@ -14,7 +14,7 @@ export const BUILDING_BLOCKS_HREF = `${DOCS_URL}/${VERSION}/building-blocks`;
 export const SCHEMA_HREF = `/schemas/${VERSION}/schema.json`;
 export const TOOLS_HREF = `/schemas/${VERSION}/tools.json`;
 export const CONTEXT_HREF = "/context";
-export const PARTNER_EMAIL = "joinaip@agenticinsuranceprotocol.org";
+export const CONTACT_EMAIL = "contact@agenticinsuranceprotocol.org";
 export const JOIN_HREF = "/join";
 export const SUBMIT_HREF = "/submit";
 
