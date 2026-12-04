@@ -216,7 +216,7 @@ try {
   const message = String(form.message ?? "");
   check(
     "the form names each answer, and asks to confirm only true and complete answers",
-    message.includes("true and complete") && ["69003", "Miso", "European shorthair", "female"].every((value) => message.includes(value)),
+    message.includes("true and complete") && ["69003", "miso", "european shorthair", "female", "pet insurance"].every((value) => message.toLowerCase().includes(value)),
     message,
   );
 

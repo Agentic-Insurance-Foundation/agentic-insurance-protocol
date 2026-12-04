@@ -156,19 +156,45 @@ function equal(a: string, b: string): boolean {
   return left.length === right.length && timingSafeEqual(left, right);
 }
 
-function answersText(answers: Answers): string {
-  return Object.entries(answers)
-    .map(([key, value]) => `${label(key)}: ${display(value)}`)
-    .join(", ");
+const ANSWER_LABELS: [key: string, label: string][] = [
+  ["pet_name", "Name"],
+  ["species", "Species"],
+  ["breed", "Breed"],
+  ["sex", "Sex"],
+  ["date_of_birth", "Date of birth"],
+  ["is_neutered", "Neutered or spayed"],
+  ["lifestyle", "Indoor or outdoor"],
+  ["postal_code", "Postal code"],
+  ["country", "Country"],
+  ["currently_insured", "Insured with another company today"],
+];
+
+const COUNTRY_NAMES: Record<string, string> = { FR: "France", GB: "United Kingdom", US: "United States" };
+
+function answerValue(key: string, value: unknown): string {
+  if (key === "country") return COUNTRY_NAMES[String(value)] ?? String(value);
+  if (key === "date_of_birth" && typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return new Date(`${value}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+  }
+  const text = display(value);
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+function answerLines(answers: Answers): string {
+  const known = ANSWER_LABELS.filter(([key]) => answers[key] !== undefined).map(([key, name]) => `${name}: ${answerValue(key, answers[key])}`);
+  const others = Object.keys(answers)
+    .filter((key) => key !== "line" && !ANSWER_LABELS.some(([known]) => known === key))
+    .map((key) => `${label(key).charAt(0).toUpperCase()}${label(key).slice(1)}: ${answerValue(key, answers[key])}`);
+  return [...known, ...others].join("\n");
 }
 
 function confirmationMessage(seller: string, product: string, answers: Answers): string {
-  return (
-    `${seller} asks you to check your answers for ${product} before it gives you a price. ` +
-    `${answersText(answers)}. ` +
-    "Your answers are part of the contract: if one is false, the insurer can refuse to pay a claim or cancel the cover. " +
-    "Confirm only if each answer is true and complete."
-  );
+  const line = typeof answers.line === "string" ? `${answers.line} insurance` : "insurance";
+  return [
+    `${seller} asks you to check your answers for ${product} ${line} before it gives you a price.`,
+    answerLines(answers),
+    "Your answers are part of the contract: if one is false, the insurer can refuse to pay a claim or cancel the cover. Confirm only if each answer is true and complete.",
+  ].join("\n\n");
 }
 
 function confirmationForm(message: string): AnswersConfirmation {
