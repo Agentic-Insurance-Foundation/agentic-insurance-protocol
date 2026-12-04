@@ -3,7 +3,7 @@ import { toNodeHandler } from "@modelcontextprotocol/node";
 import { createMcpHandler } from "@modelcontextprotocol/server";
 import express from "express";
 import { SANDBOX, TEST_DATA, fictionalUrl, publicUrl } from "./config.js";
-import { RULES_FILES } from "./generated/rules-files.js";
+import { RULES_FILES } from "./skill-files.js";
 import { homePage } from "./home.js";
 import { createServer, settings } from "./mcp.js";
 

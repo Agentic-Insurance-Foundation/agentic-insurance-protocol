@@ -1,30 +1,19 @@
-import { copyFileSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { copyFileSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 
 const root = join(import.meta.dirname, "..");
 const aip = join(root, "..");
 
-const countries = join(aip, "skills", "agentic-insurance-protocol", "references", "countries");
-const files = readdirSync(countries, { recursive: true, encoding: "utf8" })
-  .filter((path) => path.endsWith(".md"))
-  .sort();
-const entries = files.map((path) => `  ${JSON.stringify(path)}: ${JSON.stringify(readFileSync(join(countries, path), "utf8"))},`);
-
-writeFileSync(
-  join(root, "src", "generated", "rules-files.ts"),
-  `export const RULES_FILES: Record<string, string> = {\n${entries.join("\n")}\n};\n`,
-);
-
-const skill = join(aip, "skills", "agentic-insurance-protocol");
-const skillFiles = readdirSync(skill, { recursive: true, encoding: "utf8" })
+const source = join(aip, "skills", "agentic-insurance-protocol");
+const copy = join(root, "skill");
+const files = readdirSync(source, { recursive: true, encoding: "utf8" })
   .filter((path) => path.endsWith(".md") && !path.startsWith("evals"))
   .sort();
-const skillEntries = skillFiles.map((path) => `  ${JSON.stringify(path)}: ${JSON.stringify(readFileSync(join(skill, path), "utf8"))},`);
-
-writeFileSync(
-  join(root, "src", "generated", "skill-files.ts"),
-  `export const SKILL_FILES: Record<string, string> = {\n${skillEntries.join("\n")}\n};\n`,
-);
+rmSync(copy, { recursive: true, force: true });
+for (const path of files) {
+  mkdirSync(dirname(join(copy, path)), { recursive: true });
+  copyFileSync(join(source, path), join(copy, path));
+}
 
 mkdirSync(join(root, "public", "fonts"), { recursive: true });
 copyFileSync(join(aip, "website", "public", "aip-mark.svg"), join(root, "public", "aip-mark.svg"));
@@ -47,4 +36,4 @@ entry.writeUInt32LE(touchIcon.length, 8);
 entry.writeUInt32LE(header.length + entry.length, 12);
 writeFileSync(join(root, "public", "favicon.ico"), Buffer.concat([header, entry, touchIcon]));
 
-console.log(`registry: ${files.length} rules files, ${skillFiles.length} files of the skill, and the mark`);
+console.log(`registry: ${files.length} files of the skill in skill/, and the mark`);

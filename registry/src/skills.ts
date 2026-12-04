@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { SKILL_FILES } from "./generated/skill-files.js";
+import { SKILL_FILES } from "./skill-files.js";
 
 export const SKILLS_EXTENSION_ID = "io.modelcontextprotocol/skills";
 export const SKILL_NAME = "agentic-insurance-protocol";

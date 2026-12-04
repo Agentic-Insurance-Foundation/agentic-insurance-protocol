@@ -40,7 +40,7 @@ src/home.ts         the page at /
 src/config.ts       the environment variables
 src/tools/          the handler of each tool
 src/data/           what the registry reads: nothing in production, the test data with TEST_DATA=1, the sandbox with SANDBOX=1
-src/generated/      the rules files of the skill, written by scripts/generate.ts
+skill/              a copy of the AIP skill, written by scripts/generate.ts, that the registry reads at run time
 public/             written by scripts/generate.ts: the mark, the icons, the tokens and the fonts
 ```
 

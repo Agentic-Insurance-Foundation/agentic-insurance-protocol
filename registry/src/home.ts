@@ -1,7 +1,7 @@
 import type { RegistryToolName } from "./schema.js";
 import { LISTING_URL, SANDBOX, SPEC_URL, TEST_DATA, publicUrl } from "./config.js";
 import { SOURCES } from "./data/index.js";
-import { RULES_FILES } from "./generated/rules-files.js";
+import { RULES_FILES } from "./skill-files.js";
 import { frontMatter } from "./tools/get-country-rules.js";
 
 const COUNTRIES: Record<string, string> = { US: "United States", GB: "United Kingdom", FR: "France" };
