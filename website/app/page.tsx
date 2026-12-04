@@ -13,7 +13,7 @@ import {
 } from "@/components/home/sale-stepper";
 import { actions, column, columns, Hero, heroTitle, lede, Section, SectionHead } from "@/components/section";
 import { readRepoJson } from "@/lib/repo-files";
-import { EVALUATION_HREF, INFRASTRUCTURE_HREF, JOIN_HREF, PARTNER_EMAIL, REGISTRY_HREF, REPO_URL, SKILL_HREF, SPEC_HREF, TAGLINE } from "@/lib/site";
+import { EVALUATION_HREF, BUILDING_BLOCKS_HREF, JOIN_HREF, PARTNER_EMAIL, REGISTRY_HREF, REPO_URL, SKILL_HREF, SPEC_HREF, TAGLINE } from "@/lib/site";
 import { button, label } from "@/lib/ui";
 import { type RegistryToolName, type VerifyLicenceResult } from "@spec/registry";
 import type { ToolName } from "@spec/schema";
@@ -724,9 +724,9 @@ export default function Home() {
       <Section id="blocks">
         <SectionHead title="The building blocks">
           <p>
-            AIP has four building blocks. The MCP standard is the specification that each seller builds into its own MCP server. The other three
-            are the <a href={INFRASTRUCTURE_HREF}>infrastructure</a> that AIP runs for everyone: a registry that checks licences, a skill for AI
-            agents, and an evaluation that tests each AI agent on the rules of each country.
+            AIP has <a href={BUILDING_BLOCKS_HREF}>four building blocks</a>. The MCP standard is the specification that each seller builds into its
+            own MCP server. AIP runs the other three for everyone: a registry that checks licences, a skill for AI agents, and an evaluation that
+            tests each AI agent on the rules of each country.
           </p>
         </SectionHead>
         <ul className={columns(2)}>

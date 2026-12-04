@@ -39,9 +39,9 @@
           { "tab": "Install", "pages": ["install"] },
           { "tab": "Specification", "pages": ["0.1/spec"] },
           {
-            "tab": "Infrastructure",
+            "tab": "Building blocks",
             "pages": [
-              "0.1/infrastructure",
+              "0.1/building-blocks",
               "0.1/registry",
               "0.1/registry/data-sources",
               "0.1/skill",
@@ -54,6 +54,7 @@
       }
     ]
   },
+  "redirects": [{ "source": "/0.1/infrastructure", "destination": "/0.1/building-blocks" }],
   "contextual": {
     "options": ["copy", "view"]
   },
