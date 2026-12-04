@@ -3,7 +3,7 @@
 import { database, queryFailure } from "@/db";
 import { partnerRequests } from "@/db/schema";
 import { PARTNER_LIMITS, PARTNER_SIZES, PARTNER_TYPES, type PartnerState, type PartnerTextField, type PartnerValues } from "@/lib/partners";
-import { PARTNER_EMAIL } from "@/lib/site";
+import { CONTACT_EMAIL } from "@/lib/site";
 
 const TEXT_FIELDS = Object.keys(PARTNER_LIMITS) as PartnerTextField[];
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -27,7 +27,7 @@ export async function requestPartnership(_state: PartnerState, form: FormData): 
   const db = database();
   if (!db) {
     console.error("DATABASE_URL is not set, so a partner request was not saved.");
-    return fail(`We could not save your request. Write to ${PARTNER_EMAIL}.`);
+    return fail(`We could not save your request. Write to ${CONTACT_EMAIL}.`);
   }
   try {
     await db.insert(partnerRequests).values({
@@ -38,7 +38,7 @@ export async function requestPartnership(_state: PartnerState, form: FormData): 
     });
   } catch (error) {
     console.error("A partner request was not saved.", queryFailure(error));
-    return fail(`We could not save your request. Try again, or write to ${PARTNER_EMAIL}.`);
+    return fail(`We could not save your request. Try again, or write to ${CONTACT_EMAIL}.`);
   }
   return { status: "sent" };
 }
