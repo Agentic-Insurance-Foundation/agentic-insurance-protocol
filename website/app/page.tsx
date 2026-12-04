@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { CountryGlobe } from "@/components/design/country-globe";
 import { IllustrationSurface } from "@/components/design/illustration-surface";
-import { LaunchPartners } from "@/components/design/launch-partners";
+import { PartnerLogos } from "@/components/home/partner-logos";
 import { ExplainerVideo } from "@/components/home/explainer-video";
 import { Safeguards, type Safeguard } from "@/components/home/safeguards";
 import {
@@ -778,7 +778,7 @@ export default function Home() {
             AIP is open source, and a draft built in the open. Every participant can shape it, and the goal is that regulators take ownership of it.
           </p>
         </SectionHead>
-        <LaunchPartners expanded />
+        <PartnerLogos />
         <p className={`${note} mb-16`}>
           Launch partners support the discussion on common rules for AI agents in insurance. Being listed does not mean an endorsement of the
           protocol or of any product, a commercial relationship, or a joint launch between the listed organisations.
