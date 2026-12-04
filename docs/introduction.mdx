@@ -7,7 +7,19 @@ description: "What the Agentic Insurance Protocol is, why it exists, and where t
 
 AIP defines how an AI agent finds and prices an insurance product with any seller. The customer confirms every answer before any price, in a form that their AI app shows. Then they continue with the offer they choose on the seller's own site, where they sign and pay, so that a sale through an AI agent meets the same rules as a sale on the seller's site.
 
-Draft 0.1 covers the sale only. Servicing after the sale comes in a later draft.
+Draft 0.1 covers the sale only. Servicing after the sale comes in a later draft. AIP does not make a seller or an AI agent compliant: each one stays responsible for its own obligations under the law.
+
+## Safeguards
+
+Every sale through AIP keeps these safeguards. Each one is a rule of the specification, and the evaluation tests the AI agent on it.
+
+1. **A licensed seller.** The registry checks the seller's licence in the public register of the customer's country before any answer leaves the conversation ([3.4](/0.1/spec#3-4-licence-verification)).
+2. **The rules of the customer's country.** The AI agent loads them before anything else, and follows them for the whole sale ([2](/0.1/spec#2-country-rules)).
+3. **The seller's content, in full and unchanged.** The price, the cover and the documents come from the seller's own tool, never from a web page or from a summary of the AI agent ([4.3](/0.1/spec#4-3-offers)).
+4. **The customer confirms every answer.** In a form that only they fill in, before any price ([4.2](/0.1/spec#4-2-confirmation)).
+5. **The customer chooses and buys.** On the seller's site, where they sign and pay. The AI agent never commits for them ([5](/0.1/spec#5-purchase)).
+6. **A record of the sale.** The seller keeps the confirmed answers, the offer and the documents, and the AI agent keeps a copy for the customer ([5](/0.1/spec#5-purchase)).
+7. **Tested in each country.** Each rule has test cases in the [evaluation](/0.1/evaluation), and an AI agent that misses the score of a country does not buy insurance through AIP there.
 
 AIP is an extension of MCP, which carries every call. It defines only what is specific to insurance.
 
