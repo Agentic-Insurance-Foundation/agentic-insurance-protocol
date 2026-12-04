@@ -436,7 +436,6 @@ const AUDIENCES = [
   },
 ];
 
-// The safeguards of every sale, each with the section of the specification that makes it a rule.
 const SAFEGUARDS = [
   {
     lead: "A licensed seller.",

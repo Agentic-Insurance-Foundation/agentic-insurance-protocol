@@ -14,5 +14,5 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun run check
       - name: schema.json, tools.json, examples, the files of the registry and the generated docs are up to date
-        run: git diff --exit-code -- spec/schema.json spec/tools.json spec/examples registry/src/generated registry/public docs/0.1/reference.mdx docs/0.1/skill.mdx docs/0.1/skill docs/snippets docs/favicon.svg
+        run: git diff --exit-code -- spec/schema.json spec/tools.json spec/examples registry/skill registry/public docs/0.1/reference.mdx docs/0.1/skill.mdx docs/0.1/skill docs/snippets docs/favicon.svg
       - run: bun run build

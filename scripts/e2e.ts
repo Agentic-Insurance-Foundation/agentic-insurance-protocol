@@ -97,6 +97,11 @@ class Mcp {
     await this.send({ jsonrpc: "2.0", method: "notifications/initialized" });
   }
 
+  async request(method: string, params: Record<string, unknown>): Promise<Record<string, unknown> | undefined> {
+    const message = await this.send({ jsonrpc: "2.0", id: this.id++, method, params });
+    return message?.result as Record<string, unknown> | undefined;
+  }
+
   async result(name: string, args: object, retry?: { inputResponses: object; requestState?: string | undefined }): Promise<ToolResult> {
     const message = await this.send({ jsonrpc: "2.0", id: this.id++, method: "tools/call", params: { name, arguments: args, ...retry } });
     if (!message?.result) throw new Error(`${name}: no result (${JSON.stringify(message?.error)})`);
@@ -131,6 +136,15 @@ try {
   await Promise.all([waitFor(`${REGISTRY}/`), waitFor(`http://pets.example.localhost:${SANDBOX_PORT}/`)]);
   const registry = new Mcp(`${REGISTRY}/mcp`);
   await registry.open();
+
+  const skills = (await registry.request("skills/list", {})) as { skills?: { name: string; uri: string }[] } | undefined;
+  const skillEntry = skills?.skills?.find((item) => item.name === "agentic-insurance-protocol");
+  const skillFile = (await registry.request("resources/read", { uri: skillEntry?.uri ?? "" })) as { contents?: { text?: string }[] } | undefined;
+  check(
+    "the registry serves the AIP skill over MCP, and its SKILL.md is the one of the repository",
+    skillFile?.contents?.[0]?.text === (await Bun.file(join(root, "skills", "agentic-insurance-protocol", "SKILL.md")).text()),
+    JSON.stringify(skillEntry),
+  );
 
   const rules = await registry.call("get_country_rules", { country: "FR", line: "pet" });
   check("get_country_rules gives the rules of France", !rules.isError && matches("GetCountryRulesResult", rules.data));

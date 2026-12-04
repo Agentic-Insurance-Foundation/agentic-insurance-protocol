@@ -1,7 +1,7 @@
 import type { CallToolResult } from "@modelcontextprotocol/server";
 import type { GetCountryRulesParams, RulesFile } from "../schema.js";
 import { publicUrl } from "../config.js";
-import { RULES_FILES } from "../generated/rules-files.js";
+import { RULES_FILES } from "../skill-files.js";
 import { fail, ok } from "./result.js";
 
 export function getCountryRules(params: GetCountryRulesParams): CallToolResult {
