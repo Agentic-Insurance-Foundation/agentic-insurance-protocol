@@ -436,6 +436,46 @@ const AUDIENCES = [
   },
 ];
 
+// The safeguards of every sale, each with the section of the specification that makes it a rule.
+const SAFEGUARDS = [
+  {
+    lead: "A licensed seller.",
+    text: "The registry checks the seller's licence in the public register of the customer's country before any answer leaves the conversation.",
+    href: `${SPEC_HREF}#3-4-licence-verification`,
+  },
+  {
+    lead: "The rules of the customer's country.",
+    text: "The AI agent loads them before anything else, and follows them for the whole sale.",
+    href: `${SPEC_HREF}#2-country-rules`,
+  },
+  {
+    lead: "The seller's content, in full and unchanged.",
+    text: "The price, the cover and the documents come from the seller's own tool, never from a web page or from a summary of the AI agent.",
+    href: `${SPEC_HREF}#4-3-offers`,
+  },
+  {
+    lead: "The customer confirms every answer.",
+    text: "In a form that only they fill in, before any price.",
+    href: `${SPEC_HREF}#4-2-confirmation`,
+  },
+  {
+    lead: "The customer chooses and buys.",
+    text: "On the seller's site, where they sign and pay. The AI agent never commits for them.",
+    href: `${SPEC_HREF}#5-purchase`,
+  },
+  {
+    lead: "A record of the sale.",
+    text: "The seller keeps the confirmed answers, the offer and the documents, and the AI agent keeps a copy for the customer.",
+    href: `${SPEC_HREF}#5-purchase`,
+  },
+  {
+    lead: "Tested in each country.",
+    text: "Each rule has test cases in the evaluation, and an AI agent that misses the score of a country does not buy insurance through AIP there.",
+    href: EVALUATION_HREF,
+    link: "The evaluation",
+  },
+];
+
 const PARTS = [
   {
     name: "The registry",
@@ -615,6 +655,28 @@ export default function Home() {
                 <p className={`${label} mb-1`}>Proof</p>
                 <p className="text-ink-muted">{item.proof}</p>
               </div>
+            </li>
+          ))}
+        </ol>
+      </Section>
+
+      <Section id="safeguards">
+        <SectionHead title="Seven safeguards in every sale">
+          <p>
+            Each safeguard is a rule of the specification, and the evaluation tests the AI agent on it. AIP does not make a firm compliant: each seller
+            and each AI agent stays responsible for its own obligations.
+          </p>
+        </SectionHead>
+        <ol className={columns(2)}>
+          {SAFEGUARDS.map((safeguard, index) => (
+            <li key={safeguard.lead} className={`${column} grid-cols-[auto_1fr] gap-x-3`}>
+              <span className="font-mono font-medium text-ink-subtle">{index + 1}</span>
+              <p className="text-ink-muted">
+                <strong className="font-semibold text-ink">{safeguard.lead}</strong> {safeguard.text}{" "}
+                <a className="whitespace-nowrap" href={safeguard.href}>
+                  {"link" in safeguard ? safeguard.link : "The rule"}
+                </a>
+              </p>
             </li>
           ))}
         </ol>
