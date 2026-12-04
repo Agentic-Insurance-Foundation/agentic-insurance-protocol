@@ -1,7 +1,5 @@
 import { PARTNER_EMAIL, REPO_URL, SCHEMA_HREF, VERSION, repoFileUrl } from "@/lib/site";
 
-// A page whose root has data-flush ends on its own --line border, so the footer
-// drops its border and its gap.
 export function SiteFooter() {
   return (
     <footer className="mt-24 border-t [body:has([data-gate])_&]:hidden [main:has(>[data-flush])+&]:mt-0 [main:has(>[data-flush])+&]:border-t-0">

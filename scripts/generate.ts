@@ -1,7 +1,3 @@
-// Generates schema.json from schema.ts, with one definition for each exported
-// type that has no type parameters, and from each zod schema that
-// registry/src/schema.ts exports. Then generates tools.json: the MCP definition
-// of each tool of a seller, and of each registry tool as the registry lists it.
 import { isDeepStrictEqual } from "node:util";
 import { join } from "node:path";
 import { createGenerator } from "ts-json-schema-generator";
@@ -30,7 +26,6 @@ function refsOf(node: unknown, found: Set<string>): void {
   }
 }
 
-/** The definitions that `roots` refer to, directly or through other definitions, with the roots. */
 function closure(roots: string[], definitions: Record<string, unknown>): Set<string> {
   const seen = new Set<string>();
   const queue = [...roots];
@@ -62,7 +57,6 @@ function isExportedType(statement: ts.Statement): statement is ts.InterfaceDecla
   return statement.modifiers?.some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword) ?? false;
 }
 
-// Every object of schema.ts accepts fields that a later minor version adds.
 const source = ts.createSourceFile(sourcePath, await Bun.file(sourcePath).text(), ts.ScriptTarget.ES2022, true);
 const typeNames = source.statements.filter(isExportedType).map((statement) => statement.name.text);
 const generator = createGenerator({
@@ -77,18 +71,12 @@ const definitions: Record<string, unknown> = {};
 for (const name of typeNames) Object.assign(definitions, generator.createSchema(name).definitions);
 openObjects(definitions);
 
-/** The schema with no description, to compare what two schemas accept. */
 function withoutDescriptions(node: unknown): unknown {
   if (Array.isArray(node)) return node.map(withoutDescriptions);
   if (node === null || typeof node !== "object") return node;
   return Object.fromEntries(Object.entries(node).filter(([key]) => key !== "description").map(([key, value]) => [key, withoutDescriptions(value)]));
 }
 
-// Each zod schema of the registry, by its export name. A z.object accepts more
-// fields, and the params are z.strictObject, so that a call cannot carry
-// customer data in a field that the draft does not define (check RG8). The
-// registry shares some types with schema.ts, such as CountryCode. Each one must
-// accept the same values in both, and the definition of schema.ts stays.
 const registryTypes = z.registry<{ id: string }>();
 for (const [name, value] of Object.entries(registry)) if (value instanceof z.ZodType) registryTypes.add(value, { id: name });
 const { schemas } = z.toJSONSchema(registryTypes, { target: "draft-2020-12", io: "input", uri: (id) => `#/definitions/${id}` });
@@ -115,13 +103,10 @@ const schema = {
 await Bun.write(outPath, JSON.stringify(schema, null, 2) + "\n");
 console.log(`${typeNames.length} exported types and ${Object.keys(registryDefinitions).length} registry types, ${Object.keys(definitions).length} definitions`);
 
-/* tools.json */
-
 function pascal(tool: string): string {
   return tool.replace(/(^|_)([a-z])/g, (_, __, letter: string) => letter.toUpperCase());
 }
 
-/** A schema that stands alone: the definition, with the definitions it refers to under `$defs`. */
 function standalone(root: Schema): Schema {
   const names = new Set<string>();
   refsOf(root, names);
@@ -145,7 +130,6 @@ function definitionRef(name: string): Schema {
   return { $ref: `#/definitions/${name}` };
 }
 
-/** A definition with a `$ref` at its root replaced by its target. */
 function resolved(schema: Schema): Schema {
   const ref = schema.$ref;
   if (typeof ref !== "string") return schema;
@@ -153,16 +137,10 @@ function resolved(schema: Schema): Schema {
   return { ...resolved(definitions[decodeURIComponent(ref.replace("#/definitions/", ""))] as Schema), ...rest };
 }
 
-/**
- * The input schema of a tool, with its properties at the root. Models read
- * the properties of the root, and with a `$ref` there, a model sent nested
- * params as strings of JSON.
- */
 function inputSchema(name: string): Schema {
   return standalone(resolved(definitionRef(name)));
 }
 
-/** The result of a tool, or the error that it puts in `structuredContent.error` with `isError: true`. */
 function outputSchema(result: string, error: string): Schema {
   return standalone({
     anyOf: [
@@ -183,7 +161,6 @@ const sellerTools = (Object.keys(TOOLS) as ToolName[]).map((tool) => {
   };
 });
 
-// What McpServer gives in tools/list for each zod schema.
 const registryTools = Object.entries(registry.REGISTRY_TOOLS).map(([name, { description, params, result }]) => ({
   name,
   description,

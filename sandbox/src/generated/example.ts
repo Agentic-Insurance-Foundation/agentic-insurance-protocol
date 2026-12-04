@@ -1,6 +1,3 @@
-// Written by scripts/generate.ts from spec/examples/ and spec/tools.json. Do not edit by hand.
-
-/** The origin of Example Pets in the worked example. The seller puts its own origin in its place. */
 export const EXAMPLE_ORIGIN = "https://pets.example.com";
 
 export const TOOLS = {

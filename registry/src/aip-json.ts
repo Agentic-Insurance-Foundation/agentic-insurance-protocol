@@ -3,17 +3,9 @@ import { request } from "node:https";
 import { BlockList, isIP, type Socket } from "node:net";
 import { AipDocument } from "./schema.js";
 
-// Reads the aip.json of a domain, with the rules of section 6.1 of the registry
-// spec: HTTPS on port 443 only, on a host whose addresses are all public, with
-// a limit on the time and the size of the read. The check of the addresses runs
-// in the DNS lookup of the connection, so a DNS answer that changes after a
-// check cannot send the read to a private network. The document must come from
-// the domain itself, so a redirect fails.
-
 const MAX_BYTES = 64 * 1024;
 const TIMEOUT_MS = 5000;
 
-// The IPv4 ranges that are not public (RFC 6890 and the IANA special-purpose registry).
 const PRIVATE_V4 = new BlockList();
 for (const [address, prefix] of [
   ["0.0.0.0", 8],
@@ -34,7 +26,6 @@ for (const [address, prefix] of [
   PRIVATE_V4.addSubnet(address, prefix, "ipv4");
 }
 
-// An IPv6 address is public only in 2000::/3, and outside the special ranges in it.
 const GLOBAL_V6 = new BlockList();
 GLOBAL_V6.addSubnet("2000::", 3, "ipv6");
 const SPECIAL_V6 = new BlockList();
@@ -52,7 +43,6 @@ function isPublic({ address, family }: LookupAddress): boolean {
   return GLOBAL_V6.check(address, "ipv6") && !SPECIAL_V6.check(address, "ipv6");
 }
 
-// The lookup of the connection. It refuses the host when one of its addresses is not public.
 function publicLookup(
   hostname: string,
   options: LookupOptions,
@@ -67,9 +57,7 @@ function publicLookup(
   });
 }
 
-/** The body of `https://{domain}/.well-known/aip.json`, or undefined when the read fails, redirects or is not a 200. */
 function readBody(domain: string): Promise<string | undefined> {
-  // An IP address skips the DNS lookup, and so the check of the addresses: refuse it.
   if (isIP(domain.replace(/^\[|\]$/g, "")) !== 0) return Promise.resolve(undefined);
   return new Promise((resolve) => {
     let settled = false;
@@ -105,7 +93,6 @@ function readBody(domain: string): Promise<string | undefined> {
       finish(undefined);
       req.destroy();
     }, TIMEOUT_MS);
-    // A second check, on the address that the connection reached.
     req.on("socket", (socket: Socket) => {
       socket.once("connect", () => {
         const address = socket.remoteAddress ?? "";
@@ -121,7 +108,6 @@ function readBody(domain: string): Promise<string | undefined> {
   });
 }
 
-/** The aip.json of a domain, from a live read. Undefined when the registry cannot read it, or when it is not a valid document. */
 export async function fetchAipJson(domain: string): Promise<AipDocument | undefined> {
   const body = await readBody(domain);
   if (body === undefined) return undefined;

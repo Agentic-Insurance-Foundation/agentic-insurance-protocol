@@ -15,9 +15,6 @@ import { countryFiles, GUIDELINES_FILE_PATH, SKILL_FILE_PATH } from "@/lib/skill
 
 export const dynamic = "force-static";
 
-// Mintlify writes the llms.txt of the docs, and serves each page of the docs
-// as Markdown at its address with .md. This one sends an AI agent from the site
-// to the docs, and lists the files that only the site serves.
 export function GET() {
   const body = [
     `# ${SITE_NAME} (AIP)`,

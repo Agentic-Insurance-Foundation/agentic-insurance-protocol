@@ -10,8 +10,8 @@ import {
   type VerifyLicenceParams,
   type VerifyLicenceResult,
 } from "../schema.js";
-import { COUNTRIES, COUNTRY_NAMES, ENTRIES, LISTED, REGISTERS, aipJsonOf } from "../data/index.js";
-import type { RegisterEntry } from "../data/test-data.js";
+import { COUNTRIES, COUNTRY_NAMES, LISTED, REGISTERS, SOURCES, aipJsonOf, registerEntries } from "../data/index.js";
+import { RegisterUnavailable, type RegisterEntry } from "../data/types.js";
 import { ok } from "./result.js";
 
 export async function verifyLicence(params: VerifyLicenceParams): Promise<CallToolResult> {
@@ -19,7 +19,6 @@ export async function verifyLicence(params: VerifyLicenceParams): Promise<CallTo
   return ok(result, `${result.outcome.verdict}: ${result.outcome.message}`);
 }
 
-/** True when both name the same entry of the same register. */
 function sameEntry(a: RegisterIdentifier, b: Pick<LicenceCheck, "country" | "identifier_type" | "identifier">): boolean {
   return a.country === b.country && a.identifier_type === b.identifier_type && a.identifier === b.identifier;
 }
@@ -28,7 +27,6 @@ function normalise(name: string): string {
   return name.toUpperCase().replace(/[^A-Z0-9]/g, "");
 }
 
-/** True when the name that the seller shows and the name in the register are the same company. */
 function sameName(shown: string | undefined, inRegister: string | undefined): boolean {
   if (!shown || !inRegister) return true;
   const a = normalise(shown);
@@ -36,7 +34,6 @@ function sameName(shown: string | undefined, inRegister: string | undefined): bo
   return a.includes(b) || b.includes(a);
 }
 
-/** The four tests of `VerifyLicenceResult` in schema.ts, in order. */
 function tests(params: VerifyLicenceParams): [NotLicensedReason, (entry: LicenceCheck) => boolean][] {
   return [
     ["no_entry", (entry) => entry.status !== "not_found" && (entry.country === params.country || (entry.passports ?? []).includes(params.country))],
@@ -46,7 +43,6 @@ function tests(params: VerifyLicenceParams): [NotLicensedReason, (entry: Licence
   ];
 }
 
-/** The verdict for the params. */
 export async function checkLicence(params: VerifyLicenceParams): Promise<VerifyLicenceResult> {
   const checkedAt = new Date().toISOString();
   const checkId = `chk-${crypto.randomUUID().slice(0, 8)}`;
@@ -62,8 +58,6 @@ export async function checkLicence(params: VerifyLicenceParams): Promise<VerifyL
     checked_at: checkedAt,
   });
 
-  // The aip.json of the domain, read by the registry itself. It must be about that domain, so
-  // that a copy of the document of another seller does not speak for this website.
   const file = `https://${domain}/.well-known/aip.json`;
   const claim = await aipJsonOf(domain);
   if (!claim) {
@@ -90,20 +84,21 @@ export async function checkLicence(params: VerifyLicenceParams): Promise<VerifyL
     return unknown("subdivision_required", `Licences in ${where} apply per state. Call again with the subdivision, for example US-TX.`);
   }
 
-  // The entries to read: the licences that the aip.json of the domain claims. The
-  // legal name that the document declares counts as the name that the seller shows.
   const asked: RegisterIdentifier[] = [];
   for (const item of claim.licences) {
     if (!asked.some((other) => sameEntry(other, item))) asked.push(item);
   }
   const legalName = claim.seller.legal_name;
 
-  // Every entry of the party: by the register entries it shows or claims, and by its domain.
-  // Each row keeps its register entry, so that the domain link is the link of that entry.
   type Row = { entry?: RegisterEntry; check: LicenceCheck };
-  const rows: Row[] = ENTRIES.filter(
-    (entry) => asked.some((item) => sameEntry(item, entry)) || entry.domains.some((item) => item.domain === domain),
-  ).map((entry) => {
+  let found: RegisterEntry[];
+  try {
+    found = await registerEntries(asked, domain);
+  } catch (error) {
+    if (!(error instanceof RegisterUnavailable)) throw error;
+    return unknown("register_unavailable", `The registry could not read ${error.register} just now, so it cannot say if this party holds a licence in ${where}. Try again later.`);
+  }
+  const rows: Row[] = found.map((entry) => {
     const { legal_name: _name, domains: _domains, ...check } = entry;
     return {
       entry,
@@ -123,7 +118,10 @@ export async function checkLicence(params: VerifyLicenceParams): Promise<VerifyL
         status: "not_found",
         access: "api",
         checked_at: checkedAt,
-        source_url: register?.url ?? "https://agenticinsuranceprotocol.org/",
+        source_url:
+          SOURCES.find((source) => source.country === identifier.country && source.identifier_type === identifier.identifier_type)?.url ??
+          register?.url ??
+          "https://agenticinsuranceprotocol.org/",
       },
     });
   }
@@ -136,14 +134,12 @@ export async function checkLicence(params: VerifyLicenceParams): Promise<VerifyL
     );
   }
 
-  /** How the domain of the params is tied to the entry of one row: by the register or the holder, or only by the claim of the domain. */
   const linkOf = (row: Row | undefined): DomainLink =>
     row?.entry?.domains.find((item) => item.domain === domain)?.link ??
     (row && claim.licences.some((item) => sameEntry(item, row.check)) ? "claimed" : "not_linked");
   const linked = (row: Row | undefined) => ["register", "confirmed"].includes(linkOf(row));
 
   const covering = rows.filter(({ check }) => tests(params).every(([, test]) => test(check)));
-  // An entry makes the party licensed only when that same entry is tied to the domain.
   const licensed = covering.find(linked);
   let best: { passed: number; reason: NotLicensedReason; row: Row } | undefined;
   for (const row of rows) {
@@ -154,8 +150,6 @@ export async function checkLicence(params: VerifyLicenceParams): Promise<VerifyL
   }
 
   const basis = licensed ?? covering[0] ?? best?.row;
-  // The legal name of the holder only when its entry is tied to the domain: a website that copies
-  // the number of another company does not get that company's name.
   const checked = {
     ...(basis?.entry && linked(basis) ? { legal_name: basis.entry.legal_name } : {}),
     domain,
@@ -163,8 +157,6 @@ export async function checkLicence(params: VerifyLicenceParams): Promise<VerifyL
     listed,
   };
 
-  // A message holds only text from the registers, the params or the registry: never text that the
-  // seller wrote in its aip.json, which the AI agent would pass to the customer as the registry's words.
   const holder = basis?.entry && linked(basis) ? basis.entry.legal_name : domain;
   const place = params.subdivision ?? where;
   let outcome: LicenceVerdict;
@@ -187,7 +179,6 @@ export async function checkLicence(params: VerifyLicenceParams): Promise<VerifyL
   } else {
     const entry = best?.row.check;
     const reason = best?.reason ?? "no_entry";
-    // Active entries that fail only on the subdivision, for example a licence in another state.
     const elsewhere = rows
       .filter(({ check }) => check.status === "active" && tests(params).findIndex(([, test]) => !test(check)) === 1)
       .flatMap(({ check }) => check.subdivisions ?? []);

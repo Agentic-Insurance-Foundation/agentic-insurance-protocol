@@ -28,8 +28,8 @@
         "typescript": "5.6.3",
       },
     },
-    "sandbox/seller": {
-      "name": "@agentic-insurance-protocol/sandbox-seller",
+    "sandbox": {
+      "name": "@agentic-insurance-protocol/sandbox",
       "version": "0.1.0",
       "dependencies": {
         "@modelcontextprotocol/node": "2.1.2",
@@ -85,7 +85,7 @@
   "packages": {
     "@agentic-insurance-protocol/registry": ["@agentic-insurance-protocol/registry@workspace:registry"],
 
-    "@agentic-insurance-protocol/sandbox-seller": ["@agentic-insurance-protocol/sandbox-seller@workspace:sandbox/seller"],
+    "@agentic-insurance-protocol/sandbox": ["@agentic-insurance-protocol/sandbox@workspace:sandbox"],
 
     "@agentic-insurance-protocol/website": ["@agentic-insurance-protocol/website@workspace:website"],
 

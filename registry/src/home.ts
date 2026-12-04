@@ -1,12 +1,11 @@
 import type { RegistryToolName } from "./schema.js";
-import { LISTING_URL, SPEC_URL, TEST_DATA, publicUrl } from "./config.js";
+import { LISTING_URL, SANDBOX, SPEC_URL, TEST_DATA, publicUrl } from "./config.js";
 import { SOURCES } from "./data/index.js";
 import { RULES_FILES } from "./generated/rules-files.js";
 import { frontMatter } from "./tools/get-country-rules.js";
 
 const COUNTRIES: Record<string, string> = { US: "United States", GB: "United Kingdom", FR: "France" };
 
-/** What each tool does, for a person. The description in tools.json is for the AI agent. */
 const TOOLS: Record<RegistryToolName, string> = {
   verify_licence: "Checks in the public registers that a seller or an insurer holds a licence.",
   get_country_rules: "Gives the rules that an AI agent follows in a country.",
@@ -57,7 +56,11 @@ export function homePage(): string {
   const registers = SOURCES.map(
     (source) => `<li><a href="${escape(source.url)}">${escape(source.register)}</a><span>${escape(source.regulator)}, ${escape(source.country)}</span></li>`,
   ).join("");
-  const status = TEST_DATA ? "Test data. Every server and register entry here is fictional." : "Draft 0.1. The registry reads no register yet.";
+  const status = TEST_DATA
+    ? "Test data. Every server and register entry here is fictional."
+    : SANDBOX
+      ? "Sandbox. This registry reads the fictional public registers of the AIP sandbox, and every seller it knows is fictional."
+      : "Draft 0.1. The registry reads no register yet.";
 
   return `<!doctype html>
 <html lang="en">
@@ -91,9 +94,9 @@ export function homePage(): string {
 <h2>Country rules</h2>
 <p>The country files of the AIP skill, unchanged.</p>
 <ul>${rules}</ul>
-${TEST_DATA ? `
+${TEST_DATA || SANDBOX ? `
 <h2>Registers</h2>
-<p>The public registers where the registry checks a licence. With the test data, it reads none of them and serves fictional entries.</p>
+<p>${SANDBOX ? "The fictional public registers that this sandbox registry reads, over the network, for each check." : "The public registers where the registry checks a licence. With the test data, it reads none of them and serves fictional entries."}</p>
 <ul>${registers}</ul>
 ` : ""}
 <h2>Submit your server</h2>

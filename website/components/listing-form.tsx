@@ -18,30 +18,19 @@ import { button, control, field, fieldRow, fieldHint, fieldLabel, fieldNote, for
 const IDLE: ListingState = { status: "idle" };
 const STEPS = ["Server", "Licences", "Contact"];
 
-// The panel of a step, and the form of the first step inside it. Its text is
-// ink-muted, and a heading takes the focus without an outline when the step changes.
 const PANEL = "grid justify-items-start gap-6";
 const PANEL_TEXT = "text-ink-muted";
 const PANEL_HEADING = "text-title-3 focus:outline-none";
 const ACTIONS = "flex flex-wrap gap-3";
 
-// A button of the bar of the steps. A done step opens again on a click, and
-// the current step has a thicker line.
 const STEP_BUTTON =
   "flex w-full gap-2 border-t pt-3 text-left text-14 font-medium text-ink-subtle data-done:cursor-pointer data-done:border-ink-muted data-done:text-ink-muted data-done:hover:text-ink aria-[current=step]:border-t-2 aria-[current=step]:border-ink aria-[current=step]:pt-[11px] aria-[current=step]:text-ink";
 
-// The checks of the server, and the licences it declares: a row for each, with
-// its mark on the left.
 const CHECK_LIST = "w-full border-t";
 const CHECK_ROW = "grid grid-cols-[var(--space-6)_minmax(0,1fr)] gap-3 border-b py-4";
 const CHECK_TITLE = "text-title-4 font-medium wrap-anywhere";
 const CHECK_DETAIL = "text-14 text-ink-muted wrap-anywhere";
 
-// The form of the /submit page, in three steps. The first runs the checks of
-// the server, and the next steps open only when they pass. The second shows the
-// licences that the aip.json declares, which the operator checks by hand.
-// The last takes the contact details and sends the request. After the request
-// is saved, a thank-you replaces the form.
 export function ListingForm() {
   const [step, setStep] = useState(0);
   const [domain, setDomain] = useState("");
@@ -51,7 +40,6 @@ export function ListingForm() {
   const heading = useRef<HTMLHeadingElement>(null);
   const shown = useRef(step);
 
-  // Move the focus to the heading of the step when the step changes.
   useEffect(() => {
     if (shown.current === step) return;
     shown.current = step;
@@ -165,7 +153,6 @@ export function ListingForm() {
             Your contact details
           </h2>
           <input type="hidden" name="domain" value={passed.domain} />
-          {/* Two fields side by side, one above the other on a narrow screen. */}
           <div className={fieldRow}>
             <TextField name="firstName" label="First name" autoComplete="given-name" state={state} />
             <TextField name="lastName" label="Last name" autoComplete="family-name" state={state} />
@@ -227,7 +214,6 @@ function CheckList({ steps }: { steps: CheckStep[] }) {
   );
 }
 
-// The colour of the mark of each status.
 const STATUS_COLOUR: Record<CheckStep["status"], string> = {
   passed: "text-positive",
   failed: "text-critical",

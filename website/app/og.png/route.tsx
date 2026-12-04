@@ -3,16 +3,10 @@ import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import { OG_IMAGE, SITE_NAME, SITE_URL, TAGLINE, VERSION } from "@/lib/site";
 
-// The image that a shared link to any page shows, rendered once at build time.
-// It is a route, not an `opengraph-image` file, so that the export writes it
-// with its extension and each page can name it in its own `openGraph`.
-
 export const dynamic = "force-static";
 
 const root = process.cwd();
 
-// The renderer reads no woff2, so the fonts are static TTF instances of
-// `app/fonts/IBMPlexSans-Variable.woff2` at 400, 500 and 600.
 const fonts = await Promise.all(
   [
     { file: "IBMPlexSans-Regular.ttf", weight: 400 },
@@ -28,8 +22,6 @@ const fonts = await Promise.all(
 
 const mark = `data:image/svg+xml;base64,${(await readFile(join(root, "public/aip-mark.svg"))).toString("base64")}`;
 
-// The light values of `app/tokens.css`. The image has no CSS variables, so it
-// reads each value from the file.
 const tokensCss = await readFile(join(root, "app/tokens.css"), "utf8");
 const lightTokens = tokensCss.slice(0, tokensCss.indexOf("@media"));
 function token(name: string): string {
@@ -53,7 +45,6 @@ export function GET() {
       }}
     >
       <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-        {/* The acorn has space around it in its file: the margin puts its edge on the edge of the text. */}
         <img src={mark} width={88} height={88} alt="" style={{ marginLeft: -16 }} />
         <div style={{ fontSize: 40, fontWeight: 600, letterSpacing: -0.4 }}>{SITE_NAME}</div>
       </div>
@@ -73,7 +64,6 @@ export function GET() {
         }}
       >
         <div>{new URL(SITE_URL).host}</div>
-        {/* The primary button of the site, for the action that the card leads to. */}
         <div
           style={{
             padding: "16px 32px",

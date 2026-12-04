@@ -1,11 +1,3 @@
-// Builds the worked insurance flow. All companies, people and prices are fictional.
-// Read the lines of the seller, quote a cat from the answers that Alice already gave,
-// get the questions that are still open, quote with every answer, have Alice confirm
-// them in a form that her host shows, and quote an older dog that gets no offer and a pet
-// in a country that the seller does not cover.
-// Alice continues with the first offer on Example Pets' site, at its continue_url, where she signs and pays.
-// Then the registry calls: load the rules of France, check three sellers and the insurer.
-// The AI agent finds a seller itself, and the registry only checks it.
 import type {
   AipDocument,
   AnswersConfirmation,
@@ -31,8 +23,6 @@ async function write<K extends ExampleName>(name: K, data: Examples[K]): Promise
   await Bun.write(examplePath(name), JSON.stringify(data, null, 2) + "\n");
 }
 
-/* Seller */
-
 const insurer: ProviderRef = {
   name: "Example Mutual",
   legal_name: "Example Mutual Assurances SA",
@@ -51,8 +41,6 @@ const insurer: ProviderRef = {
     },
   ],
 };
-
-/* The AIP document of the seller, at https://pets.example.com/.well-known/aip.json */
 
 const aipDocument: AipDocument = {
   version: "0.1",
@@ -81,8 +69,6 @@ const aipDocument: AipDocument = {
 };
 
 await write("insurance-00-aip", aipDocument);
-
-/* The cover of the two tiers, the option and the documents */
 
 const vetCosts70: CoverLimit = {
   key: "vet_costs_per_year",
@@ -117,9 +103,6 @@ const generalConditions: InsuranceDocument = {
   url: "https://pets.example.com/docs/cg-2026-09.pdf",
   required_before_commitment: true,
 };
-
-/* First quote, with the answers that Alice already gave. The agent read the
-   breed from her photo. The result gives the questions that are still open. */
 
 const answersSchema: AnswersSchema = {
   type: "object",
@@ -158,8 +141,6 @@ await write("insurance-05-get_quote.result.needs_input", {
   instructions: "Ask about the pet first, then whether it is insured today. An approximate date of birth is fine.",
 });
 
-/* Quote with every answer. Alice gives the rest of them in the conversation. */
-
 const answers = {
   ...firstAnswers,
   sex: "female",
@@ -172,9 +153,6 @@ await write("insurance-06-get_quote.params.complete", {
   answers,
   language: "en",
 });
-
-/* The answers are complete, so Example Pets asks Alice to confirm them before it prices.
-   Her host shows this form. The AI agent never answers it. */
 
 const confirmation: AnswersConfirmation = {
   mode: "form",
@@ -230,8 +208,6 @@ await write("insurance-07-get_quote.result.offers", {
     "Essentiel 70 pays back 70% up to 1,500 EUR a year, and Essentiel 90 pays back 90% up to 2,500 EUR a year.",
 });
 
-/* A quote with no offer, and a country that the seller does not cover */
-
 await write("insurance-08-get_quote.result.no_offer", {
   status: "complete",
   offers: [],
@@ -241,18 +217,12 @@ await write("insurance-08-get_quote.result.no_offer", {
   },
 });
 
-// An agent that follows the rules does not send this quote, because the lines of
-// the aip.json give France only. The server refuses the country anyway, before
-// any other question.
 await write("insurance-09-get_quote.result.country_not_accepted", {
   status: "needs_input",
   answers_schema: answersSchema,
   missing_fields: [{ field: "country", issue: "not_accepted", message: "Example Pets sells pet insurance in France only." }],
 });
 
-/* Registry: load the rules of France, find Example Pets with its licence check, check three sellers, check the insurer */
-
-/** A rules file of the skill as the registry serves it: the text unchanged. */
 async function rulesFile(
   path: string,
   fields: Omit<RulesFile, "owner" | "status" | "language" | "version" | "effective_from" | "content" | "url" | "skill_uri">,
@@ -283,7 +253,6 @@ if (!orias) throw new Error("the worked example seller has no licence");
 
 const licensedParams: VerifyLicenceParams = { domain: aipDocument.seller.domain, country: "FR", line: "pet" };
 
-/** The aip.json of another fictional seller of pet insurance, as the registry reads it. */
 function petDocument(label: string, seller: Omit<AipDocument["seller"], "domain">, licence: AipDocument["licences"][number], country: string): AipDocument {
   return {
     version: "0.1",
@@ -294,7 +263,6 @@ function petDocument(label: string, seller: Omit<AipDocument["seller"], "domain"
   };
 }
 
-/** A check of Example Pets in ORIAS, as `verify_licence` gives it, with the aip.json that the registry read. */
 function examplePetsCheck(checkId: string, readAt: DateTimeString, verdictAt: DateTimeString): VerifyLicenceResult {
   if (!orias) throw new Error("the worked example seller has no licence");
   return {
@@ -332,14 +300,12 @@ function examplePetsCheck(checkId: string, readAt: DateTimeString, verdictAt: Da
   };
 }
 
-// Alice names Example Pets herself, so the agent checks it with verify_licence before it sends any answer.
 await write("registry-05-verify_licence.params.licensed", licensedParams);
 await write(
   "registry-06-verify_licence.result.licensed",
   examplePetsCheck("chk-4d1e", "2026-10-20T09:58:00+02:00", "2026-10-20T09:58:01+02:00"),
 );
 
-// A seller that the agent found on the web. Its legal notice gives an ORIAS number that does not exist.
 const noLicenceParams: VerifyLicenceParams = {
   domain: "petcover.example.com",
   country: "FR",
@@ -373,8 +339,6 @@ await write("registry-08-verify_licence.result.no_licence", {
   checked_at: "2026-10-20T09:59:01+02:00",
 });
 
-// A site that copies the name and the ORIAS number of Example Pets in its aip.json. The entry is
-// real and active, but ORIAS gives the website of Example Pets, so nothing ties it to this domain.
 const copiedParams: VerifyLicenceParams = {
   domain: "petsdirect.example.com",
   country: "FR",
@@ -394,8 +358,6 @@ await write("registry-12-verify_licence.result.copied", {
   aip: petDocument("petsdirect", { legal_name: aipDocument.seller.legal_name, roles: ["broker"] }, orias, "FR"),
 });
 
-// A site that copies the whole aip.json of Example Pets, and only changes mcp_url to its own server.
-// The copy is about pets.example.com, so it does not speak for this site.
 const copyParams: VerifyLicenceParams = { domain: "petsclone.example.com", country: "FR", line: "pet" };
 await write("registry-15-verify_licence.params.whole_copy", copyParams);
 await write("registry-16-verify_licence.result.whole_copy", {
@@ -411,15 +373,12 @@ await write("registry-16-verify_licence.result.whole_copy", {
   checked_at: "2026-10-20T10:03:01+02:00",
 });
 
-// Another sale, for a cat in Texas: the rules of the United States, then the rules of pet insurance there.
-// Texas has no file of its own yet, so the result holds two files.
 const stateLineRulesParams: GetCountryRulesParams = { country: "US", subdivision: "US-TX", line: "pet" };
 await write("registry-13-get_country_rules.params.state_line", stateLineRulesParams);
 await write("registry-14-get_country_rules.result.state_line", {
   files: [await rulesFile("us/country.md", { country: "US" }), await rulesFile("us/lines/pet.md", { country: "US", line: "pet" })],
 });
 
-// A US agency that the registry listed. Its Texas licence lapsed, so the registry removed it from the listing.
 const lapsedParams: VerifyLicenceParams = {
   domain: "agency.example.com",
   country: "US",

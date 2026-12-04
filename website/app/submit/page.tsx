@@ -8,8 +8,6 @@ export const metadata: Metadata = {
   alternates: { canonical: SUBMIT_HREF },
 };
 
-// One column, with a bar of the steps of the request and the panel of the
-// current step under it.
 export default function Submit() {
   return (
     <div className="wrap">
