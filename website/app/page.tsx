@@ -24,6 +24,46 @@ import type { ToolName } from "@spec/schema";
 
 const FCA_AGENTS_HREF = "https://www.fca.org.uk/consumers/using-personal-ai-agents";
 
+const REASONS = [
+  {
+    title: "AI agents already buy insurance",
+    text: (
+      <>
+        AI agents now open insurers&apos; websites, fill in the forms and get quotes for the people they serve. Meta launched Muse in September,
+        and Instinct, OpenAI Dots and Claude Duet followed.
+      </>
+    ),
+  },
+  {
+    title: "The rules apply, and AI agents make mistakes",
+    text: (
+      <>
+        In each country a regulator decides who may sell, who may advise, which documents the customer reads and what they must confirm. An AI
+        agent can pick a site with no licence in the customer&apos;s state, show a price read on a page, or write &ldquo;new&rdquo; for a used car,
+        and the answers bind the contract.
+      </>
+    ),
+  },
+  {
+    title: "Each insurer answers alone",
+    text: (
+      <>
+        Insurify blocked Muse, then opened a gateway with rules of its own. Kin opened its site to AI agents, and Lemonade built its own platform
+        for them. Consumers get different protections at each seller, and the practical rules get set after the fact, through enforcement.
+      </>
+    ),
+  },
+  {
+    title: "Regulators leave the checks to the consumer",
+    text: (
+      <>
+        In November 2026 the FCA <a href={FCA_AGENTS_HREF}>told people who use personal AI agents</a> to check that a firm is authorised, to check
+        each purchase before they approve it, and never to give an AI agent their bank details.
+      </>
+    ),
+  },
+];
+
 const QUESTIONS = [
   {
     question: "Don't the existing rules already cover this?",
@@ -597,20 +637,26 @@ export default function Home() {
       </Hero>
 
       <Section id="why">
-        <SectionHead title="Why it exists">
-          <p>
-            AI agents now open insurers&apos; websites, fill in the forms and get quotes for the people they serve. Meta launched Muse in September,
-            and Instinct, OpenAI Dots and Claude Duet followed. Each insurer answers alone: Insurify blocked Muse and then opened a gateway with
-            rules of its own, Kin opened its site to AI agents, and Lemonade built its own platform for them. An AI agent meets different rules at
-            each insurer, and the consumer gets different protections at each seller.
+        <SectionHead title="Why it exists" />
+        <ol className={columns(2)}>
+          {REASONS.map((reason, index) => (
+            <li key={reason.title} className={`${column} grid-cols-[auto_1fr] gap-x-3`}>
+              <span className="font-mono text-14/7 text-ink-subtle">{index + 1}</span>
+              <h3 className="text-title-3">{reason.title}</h3>
+              <p className="col-start-2 text-ink-muted">{reason.text}</p>
+            </li>
+          ))}
+        </ol>
+        <div className="mt-12 grid gap-3 rounded-lg bg-surface p-8 max-sm:p-6">
+          <p className="max-w-measure text-title-3 text-ink">
+            So we built the <span className="text-accent">Agentic Insurance Protocol</span>: shared rules, agreed up front, in which the sale runs
+            those checks for the consumer.
           </p>
-          <p>
-            In November 2026 the FCA <a href={FCA_AGENTS_HREF}>told people who use personal AI agents</a> to check that a firm is authorised, to
-            check each purchase before they approve it, and never to give an AI agent their bank details. The <strong>Agentic Insurance Protocol</strong>{" "}
-            puts those checks into the sale. It writes down the rules of each country with their sources, for regulators to review and endorse, and
-            needs no new law. It works alongside <a href="https://personalagentprotocol.org">PAP</a>, which tells the seller which AI agent calls.
+          <p className="max-w-measure text-ink-muted">
+            It writes down the rules of each country with their sources, and a regulator can review and endorse them. It needs no new law, and it
+            works alongside <a href="https://personalagentprotocol.org">PAP</a>, which tells the seller which AI agent calls.
           </p>
-        </SectionHead>
+        </div>
       </Section>
 
       <Section id="how">
