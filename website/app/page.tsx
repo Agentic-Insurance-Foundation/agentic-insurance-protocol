@@ -463,47 +463,46 @@ const AUDIENCES = [
 
 const SAFEGUARDS: Safeguard[] = [
   {
-    name: "Licensed seller",
-    lead: "A licensed seller.",
-    text: "The registry checks the seller's licence in the public register of the customer's country before any answer leaves the conversation.",
-    href: `${SPEC_HREF}#3-4-licence-verification`,
-  },
-  {
-    name: "Country rules",
-    lead: "The rules of the customer's country.",
-    text: "The AI agent loads them before anything else, and follows them for the whole sale.",
+    name: "The country's rules",
+    lead: "The country's rules.",
+    text: "The AI agent follows the rules of the country where the customer lives. In France and the UK it shows the offers side by side and ranks none, because only a licensed seller may advise.",
     href: `${SPEC_HREF}#2-country-rules`,
   },
   {
-    name: "The seller's content",
-    lead: "The seller's content, in full and unchanged.",
-    text: "The price, the cover and the documents come from the seller's own tool, never from a web page or from a summary of the AI agent.",
-    href: `${SPEC_HREF}#4-3-offers`,
+    name: "A licensed seller",
+    lead: "A licensed seller.",
+    text: "Before any of the customer's details leave the chat, the registry checks the seller in the public register of the customer's country.",
+    href: `${SPEC_HREF}#3-4-licence-verification`,
   },
   {
     name: "Confirmed answers",
-    lead: "The customer confirms every answer.",
-    text: "In a form that only they fill in, before any price.",
+    lead: "Confirmed answers.",
+    text: "Before any price, the customer checks every answer in a form that only they can fill in. The AI agent can't tick it for them.",
     href: `${SPEC_HREF}#4-2-confirmation`,
   },
   {
-    name: "The customer buys",
-    lead: "The customer chooses and buys.",
-    text: "On the seller's site, where they sign and pay. The AI agent never commits for them.",
+    name: "Cover that applies",
+    lead: "Cover that applies.",
+    text: "The insurer checks the confirmed answers against its own rules, and says no before any price when it can't cover the customer.",
+    href: `${SPEC_HREF}#4-3-offers`,
+  },
+  {
+    name: "The real price and terms",
+    lead: "The real price and terms.",
+    text: "The price, the cover, the exclusions and the documents come from the seller's own tool, and the AI agent shows them in full, as written.",
+    href: `${SPEC_HREF}#4-3-offers`,
+  },
+  {
+    name: "The customer approves",
+    lead: "The customer approves.",
+    text: "Nothing is bought until the customer approves it, in a step that the AI agent cannot take for them. In draft 0.1, that step is on the seller's site, where they sign and pay.",
     href: `${SPEC_HREF}#5-purchase`,
   },
   {
-    name: "A record of the sale",
-    lead: "A record of the sale.",
-    text: "The seller keeps the confirmed answers, the offer and the documents, and the AI agent keeps a copy for the customer.",
+    name: "Proof for a claim",
+    lead: "Proof for a claim.",
+    text: "The seller keeps the exact questions, the answers the customer confirmed, the offer and the documents, and sends the customer a copy.",
     href: `${SPEC_HREF}#5-purchase`,
-  },
-  {
-    name: "Tested in each country",
-    lead: "Tested in each country.",
-    text: "Each rule has test cases in the evaluation, and an AI agent that misses the score of a country does not buy insurance through AIP there.",
-    href: EVALUATION_HREF,
-    link: "The evaluation",
   },
 ];
 
@@ -682,8 +681,10 @@ export default function Home() {
       <Section id="safeguards">
         <SectionHead title="Seven safeguards in every sale">
           <p>
-            Each safeguard is a rule of the specification, and the evaluation tests the AI agent on it. AIP does not make a firm compliant: each seller
-            and each AI agent stays responsible for its own obligations.
+            Buying insurance is complex, and AI agents make mistakes: one can send a customer's details to an unlicensed seller, guess an answer, quote
+            a wrong price or buy without asking. The UK regulator, the FCA, <a href={FCA_AGENTS_HREF}>tells people who use AI agents</a> to check the
+            seller and the offer themselves. AIP runs those checks inside every sale, and its <a href={EVALUATION_HREF}>evaluation</a> tests each AI
+            agent on them. AIP does not make a firm compliant: each seller and each AI agent stays responsible for its own obligations.
           </p>
         </SectionHead>
         <Safeguards items={SAFEGUARDS} />
