@@ -17,7 +17,7 @@ A buying AI agent calls the registry before it sends anything to a seller. The r
 - **Which rules apply here?** `get_country_rules` returns the rules of a country for the AIP skill.
 
 ```mermaid
-%%{init: {"theme": "base", "flowchart": {"curve": "basis", "padding": 16, "nodeSpacing": 36, "rankSpacing": 52}, "themeVariables": {"fontFamily": "IBM Plex Sans, sans-serif", "fontSize": "16px", "primaryColor": "#FFFFFF", "primaryBorderColor": "#A85C2C", "primaryTextColor": "#1C1917", "lineColor": "#44403C", "clusterBkg": "#F7F4EF", "clusterBorder": "#D6C3B5", "edgeLabelBackground": "#FFFFFF"}}}%%
+%%{init: {"theme": "base", "flowchart": {"curve": "basis", "padding": 16, "nodeSpacing": 36, "rankSpacing": 52}, "themeVariables": {"fontFamily": "IBM Plex Sans, sans-serif", "fontSize": "16px", "primaryColor": "#FFFFFF", "primaryBorderColor": "#00703A", "primaryTextColor": "#272727", "lineColor": "#555555", "clusterBkg": "#F6F6F6", "clusterBorder": "#E1E1E1", "edgeLabelBackground": "#FFFFFF"}}}%%
 flowchart TB
     A[AI agent]
     subgraph RG [" "]
@@ -30,7 +30,7 @@ flowchart TB
     V -->|reads| J["Seller's<br/>aip.json"]
     V -->|reads| P[("Public registers<br/>ORIAS, FCA, NIPR")]
     G -->|reads| F["Rules files<br/>of the AIP skill"]
-    classDef party fill:#FFFFFF,stroke:#A8A29E,color:#44403C
+    classDef party fill:#FFFFFF,stroke:#767676,color:#555555
     class A,J,P,F party
 ```
 
@@ -73,7 +73,7 @@ The rules files of the skill take the same path, from the AIP maintainers to the
 `verify_licence` takes the domain of a seller's website and a market, and answers in one call: may the company behind this website sell this line to this customer, and where does it receive the customer's answers? The check MUST work for a seller that the registry does not list. The [specification](/0.1/spec#3-4-licence-verification) gives its params, its result, what the AI agent does with it and the frauds that it stops. This section specifies how the registry decides.
 
 ```mermaid
-%%{init: {"theme": "base", "sequence": {"diagramMarginX": 10, "boxMargin": 8, "messageMargin": 20}, "themeVariables": {"fontFamily": "IBM Plex Sans, sans-serif", "fontSize": "15px", "actorBkg": "#FFFFFF", "actorBorder": "#A85C2C", "actorTextColor": "#1C1917", "actorLineColor": "#D6C3B5", "signalColor": "#44403C", "signalTextColor": "#1C1917", "noteBkgColor": "transparent", "noteBorderColor": "transparent", "noteTextColor": "#44403C", "labelBoxBkgColor": "#FFFFFF", "labelBoxBorderColor": "#D6C3B5", "labelTextColor": "#44403C", "loopTextColor": "#44403C"}}}%%
+%%{init: {"theme": "base", "sequence": {"diagramMarginX": 10, "boxMargin": 8, "messageMargin": 20}, "themeVariables": {"fontFamily": "IBM Plex Sans, sans-serif", "fontSize": "15px", "actorBkg": "#FFFFFF", "actorBorder": "#00703A", "actorTextColor": "#272727", "actorLineColor": "#E1E1E1", "signalColor": "#555555", "signalTextColor": "#272727", "noteBkgColor": "transparent", "noteBorderColor": "transparent", "noteTextColor": "#555555", "labelBoxBkgColor": "#FFFFFF", "labelBoxBorderColor": "#E1E1E1", "labelTextColor": "#555555", "loopTextColor": "#555555"}}}%%
 sequenceDiagram
     participant A as AI agent
     participant R as AIP registry

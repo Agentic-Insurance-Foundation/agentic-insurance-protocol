@@ -7,7 +7,7 @@ description: "The four building blocks of AIP: the standard tools, the registry,
 AIP has four building blocks. The standard tools, in the [specification](/0.1/spec), are what each seller builds: a tool on its own MCP server and an aip.json on its website. Each AI agent follows them. AIP runs the other three once for the whole market: the registry, the AIP skill and the evaluation. Every sale depends on all four.
 
 ```mermaid
-%%{init: {"theme": "base", "flowchart": {"curve": "basis", "padding": 16, "nodeSpacing": 28, "rankSpacing": 48}, "themeVariables": {"fontFamily": "IBM Plex Sans, sans-serif", "fontSize": "16px", "primaryColor": "#FFFFFF", "primaryBorderColor": "#A85C2C", "primaryTextColor": "#1C1917", "lineColor": "#44403C", "clusterBkg": "#F7F4EF", "clusterBorder": "#D6C3B5", "edgeLabelBackground": "#FFFFFF"}}}%%
+%%{init: {"theme": "base", "flowchart": {"curve": "basis", "padding": 16, "nodeSpacing": 28, "rankSpacing": 48}, "themeVariables": {"fontFamily": "IBM Plex Sans, sans-serif", "fontSize": "16px", "primaryColor": "#FFFFFF", "primaryBorderColor": "#00703A", "primaryTextColor": "#272727", "lineColor": "#555555", "clusterBkg": "#F6F6F6", "clusterBorder": "#E1E1E1", "edgeLabelBackground": "#FFFFFF"}}}%%
 flowchart TB
     C([Customer]) <--> A[AI agent]
     subgraph I [" "]
@@ -22,7 +22,7 @@ flowchart TB
     A -->|get_quote| S["<b>Standard tools</b><br/>the seller's<br/>MCP server"]
     R -->|reads| P[("Public registers<br/>ORIAS, FCA, NIPR")]
     R -->|reads| J["Seller's<br/>aip.json"]
-    classDef party fill:#FFFFFF,stroke:#A8A29E,color:#44403C
+    classDef party fill:#FFFFFF,stroke:#767676,color:#555555
     class C,A,J,P party
 ```
 
