@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { ProtectionStudy } from "@/components/design/protection-study";
-import { LaunchPartners } from "@/components/design/launch-partners";
 import { CountryGlobe } from "@/components/design/country-globe";
 import { IllustrationSurface } from "@/components/design/illustration-surface";
 import { VideoStudies } from "@/components/design/video-studies";
@@ -155,10 +154,6 @@ export default function Design() {
         </ul>
       </section>
 
-      <section aria-labelledby="partners-title">
-        <h2 id="partners-title" className="mb-4 text-title-4">Partner logos</h2>
-        <LaunchPartners />
-      </section>
 
       <section aria-labelledby="illustration-title">
         <h2 id="illustration-title" className="mb-4 text-title-4">Homepage illustration</h2>

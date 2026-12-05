@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { CONTACT_EMAIL, REPO_URL, SCHEMA_HREF, VERSION, repoFileUrl } from "@/lib/site";
 
 export function SiteFooter() {
@@ -8,6 +9,7 @@ export function SiteFooter() {
           AIP draft {VERSION}. Licensed under the <a href={repoFileUrl("LICENSE")}>Apache License 2.0</a>. Companies in the examples are fictional.
         </p>
         <nav className="flex flex-wrap gap-x-6 gap-y-2" aria-label="Footer">
+          <Link href="/design">Brand</Link>
           <a href={SCHEMA_HREF}>schema.json</a>
           <a href="/llms.txt">llms.txt</a>
           <a href={repoFileUrl("SECURITY.md")}>Security</a>

@@ -3,7 +3,6 @@
   "redirects": [
     { "source": "/schema.json", "destination": "/schemas/0.1/schema.json", "permanent": false },
     { "source": "/install.md", "destination": "https://docs.agenticinsuranceprotocol.org/install.md", "permanent": false },
-    { "source": "/design", "destination": "/", "permanent": false },
     { "source": "/design/partners/:file", "destination": "/", "permanent": false }
   ],
   "headers": [
