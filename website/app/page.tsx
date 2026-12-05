@@ -682,7 +682,7 @@ export default function Home() {
         <SectionHead title="Seven safeguards in every sale">
           <p>
             Buying insurance is complex, and AI agents make mistakes. In its <a href={FCA_AGENTS_HREF}>guidance on personal AI agents</a>, the Financial
-            Conduct Authority (FCA) advises consumers to verify the firm and check each purchase themselves. AIP builds these checks into every sale.
+            Conduct Authority (FCA) advises consumers to verify the firm and check each purchase themselves. AIP builds these safeguards into every sale.
             Each seller and each AI agent remains responsible for its own obligations.
           </p>
         </SectionHead>
