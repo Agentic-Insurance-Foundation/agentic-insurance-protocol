@@ -7,6 +7,8 @@ The registry of the [Agentic Insurance Protocol](https://agenticinsuranceprotoco
 | `verify_licence` | Does this seller hold an active licence for this country and line, and is the MCP server that receives the answers its own? |
 | `get_country_rules` | Which rules does an AI agent follow in this country? |
 
+The registry also serves the AIP skill through the MCP Skills extension (`io.modelcontextprotocol/skills`): `skills/list` and `skills/get` give the skill, and each file of it is a resource at `skill://agentic-insurance-protocol/<path>`. An app that loads skills over MCP gets the current skill once it connects the registry.
+
 [`src/schema.ts`](src/schema.ts) defines the tools and their types, in zod. The server checks each call and each result with it, and lists each tool from it. `bun run check` at the root copies it into [`spec/schema.json`](../spec/schema.json) and [`spec/tools.json`](../spec/tools.json). [`docs/0.1/registry.mdx`](../docs/0.1/registry.mdx) gives the rules.
 
 ## Status
@@ -38,7 +40,7 @@ src/home.ts         the page at /
 src/config.ts       the environment variables
 src/tools/          the handler of each tool
 src/data/           what the registry reads: nothing in production, the test data with TEST_DATA=1, the sandbox with SANDBOX=1
-src/generated/      the rules files of the skill, written by scripts/generate.ts
+skill/              a copy of the AIP skill, written by scripts/generate.ts, that the registry reads at run time
 public/             written by scripts/generate.ts: the mark, the icons, the tokens and the fonts
 ```
 

@@ -1,0 +1,67 @@
+# Evidence
+
+After a sale, the customer, the seller or a regulator can ask what happened: who sold, what the customer saw, what they declared and which offer they chose. The seller keeps what the customer bought on its site. You keep a copy for the customer, so that the customer can show what happened without the seller.
+
+## What you keep
+
+| What | Keep | From |
+|---|---|---|
+| The rules you followed | `country` and `version` of each rules file, and whether it came from the registry or from the bundled copy | `get_country_rules` |
+| The seller | `legal_name`, `domain`, `licences` and `complaints_url` | The seller's `aip.json` |
+| The licence checks | The whole result of each check: `check_id`, `params`, `subject`, `licences`, `outcome` and `checked_at` | `verify_licence` |
+| The seller's lines | The `line` and the `country` you quoted, from the `lines` of the seller | The seller's `aip.json` |
+| The documents | `title`, `url`, and when you gave each one to the customer | The `documents` of the offer |
+| The need | The customer's statement and its time | The conversation |
+| The answers | Each answer as you sent it in each call, and the time when the customer confirmed them in the form | `get_quote` |
+| The offers you showed | `offer_id`, `pricing`, `provider` and `valid_until` | `get_quote` |
+| The offer the customer chose | `offer_id` and `continue_url`, and the time when you gave the link | `get_quote` |
+
+Keep each item when you get it, and not only at the end. A customer who stops halfway still gets what you kept up to that point.
+
+## What you never keep
+
+- A personal value that the rules of the country forbid you to collect, such as health data or an identity number in France.
+- Data that the product does not need.
+
+## Where you keep it
+
+Keep the record with the conversation, in the storage that your host gives you. When your host keeps nothing after the conversation, give the whole record to the customer, and tell them that you keep no copy.
+
+## What you give the customer
+
+At the end, or when the customer stops, give them a summary in their language. Use this template, and leave out the lines that do not apply:
+
+```
+Your insurance with <seller trading name>
+
+Seller: <legal_name> (<domain>)
+  Licence check: <verdict>, <register> <identifier>, on <checked_at>. Check id <check_id>.
+Insurer: <provider name of the offer>
+  <the seller's notice about the insurer, word for word, when it gives one>
+
+Product: <product_name>, <tier_name>
+Price: <amount> <currency> per <period>, <taxes included | taxes not included>
+Fees: <each fee, its amount and its period | none>
+Cover: <included>
+Limits: <each limit and reimbursement rate>
+Excess: <excess>, <per claim | per year | per condition>
+Main exclusions: <main_exclusions>
+Waiting periods: <applies_to>: <days> days, for each cover
+
+Documents:
+  <title>, <url>
+
+Your answers:
+  <question>: <answer>
+You confirmed these answers in the seller's form on <time>, before the price.
+
+Offer <offer_id>: you continue at <continue_url>.
+  You sign and pay on the seller's site, and the seller sends you the contract.
+
+You can withdraw. <how and within how many days, from the country file>
+To complain: <complaints_url>. Then: <the body that the country file names>.
+
+Rules followed: AIP rules for <country>, version <version>.
+```
+
+When the customer asks, or when your host keeps nothing, also give the raw records as JSON.
