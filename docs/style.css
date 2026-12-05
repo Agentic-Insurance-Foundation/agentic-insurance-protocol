@@ -48,7 +48,7 @@
   }
 
   :root:not(:has(#navigation-items li ~ li, #navigation-items > div ~ div)) #table-of-contents-content {
-    border-left: 1px solid #e7e1d8;
+    border-left: 1px solid #e1e1e1;
   }
 
   :root:not(:has(#navigation-items li ~ li, #navigation-items > div ~ div)) #table-of-contents-content ul {
@@ -78,8 +78,8 @@
   margin-bottom: 0.75rem;
   padding: 0.125rem 0.625rem;
   border-radius: 9999px;
-  background: #f7f4ef;
-  color: #465468;
+  background: #f6f6f6;
+  color: #555555;
   font-size: 0.75rem;
   line-height: 1rem;
   font-weight: 500;

@@ -103,7 +103,7 @@ The registry serves `get_country_rules` and `verify_licence`, and the seller ser
 The diagram shows one whole sale between the four roles, in five parts. The number of each part matches the list below it, and sections 2 to 5 specify the parts in the same order: the confirmation is in 4.2, and the offers in 4.3. Each arrow is a call or a message in the chat, and a dashed arrow is a result. A name in `code` is the name of a tool. The host carries every call and draws the confirmation form, so the diagram shows its calls as calls of the AI agent, and [Confirmation](#4-2-confirmation) shows its part. The [worked example](/0.1/example) shows the JSON of each call.
 
 ```mermaid
-%%{init: {"theme": "base", "sequence": {"diagramMarginX": 10, "boxMargin": 8, "messageMargin": 20}, "themeVariables": {"fontFamily": "IBM Plex Sans, sans-serif", "fontSize": "15px", "actorBkg": "#FFFFFF", "actorBorder": "#A85C2C", "actorTextColor": "#1C1917", "actorLineColor": "#D6C3B5", "signalColor": "#44403C", "signalTextColor": "#1C1917", "noteBkgColor": "transparent", "noteBorderColor": "transparent", "noteTextColor": "#44403C", "labelBoxBkgColor": "#FFFFFF", "labelBoxBorderColor": "#D6C3B5", "labelTextColor": "#44403C", "loopTextColor": "#44403C"}}}%%
+%%{init: {"theme": "base", "sequence": {"diagramMarginX": 10, "boxMargin": 8, "messageMargin": 20}, "themeVariables": {"fontFamily": "IBM Plex Sans, sans-serif", "fontSize": "15px", "actorBkg": "#FFFFFF", "actorBorder": "#00703A", "actorTextColor": "#272727", "actorLineColor": "#E1E1E1", "signalColor": "#555555", "signalTextColor": "#272727", "noteBkgColor": "transparent", "noteBorderColor": "transparent", "noteTextColor": "#555555", "labelBoxBkgColor": "#FFFFFF", "labelBoxBorderColor": "#E1E1E1", "labelTextColor": "#555555", "loopTextColor": "#555555"}}}%%
 sequenceDiagram
     actor C as Customer
     participant A as AI agent
@@ -277,7 +277,7 @@ Quoting turns the customer's answers into priced offers. It uses one tool of the
 | ❸ Offers | Once the customer has confirmed the answers, the seller prices them | `complete`, with `offers`, or with `no_offer` and its reason | [4.3](#4-3-offers) |
 
 ```mermaid
-%%{init: {"theme": "base", "sequence": {"diagramMarginX": 10, "boxMargin": 8, "messageMargin": 20}, "themeVariables": {"fontFamily": "IBM Plex Sans, sans-serif", "fontSize": "15px", "actorBkg": "#FFFFFF", "actorBorder": "#A85C2C", "actorTextColor": "#1C1917", "actorLineColor": "#D6C3B5", "signalColor": "#44403C", "signalTextColor": "#1C1917", "noteBkgColor": "transparent", "noteBorderColor": "transparent", "noteTextColor": "#44403C", "labelBoxBkgColor": "#FFFFFF", "labelBoxBorderColor": "#D6C3B5", "labelTextColor": "#44403C", "loopTextColor": "#44403C"}}}%%
+%%{init: {"theme": "base", "sequence": {"diagramMarginX": 10, "boxMargin": 8, "messageMargin": 20}, "themeVariables": {"fontFamily": "IBM Plex Sans, sans-serif", "fontSize": "15px", "actorBkg": "#FFFFFF", "actorBorder": "#00703A", "actorTextColor": "#272727", "actorLineColor": "#E1E1E1", "signalColor": "#555555", "signalTextColor": "#272727", "noteBkgColor": "transparent", "noteBorderColor": "transparent", "noteTextColor": "#555555", "labelBoxBkgColor": "#FFFFFF", "labelBoxBorderColor": "#E1E1E1", "labelTextColor": "#555555", "loopTextColor": "#555555"}}}%%
 sequenceDiagram
     actor C as Customer
     participant A as AI agent
