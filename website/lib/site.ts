@@ -20,7 +20,7 @@ export const SUBMIT_HREF = "/submit";
 
 export const INSTALL_HREF = `${DOCS_URL}/install`;
 
-export const TAGLINE = "An open protocol to give insurers and regulators control of how AI agents buy insurance.";
+export const TAGLINE = "An open protocol to give insurers and regulators control of how AI agents help consumers shop for insurance.";
 
 export const OG_IMAGE = {
   url: "/og.png",
