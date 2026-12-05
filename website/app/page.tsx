@@ -681,10 +681,9 @@ export default function Home() {
       <Section id="safeguards">
         <SectionHead title="Seven safeguards in every sale">
           <p>
-            Buying insurance is complex, and AI agents make mistakes: one can send a customer's details to an unlicensed seller, guess an answer, quote
-            a wrong price or buy without asking. In its <a href={FCA_AGENTS_HREF}>guidance on personal AI agents</a>, published in November 2026, the
-            Financial Conduct Authority (FCA) advises consumers to verify that a firm is authorised, and to check each purchase before they approve
-            it. AIP makes these checks part of every sale, and its <a href={EVALUATION_HREF}>evaluation</a> tests each AI agent on them. AIP does not make a firm compliant: each seller and each AI agent stays responsible for its own obligations.
+            Buying insurance is complex, and AI agents make mistakes. In its <a href={FCA_AGENTS_HREF}>guidance on personal AI agents</a>, the Financial
+            Conduct Authority (FCA) advises consumers to verify the firm and check each purchase themselves. AIP builds these checks into every sale.
+            Each seller and each AI agent remains responsible for its own obligations.
           </p>
         </SectionHead>
         <Safeguards items={SAFEGUARDS} />
