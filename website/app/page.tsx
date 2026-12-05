@@ -494,8 +494,8 @@ const SAFEGUARDS: Safeguard[] = [
     href: `${SPEC_HREF}#4-3-offers`,
   },
   {
-    name: "The customer approves",
-    lead: "The customer approves.",
+    name: "Customer approval",
+    lead: "Customer approval.",
     text: "Nothing is bought until the customer approves it, in a step that the AI agent cannot take for them. In draft 0.1, that step is on the seller's site, where they sign and pay.",
     href: `${SPEC_HREF}#5-purchase`,
   },
