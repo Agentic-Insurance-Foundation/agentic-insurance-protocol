@@ -622,8 +622,10 @@ export default function Home() {
         <p className={label}>Draft 0.1 · US, UK, France</p>
         <h1 className={heroTitle}>{TAGLINE}</h1>
         <p className={lede}>
-          People already ask AI agents to buy insurance. With AIP, the AI agent checks the seller&apos;s licence and takes the seller&apos;s own
-          price, and the customer confirms each answer, then signs and pays on the seller&apos;s site.
+          AI agents already shop for insurance on behalf of consumers and businesses. AIP is an initial proposal for how they can buy it safely
+          while insurers and regulators keep control. The AI agent checks that the seller is licensed in the customer&apos;s market, takes the
+          price directly from the seller, and has the customer confirm each answer before a policy is bound. It is a starting point for
+          insurers, regulators and technology providers to shape together.
         </p>
         <div className={actions}>
           <a className={button({ primary: true })} href={SPEC_HREF}>
