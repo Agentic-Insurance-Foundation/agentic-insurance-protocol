@@ -1,0 +1,22 @@
+body:has([data-brand-sheet]) > header,
+body:has([data-brand-sheet]) > footer {
+  display: none;
+}
+
+[data-brand-sheet] {
+  font-family: var(--font-ronzino), sans-serif;
+  color: var(--ink);
+}
+
+[data-brand-sheet] :is(h1, h2, h3, h4) {
+  font-weight: 500;
+}
+
+[data-brand-sheet] .rounded-lg {
+  border-radius: var(--radius-lg);
+}
+
+[data-brand-sheet] .design-primary:hover {
+  background-color: var(--accent-hover);
+  border-color: var(--accent-hover);
+}

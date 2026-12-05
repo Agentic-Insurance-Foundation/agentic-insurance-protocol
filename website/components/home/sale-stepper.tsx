@@ -377,7 +377,7 @@ export function SaleStepper({ sales }: { sales: Sale[] }) {
 
           <div className="grid content-start gap-2">
             {step.section && (
-              <a className="text-label text-ink-muted uppercase underline-offset-4 hover:text-ink hover:underline" href={step.section.href}>
+              <a className="text-label text-ink-muted underline-offset-4 hover:text-ink hover:underline" href={step.section.href}>
                 {step.section.label}
               </a>
             )}

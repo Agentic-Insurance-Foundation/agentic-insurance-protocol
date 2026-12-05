@@ -2,13 +2,13 @@ export function button({ primary = false, small = false } = {}) {
   return [
     "inline-flex cursor-pointer items-center gap-2 rounded-md border font-medium no-underline transition-[background-color,border-color] duration-150 ease-out disabled:cursor-default disabled:opacity-40",
     primary
-      ? "border-ink bg-ink text-canvas hover:border-ink-muted hover:bg-ink-muted"
-      : "border-line-control bg-canvas text-ink hover:border-ink hover:bg-surface",
-    small ? "px-3 py-2 text-13/4.5" : "px-4 py-3 text-15/5",
+      ? "border-accent bg-accent text-canvas hover:border-accent-hover hover:bg-accent-hover"
+      : "border-transparent bg-surface text-ink hover:bg-line",
+    small ? "px-3 py-2 text-13/4.5" : "px-3 py-2 text-15/5",
   ].join(" ");
 }
 
-export const label = "text-label text-ink-subtle uppercase";
+export const label = "text-label text-ink-subtle";
 
 const PILL_TONES = {
   neutral: "text-ink-subtle",
@@ -18,7 +18,7 @@ const PILL_TONES = {
 } as const;
 
 export function pill(tone: keyof typeof PILL_TONES = "neutral") {
-  return `inline-flex items-center gap-2 justify-self-start rounded-full border border-current px-2 py-0.5 text-label uppercase ${PILL_TONES[tone]}`;
+  return `inline-flex items-center gap-2 justify-self-start rounded-full border border-current px-2 py-0.5 text-label ${PILL_TONES[tone]}`;
 }
 
 export const field = "grid w-full gap-2";
