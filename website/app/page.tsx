@@ -591,6 +591,18 @@ export default function Home() {
         </SectionHead>
       </Section>
 
+      <Section id="safeguards">
+        <SectionHead title="Seven safeguards in every sale">
+          <p>
+            Buying insurance is complex, and AI agents make mistakes. On the day Meta <a href={MUSE_UK_HREF}>launched Muse in the UK</a>, 24 November 2026, the Financial Conduct
+            Authority (FCA) <a href={FCA_AGENTS_HREF}>published guidance</a> that advises consumers to verify the firm and check each purchase
+            themselves. AIP builds these safeguards into every sale.
+            Each seller and each AI agent remains responsible for its own obligations.
+          </p>
+        </SectionHead>
+        <Safeguards items={SAFEGUARDS} />
+      </Section>
+
       <Section id="how">
         <SectionHead title="How a sale works">
           <p>
@@ -608,18 +620,6 @@ export default function Home() {
             Run a sale in the sandbox
           </Link>
         </div>
-      </Section>
-
-      <Section id="safeguards">
-        <SectionHead title="Seven safeguards in every sale">
-          <p>
-            Buying insurance is complex, and AI agents make mistakes. On the day Meta <a href={MUSE_UK_HREF}>launched Muse in the UK</a>, 24 November 2026, the Financial Conduct
-            Authority (FCA) <a href={FCA_AGENTS_HREF}>published guidance</a> that advises consumers to verify the firm and check each purchase
-            themselves. AIP builds these safeguards into every sale.
-            Each seller and each AI agent remains responsible for its own obligations.
-          </p>
-        </SectionHead>
-        <Safeguards items={SAFEGUARDS} />
       </Section>
 
       <Section id="blocks">
