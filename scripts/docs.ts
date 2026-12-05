@@ -464,7 +464,7 @@ for (const file of readdirSync(EXAMPLES_DIR).filter((entry) => entry.endsWith(".
 write(`${PROTOCOL_VERSION}/reference.mdx`, referencePage());
 for (const file of countryFiles()) write(`${PROTOCOL_VERSION}/skill/${file.code}.mdx`, countryPage(file));
 
-copyFileSync(join(root, "website", "public", "aip-mark.svg"), join(docs, "favicon.svg"));
+copyFileSync(join(root, "website", "public", "design", "aip-favicon.png"), join(docs, "favicon.png"));
 
 checkNavigation();
 checkTypes();
