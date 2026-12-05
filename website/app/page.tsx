@@ -22,6 +22,7 @@ import { type RegistryToolName, type VerifyLicenceResult } from "@spec/registry"
 import type { ToolName } from "@spec/schema";
 
 const FCA_AGENTS_HREF = "https://www.fca.org.uk/consumers/using-personal-ai-agents";
+const MUSE_UK_HREF = "https://www.finextra.com/newsarticle/48807/as-metas-muse-arrives-in-the-uk-fca-issues-agentic-ai-warning-to-tech-firms";
 
 const REASONS = [
   {
@@ -681,7 +682,7 @@ export default function Home() {
       <Section id="safeguards">
         <SectionHead title="Seven safeguards in every sale">
           <p>
-            Buying insurance is complex, and AI agents make mistakes. On the day Meta launched Muse in the UK, 24 November 2026, the Financial Conduct
+            Buying insurance is complex, and AI agents make mistakes. On the day Meta <a href={MUSE_UK_HREF}>launched Muse in the UK</a>, 24 November 2026, the Financial Conduct
             Authority (FCA) <a href={FCA_AGENTS_HREF}>published guidance</a> that advises consumers to verify the firm and check each purchase
             themselves. AIP builds these safeguards into every sale.
             Each seller and each AI agent remains responsible for its own obligations.
