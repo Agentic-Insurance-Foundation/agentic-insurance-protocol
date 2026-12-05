@@ -46,7 +46,7 @@ function typeValue(name: string): string {
 const assets = [
   { name: "Brand mark", file: "/design/aip-chestnut-transparent.png", size: "256 × 256 · transparent png", width: 256, height: 256 },
   { name: "Favicon", file: "/design/aip-favicon.png", size: "64 × 64 · transparent png", width: 64, height: 64 },
-  { name: "Share image", file: "/design/share.png", size: "1200 × 630 · png", width: 1200, height: 630 },
+  { name: "Share image", file: "/og.png", size: "1200 × 630 · png", width: 1200, height: 630 },
 ];
 
 export default function Design() {
