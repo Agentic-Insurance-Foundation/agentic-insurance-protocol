@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 const ROLES = [
   {
     who: "Insurers and intermediaries",
-    text: "Put one product behind the MCP standard and run a test sale with an AI agent before the launch. The advice and the quote stay on your own tools.",
+    text: "Build the standard tools for one product and run a test sale with an AI agent before the launch. The advice and the quote stay on your own tools.",
   },
   {
     who: "AI labs and startups",

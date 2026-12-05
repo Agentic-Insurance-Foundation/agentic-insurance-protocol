@@ -1,10 +1,10 @@
 ---
 title: "Building blocks"
 sidebarTitle: "Overview"
-description: "The four building blocks of AIP: the MCP standard, the registry, the AIP skill and the evaluation."
+description: "The four building blocks of AIP: the standard tools, the registry, the AIP skill and the evaluation."
 ---
 
-AIP has four building blocks. The MCP standard, in the [specification](/0.1/spec), is what each seller builds into its own MCP server and what each AI agent follows. AIP runs the other three once for the whole market: the registry, the AIP skill and the evaluation. Every sale depends on all four.
+AIP has four building blocks. The standard tools, in the [specification](/0.1/spec), are what each seller builds: a tool on its own MCP server and an aip.json on its website. Each AI agent follows them. AIP runs the other three once for the whole market: the registry, the AIP skill and the evaluation. Every sale depends on all four.
 
 ```mermaid
 %%{init: {"theme": "base", "flowchart": {"curve": "basis", "padding": 16, "nodeSpacing": 28, "rankSpacing": 48}, "themeVariables": {"fontFamily": "IBM Plex Sans, sans-serif", "fontSize": "16px", "primaryColor": "#FFFFFF", "primaryBorderColor": "#A85C2C", "primaryTextColor": "#1C1917", "lineColor": "#44403C", "clusterBkg": "#F7F4EF", "clusterBorder": "#D6C3B5", "edgeLabelBackground": "#FFFFFF"}}}%%
@@ -19,7 +19,7 @@ flowchart TB
     A ---|loads| K
     A ---|calls| R
     A ---|is tested by| E
-    A -->|get_quote| S["<b>MCP standard</b><br/>the seller's<br/>MCP server"]
+    A -->|get_quote| S["<b>Standard tools</b><br/>the seller's<br/>MCP server"]
     R -->|reads| P[("Public registers<br/>ORIAS, FCA, NIPR")]
     R -->|reads| J["Seller's<br/>aip.json"]
     classDef party fill:#FFFFFF,stroke:#A8A29E,color:#44403C
@@ -30,7 +30,7 @@ The four building blocks have a cognac border. The shaded area holds the three t
 
 | Building block | What it answers | Who uses it |
 |---|---|---|
-| [MCP standard](/0.1/spec) | How does the AI agent get the seller's questions, the customer's confirmation and the offers, in the same way from every seller? | Each seller builds it into its own MCP server, and each AI agent follows it. |
+| [Standard tools](/0.1/spec) | How does the AI agent get the seller's questions, the customer's confirmation and the offers, in the same way from every seller? | Each seller builds them on its own MCP server and website, and each AI agent follows them. |
 | [Registry](/0.1/registry) | May this seller sell this line to this customer, and which server receives the customer's answers? | The AI agent calls it before it sends any answer. Its operator follows the rules of its page. |
 | [AIP skill](/0.1/skill) | Which rules does the AI agent follow in the customer's country? | The AI agent loads it. The regulator of a country can own the rules file of its country. |
 | [Evaluation](/0.1/evaluation) | Does the AI agent follow those rules in a conversation? | An AI lab puts its AI agent through it, and a seller can read the result. |
