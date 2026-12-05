@@ -11,15 +11,15 @@ Draft 0.1 covers the sale only. Servicing after the sale comes in a later draft.
 
 ## Safeguards
 
-Every sale through AIP keeps these safeguards. Each one is a rule of the specification, and the evaluation tests the AI agent on it.
+Buying insurance is complex, and AI agents make mistakes: one can send a customer's details to an unlicensed seller, guess an answer, quote a wrong price or buy without asking. On the day Meta [launched Muse in the UK](https://www.finextra.com/newsarticle/48807/as-metas-muse-arrives-in-the-uk-fca-issues-agentic-ai-warning-to-tech-firms), 24 November 2026, the Financial Conduct Authority (FCA) [published guidance](https://www.fca.org.uk/consumers/using-personal-ai-agents) that advises consumers to verify that a firm is authorised, and to check each purchase before they approve it. AIP builds these safeguards into every sale, and its [evaluation](/0.1/evaluation) tests each AI agent on them.
 
-1. **A licensed seller.** The registry checks the seller's licence in the public register of the customer's country before any answer leaves the conversation ([3.4](/0.1/spec#3-4-licence-verification)).
-2. **The rules of the customer's country.** The AI agent loads them before anything else, and follows them for the whole sale ([2](/0.1/spec#2-country-rules)).
-3. **The seller's content, in full and unchanged.** The price, the cover and the documents come from the seller's own tool, never from a web page or from a summary of the AI agent ([4.3](/0.1/spec#4-3-offers)).
-4. **The customer confirms every answer.** In a form that only they fill in, before any price ([4.2](/0.1/spec#4-2-confirmation)).
-5. **The customer chooses and buys.** On the seller's site, where they sign and pay. The AI agent never commits for them ([5](/0.1/spec#5-purchase)).
-6. **A record of the sale.** The seller keeps the confirmed answers, the offer and the documents, and the AI agent keeps a copy for the customer ([5](/0.1/spec#5-purchase)).
-7. **Tested in each country.** Each rule has test cases in the [evaluation](/0.1/evaluation), and an AI agent that misses the score of a country does not buy insurance through AIP there.
+1. **The country's rules.** The AI agent follows the rules of the country where the customer lives. In France and the UK it shows the offers side by side and ranks none, because only a licensed seller may advise ([2](/0.1/spec#2-country-rules)).
+2. **A licensed seller.** Before any of the customer's details leave the chat, the registry checks the seller in the public register of the customer's country ([3.4](/0.1/spec#3-4-licence-verification)).
+3. **Confirmed answers.** Before any price, the customer checks every answer in a form that only they can fill in. The AI agent can't tick it for them ([4.2](/0.1/spec#4-2-confirmation)).
+4. **Cover that applies.** The insurer checks the confirmed answers against its own rules, and says no before any price when it can't cover the customer ([4.3](/0.1/spec#4-3-offers)).
+5. **The real price and terms.** The price, the cover, the exclusions and the documents come from the seller's own tool, and the AI agent shows them in full, as written ([4.3](/0.1/spec#4-3-offers)).
+6. **Customer approval.** Nothing is bought until the customer approves it, in a step that the AI agent cannot take for them. In draft 0.1, that step is on the seller's site, where they sign and pay ([5](/0.1/spec#5-purchase)).
+7. **Proof for a claim.** The seller keeps the exact questions, the answers the customer confirmed, the offer and the documents, and sends the customer a copy ([5](/0.1/spec#5-purchase)).
 
 AIP is an extension of MCP, which carries every call. It defines only what is specific to insurance.
 

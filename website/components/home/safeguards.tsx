@@ -11,6 +11,8 @@ export interface Safeguard {
 }
 
 const CENTER = { x: 240, y: 232 };
+const PIN_TOP = 76;
+const MOTION = "transition-all duration-500 ease-out motion-reduce:transition-none";
 
 export function Safeguards({ items }: { items: Safeguard[] }) {
   const [selected, setSelected] = useState(0);
@@ -62,7 +64,7 @@ export function Safeguards({ items }: { items: Safeguard[] }) {
         </div>
         <div id={`${id}-panel`} role="tabpanel" aria-labelledby={`${id}-tab-${selected}`} tabIndex={0} className="mt-6 grid text-15 text-ink-muted">
           {items.map((item, index) => (
-            <p key={item.name} aria-hidden={selected !== index} className={`col-start-1 row-start-1 ${selected === index ? "visible" : "invisible"}`}>
+            <p key={item.name} aria-hidden={selected !== index} className={`col-start-1 row-start-1 ${selected === index ? "visible animate-sale-in motion-reduce:animate-none" : "invisible"}`}>
               <strong className="font-medium text-ink">{item.lead}</strong> {item.text}{" "}
               <a className="whitespace-nowrap" href={item.href} tabIndex={selected === index ? 0 : -1}>
                 {item.link ?? "The rule"}
@@ -72,7 +74,7 @@ export function Safeguards({ items }: { items: Safeguard[] }) {
         </div>
       </div>
       <svg viewBox="0 0 480 380" className="w-full" role="img" aria-label={`${items[selected]!.name}: safeguard ${selected + 1} of ${items.length} around the customer`}>
-        <text x="240" y="36" textAnchor="middle" fill="var(--accent)" fontSize="20" fontWeight="500">
+        <text key={`name-${selected}`} x="240" y="36" textAnchor="middle" fill="var(--accent)" fontSize="20" fontWeight="500" className="animate-sale-in motion-reduce:animate-none">
           {items[selected]!.name}
         </text>
         <text x="240" y="62" textAnchor="middle" fill="var(--ink-subtle)" fontSize="14" style={{ fontFamily: "var(--font-plex-mono)" }}>
@@ -87,15 +89,26 @@ export function Safeguards({ items }: { items: Safeguard[] }) {
             rx={ring.rx}
             ry={ring.ry}
             fill="none"
-            stroke={index === selected ? "var(--accent)" : "var(--line-control)"}
-            strokeOpacity={index === selected ? 1 : 0.3}
-            strokeWidth={index === selected ? 2 : 1}
-            className="cursor-pointer"
+            style={{
+              stroke: index === selected ? "var(--accent)" : "var(--line-control)",
+              strokeOpacity: index === selected ? 1 : 0.3,
+              strokeWidth: index === selected ? 2 : 1,
+            }}
+            className={`cursor-pointer ${MOTION}`}
             onClick={() => setSelected(index)}
           />
         ))}
-        <path d={`M240 76V${CENTER.y - orbit.ry}`} stroke="var(--accent)" fill="none" />
-        <circle cx="240" cy={CENTER.y - orbit.ry} r="5" fill="var(--accent)" />
+        <line
+          x1="240"
+          y1="0"
+          x2="240"
+          y2="1"
+          stroke="var(--accent)"
+          vectorEffect="non-scaling-stroke"
+          style={{ transform: `translateY(${PIN_TOP}px) scaleY(${CENTER.y - orbit.ry - PIN_TOP})` }}
+          className={MOTION}
+        />
+        <circle cx="240" cy="0" r="5" fill="var(--accent)" style={{ transform: `translateY(${CENTER.y - orbit.ry}px)` }} className={MOTION} />
         <rect x="167" y={CENTER.y - 17} width="146" height="34" rx="17" fill="var(--surface)" />
         <text x="240" y={CENTER.y + 7} textAnchor="middle" fill="var(--ink)" fontSize="20" fontWeight="500">
           The customer
