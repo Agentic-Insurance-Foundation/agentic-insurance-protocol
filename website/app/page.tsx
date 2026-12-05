@@ -381,44 +381,28 @@ function sales(): Sale[] {
 
 const AUDIENCES = [
   {
-    name: "People and companies who buy insurance",
-    gain: "Buy the right product, from a licensed seller, at a real price, with the answers that you confirmed",
-    points: [
-      { lead: "Every sale has the seven safeguards above,", text: "whichever AI agent you use and whichever licensed seller you buy from." },
-      { lead: "Your card details stay on the seller's site.", text: "No AI agent sees them, and none commits for you." },
-    ],
+    name: "Consumers and businesses",
+    text: "They buy from a licensed seller, at the seller's own price, with answers they confirmed, whichever AI agent they use.",
+    href: "/sandbox",
+    link: "Try a sale in the sandbox",
   },
   {
     name: "Insurers and distributors",
-    gain: "Sell through AI agents, and know who did each step",
-    points: [
-      { lead: "Work with AI agents", text: "under consumer protections agreed up front, with a lower compliance risk than rules set after the fact." },
-      { lead: "Keep the evidence", text: "of each sale: the licence checked, the documents delivered, the answers that the customer confirmed and the offer they chose." },
-      { lead: "Give AI agents your own price,", text: "from your quote engine, with its cover, limits, excess and documents." },
-      { lead: "Keep the advice with your licensed staff.", text: "The AI agent shows the facts of each offer, and sends questions on advice to you." },
-      { lead: "Know which AI agent took part", text: "in each sale, when it calls you through PAP." },
-    ],
+    text: "They sell through any AI agent under rules agreed up front, quote with their own prices, and keep the evidence of each sale.",
+    href: JOIN_HREF,
+    link: "Join AIP",
   },
   {
-    name: "AI agents",
-    gain: "One way to help people with insurance, in each country",
-    points: [
-      { lead: "Load one skill", text: "and your AI agent follows the rules of the customer's country." },
-      { lead: "Follow each regulator's rules on advice,", text: "leave the sale to licensed sellers, and show the customer the full offer before any commitment." },
-      {
-        lead: "Check every seller",
-        text: "in the public registers before your AI agent sends anything, and take each price from the seller's quote, never from a page made for people.",
-      },
-    ],
+    name: "AI labs",
+    text: "Their AI agents load one skill and follow the rules of the customer's country in every sale.",
+    href: SKILL_HREF,
+    link: "Read the skill",
   },
   {
     name: "Regulators",
-    gain: "Rules that AI agents can follow",
-    points: [
-      { lead: "Read in minutes", text: "what an AI agent does in your country, step by step." },
-      { lead: "Review your country file.", text: "Each rule gives its legal source, and every AI agent that loads the skill follows the version you see." },
-      { lead: "Endorse it when it is right.", text: "An endorsed file names you, and you run nothing." },
-    ],
+    text: "They review the rules file of their country, where each rule gives its legal source, and endorse it. They run nothing.",
+    href: `${SKILL_HREF}#your-country-your-rules`,
+    link: "Read the country rules",
   },
 ];
 
@@ -683,17 +667,17 @@ export default function Home() {
       </Section>
 
       <Section id="who">
-        <SectionHead title="Who it's for">
-          <p>
-            Any licensed seller can take part, any AI agent can load the skill, and any regulator can review and endorse the rules of its market.
-          </p>
+        <SectionHead title="What each party gets">
+          <p>AIP is open source, and open to every party of an insurance sale and to the regulators that oversee it.</p>
         </SectionHead>
-        <ul className={columns(2)}>
+        <ul className="grid grid-cols-4 gap-8 max-lg:grid-cols-2 max-lg:gap-6 max-sm:grid-cols-1">
           {AUDIENCES.map((audience) => (
-            <li key={audience.name} className={column}>
+            <li key={audience.name} className="flex flex-col gap-3 border-t border-ink pt-6">
               <h3 className="text-title-3">{audience.name}</h3>
-              <p className={gain}>{audience.gain}</p>
-              <Points items={audience.points} />
+              <p className="text-15 text-ink-muted">{audience.text}</p>
+              <a className="mt-auto self-start pt-2 font-medium" href={audience.href}>
+                {audience.link}
+              </a>
             </li>
           ))}
         </ul>
