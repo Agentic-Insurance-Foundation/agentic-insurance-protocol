@@ -681,8 +681,9 @@ export default function Home() {
       <Section id="safeguards">
         <SectionHead title="Seven safeguards in every sale">
           <p>
-            Buying insurance is complex, and AI agents make mistakes. In its <a href={FCA_AGENTS_HREF}>guidance on personal AI agents</a>, the Financial
-            Conduct Authority (FCA) advises consumers to verify the firm and check each purchase themselves. AIP builds these safeguards into every sale.
+            Buying insurance is complex, and AI agents make mistakes. On the day Meta launched Muse in the UK, 24 November 2026, the Financial Conduct
+            Authority (FCA) <a href={FCA_AGENTS_HREF}>published guidance</a> that advises consumers to verify the firm and check each purchase
+            themselves. AIP builds these safeguards into every sale.
             Each seller and each AI agent remains responsible for its own obligations.
           </p>
         </SectionHead>
