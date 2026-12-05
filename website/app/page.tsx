@@ -507,36 +507,29 @@ const SAFEGUARDS: Safeguard[] = [
   },
 ];
 
-const PARTS = [
+const BLOCKS = [
   {
-    name: "The registry",
-    who: "One, run by the AIP maintainers",
-    text: "Checks in the public registers of the customer's country that a seller holds a licence, and serves the rules of each country. It never chooses a seller, never sees a price and never gets customer data. Later, an independent body runs it, and each regulator can run the part for its country.",
-    tools: ["verify_licence", "get_country_rules"],
-    href: REGISTRY_HREF,
-    link: "Read the registry spec",
-  },
-  {
-    name: "The MCP standard",
-    who: "For the MCP server of any seller",
-    text: "Any MCP server can speak AIP. To be AIP certified, it has the standard tool, the quote with its questions, and the seller publishes an aip.json on its website: who sells, under which licence and on which lines. The registry checks both before it lists the seller.",
-    tools: ["get_quote"],
+    name: "The standard tools",
+    text: "The tool that a seller adds to its own MCP server, and an aip.json on its website that names the seller and its licences.",
     href: SPEC_HREF,
     link: "Read the spec",
   },
   {
-    name: "The skill",
-    who: "For every AI agent",
-    text: "How an AI agent uses AIP, from the first question to the offer. It is open source, and any assistant can load it. The rules of each country sit in their own file, with the legal source of each rule. A regulator can review and endorse the file of its country.",
-    tools: [],
+    name: "The Registry",
+    text: "Checks that a seller holds a licence in the customer's country, and serves the rules of that country. It never sees a price or any customer data.",
+    href: REGISTRY_HREF,
+    link: "Read the registry spec",
+  },
+  {
+    name: "The AIP skill",
+    text: "A file that any AI agent loads to run a sale, with the rules of each country and the legal source of each rule.",
     href: SKILL_HREF,
     link: "Read the skill",
   },
   {
     name: "The evaluation",
-    who: "For every AI agent, country by country",
-    text: "Test cases that check that an AI agent, with the skill loaded, follows the rules of each country. Each case names the rule it tests, and the owner of each rules file owns its cases. An AI agent that does not reach the required score of a country does not buy insurance through AIP there. As with a self-driving car, each new version is tested again. Draft 0.1 sets no score yet, and the test bench is in progress.",
-    tools: [],
+    text: "Test cases on the rules of each country. An AI agent that misses the score of a country does not buy insurance through AIP there.",
+    status: "In progress: draft 0.1 sets no score yet.",
     href: EVALUATION_HREF,
     link: "Read the evaluation",
   },
@@ -692,26 +685,17 @@ export default function Home() {
       <Section id="blocks">
         <SectionHead title="The building blocks">
           <p>
-            AIP has <a href={BUILDING_BLOCKS_HREF}>four building blocks</a>. The MCP standard is the specification that each seller builds into its
-            own MCP server. AIP runs the other three for everyone: a registry that checks licences, a skill for AI agents, and an evaluation that
-            tests each AI agent on the rules of each country.
+            AIP has <a href={BUILDING_BLOCKS_HREF}>four building blocks</a>. Each seller builds one, and AIP runs the other three for everyone.
           </p>
         </SectionHead>
-        <ul className={columns(2)}>
-          {PARTS.map((part) => (
-            <li key={part.name} className={column}>
-              <p className="text-label text-ink-subtle">{part.who}</p>
-              <h3 className="-mt-1 text-title-3">{part.name}</h3>
-              <p className="text-ink-muted">{part.text}</p>
-              {part.tools.length > 0 && (
-                <span className="flex flex-wrap gap-x-3 gap-y-1 text-13">
-                  {part.tools.map((tool) => (
-                    <code key={tool}>{tool}</code>
-                  ))}
-                </span>
-              )}
-              <a className={columnLink} href={part.href}>
-                {part.link}
+        <ul className="grid grid-cols-4 gap-8 max-lg:grid-cols-2 max-lg:gap-6 max-sm:grid-cols-1">
+          {BLOCKS.map((block) => (
+            <li key={block.name} className="flex flex-col gap-3 border-t border-ink pt-6">
+              <h3 className="text-title-3">{block.name}</h3>
+              <p className="text-15 text-ink-muted">{block.text}</p>
+              {block.status && <p className="text-14/5.5 text-ink-subtle">{block.status}</p>}
+              <a className="mt-auto self-start pt-2 font-medium" href={block.href}>
+                {block.link}
               </a>
             </li>
           ))}
