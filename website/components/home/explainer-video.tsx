@@ -28,7 +28,7 @@ export function ExplainerVideo() {
         width={1920}
         height={1080}
         poster="/aip-explainer-poster.jpg"
-        aria-label="Explainer, 1 minute 44 seconds: an AI agent helps Alice insure her cat with AIP"
+        aria-label="Explainer, 2 minutes: an AI agent helps Alice buy pet insurance with AIP"
       >
         <source src={SRC} type="video/mp4" />
         <a href={SRC}>Download the explainer video</a>
@@ -38,7 +38,7 @@ export function ExplainerVideo() {
           type="button"
           className="group absolute inset-0 grid cursor-pointer place-items-center focus-visible:-outline-offset-4"
           onClick={play}
-          aria-label="Play the explainer, 1 minute 44 seconds"
+          aria-label="Play the explainer, 2 minutes"
         >
           <span className="grid size-16 place-items-center rounded-full bg-ink text-canvas group-hover:bg-ink-muted">
             <svg className="size-7 fill-current" viewBox="0 0 24 24" aria-hidden="true">
