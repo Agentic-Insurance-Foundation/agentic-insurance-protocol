@@ -23,7 +23,7 @@ Buying insurance is complex, and AI agents make mistakes: one can send a custome
 
 AIP is an extension of MCP, which carries every call. It defines only what is specific to insurance.
 
-AIP also works with [PAP](https://personalagentprotocol.org/docs/1.0/spec), the Personal Agent Protocol. PAP tells a seller which AI agent calls it, and can sign the customer in. AIP adds the rules of an insurance sale on top. A seller that uses PAP lists AIP as an extension in its `poppy.json`, and a seller or an AI agent can use AIP with PAP or without it. [Interoperability with PAP](/0.1/spec#10-interoperability-with-pap) gives the rules.
+AIP is also the insurance extension of [PAP](https://personalagentprotocol.org/docs/1.0/spec), the Personal Agent Protocol. PAP tells a seller which AI agent calls it, signs the customer in, and lets the customer approve an action. It gives the controls and leaves the policy to each industry, and AIP is that policy for insurance. Where PAP has a mechanism, AIP uses it and writes none of its own. Where the AI agent or the seller does not use PAP yet, AIP runs on MCP alone. [Interoperability with PAP](/0.1/spec#10-interoperability-with-pap) gives the principles and the rules.
 
 Status: **draft 0.1**. A later draft can break this one until 1.0.
 
