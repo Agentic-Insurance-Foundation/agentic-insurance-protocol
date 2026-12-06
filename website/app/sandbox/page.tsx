@@ -25,7 +25,7 @@ export default function Sandbox() {
         <p className={label}>Draft 0.1 · Sandbox</p>
         <h1 className="text-title-1 max-sm:text-title-2">Run a sale in the sandbox</h1>
         <p className="text-17 text-ink-muted">
-          Name an insurance website, and a scripted AI agent buys pet cover for you the way the <a href={SPEC_HREF}>specification</a> says. It loads the
+          Name an insurance website, and a scripted AI agent helps you get a quote for pet cover, the way the <a href={SPEC_HREF}>specification</a> says. It loads the
           rules of your country, checks the seller with the <a href={REGISTRY_HREF}>registry</a>, and asks only the open questions. Then the seller asks
           you to confirm your answers in a form, and gives the offers. Your browser makes every call, and the right column shows each one.
         </p>

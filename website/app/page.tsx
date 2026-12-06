@@ -22,6 +22,7 @@ import { type RegistryToolName, type VerifyLicenceResult } from "@spec/registry"
 import type { ToolName } from "@spec/schema";
 
 const FCA_AGENTS_HREF = "https://www.fca.org.uk/consumers/using-personal-ai-agents";
+const PAP_HREF = "https://personalagentprotocol.org/docs/1.0/spec";
 const MUSE_UK_HREF = "https://www.finextra.com/newsarticle/48807/as-metas-muse-arrives-in-the-uk-fca-issues-agentic-ai-warning-to-tech-firms";
 
 const QUESTIONS = [
@@ -53,7 +54,7 @@ const QUESTIONS = [
   {
     question: "Who keeps the rules?",
     answer:
-      "The AIP maintainers today, and an independent body later. A regulator does not have to run anything. It can review the file of its country and endorse it.",
+      "The AIP maintainers today. A regulator does not have to run anything: it can review the file of its country and endorse it, and over time it could own the rules and the registry for its market.",
   },
   {
     question: "Does this need a new law?",
@@ -63,6 +64,26 @@ const QUESTIONS = [
     question: "Can the AI agent give advice?",
     answer:
       "No. It holds no licence. It shows the facts of each offer side by side, and sends questions on advice to the licensed seller.",
+  },
+  {
+    question: "How does AIP relate to the FCA guidance on AI agents?",
+    answer: (
+      <>
+        AIP follows the same advice. <a href={FCA_AGENTS_HREF}>The FCA advises consumers</a> to check that the firm is authorised and to check each
+        purchase. In AIP, the seller is checked on the Financial Services Register before any quote, and the customer confirms each answer before any
+        price. The FCA has not endorsed AIP, and we will ask it to review the UK rules file.
+      </>
+    ),
+  },
+  {
+    question: "How does AIP work with other agent protocols?",
+    answer: (
+      <>
+        AIP adds the rules of insurance on top of them. It uses the Model Context Protocol (MCP) for the seller&apos;s tools and for the form that only
+        the customer can confirm, and the <a href={PAP_HREF}>Personal Agent Protocol (PAP)</a> tells a seller which AI agent calls. General protocols
+        for agentic commerce cover every product, and AIP is specific to insurance.
+      </>
+    ),
   },
   {
     question: "What if an AI agent ignores AIP?",
@@ -400,7 +421,7 @@ const AUDIENCES = [
   },
   {
     name: "Regulators",
-    text: "They review the rules file of their country, where each rule gives its legal source, and endorse it. They run nothing.",
+    text: "They review and endorse the rules file of their country. They run nothing today, and over time they could own the rules and the registry of their market.",
     href: `${SKILL_HREF}#your-country-your-rules`,
     link: "Read the country rules",
   },
@@ -472,7 +493,7 @@ const BLOCKS = [
   },
   {
     name: "The evaluation",
-    text: "Test cases on the rules of each country. An AI agent that misses the score of a country does not buy insurance through AIP there.",
+    text: "Test cases on the rules of each country. An AI agent that misses the score of a country is not used through AIP in that country.",
     status: "In progress: draft 0.1 sets no score yet.",
     href: EVALUATION_HREF,
     link: "Read the evaluation",
@@ -559,10 +580,9 @@ export default function Home() {
         <p className={label}>Draft 0.1 · US, UK, France</p>
         <h1 className={heroTitle}>{TAGLINE}</h1>
         <p className={lede}>
-          AI agents already shop for insurance on behalf of consumers and businesses. AIP is an initial proposal for how they can buy it safely
-          while insurers and regulators keep control. The AI agent checks that the seller is licensed in the customer&apos;s market, takes the
-          price directly from the seller, and has the customer confirm each answer before a policy is bound. It is a starting point for
-          insurers, regulators and technology providers to shape together.
+          An initial proposal for how AI agents can help consumers and businesses shop safely, while insurers and regulators keep control. The AI
+          agent checks the seller&apos;s licence, the
+          customer confirms each answer before any price, and the seller keeps a record of each step. Then the customer buys on the seller&apos;s site.
         </p>
         <div className={actions}>
           <a className={button({ primary: true })} href={SPEC_HREF}>
@@ -577,16 +597,17 @@ export default function Home() {
       <Section id="why">
         <SectionHead title="Why it exists">
           <p>
-            Insurance distribution is regulated to protect consumers: the rules set who may sell, who may advise and what the buyer must confirm
-            before a policy is bound. No shared rules yet set out how these protections apply when an AI agent makes the sale. An AI agent could
+            Insurance distribution is regulated to protect both consumers and sellers: the rules set who may sell, who may advise and what the buyer
+            must confirm, so that consumers get cover that fits their needs and sellers know what they are responsible for. No shared rules yet set
+            out how these protections apply when an AI agent assists a sale. An AI agent could
             direct a buyer to a seller that is not licensed in their market, recommend a product that does not fit their needs, or answer
             underwriting questions inaccurately, without the buyer&apos;s confirmation.
           </p>
           <p>
             Without shared rules, each insurer has to decide alone how to handle AI agents, and the practical rules risk being set after the fact,
             through consumer complaints and enforcement actions. Many sellers hold back from AI agents in the meantime. AIP exists to agree on these
-            consumer protections up front, with insurers, distributors and regulators, so that consumers are protected in every sale through AIP
-            and sellers can work with AI agents with more confidence and a lower compliance risk.
+            consumer protections up front, with insurers, distributors and regulators, so that consumers are protected in every sale that an AI agent
+            assists through AIP, and sellers can work with AI agents with more confidence and a lower compliance risk.
           </p>
         </SectionHead>
       </Section>

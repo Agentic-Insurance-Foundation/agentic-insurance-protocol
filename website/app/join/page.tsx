@@ -32,7 +32,7 @@ export default function Join() {
           <p className={label}>Draft 0.1 · US, UK, France</p>
           <h1 className="text-title-1 max-sm:text-title-2">Become a launch partner</h1>
           <p className="text-17 text-ink-muted">
-            AI agents already get quotes and buy insurance for people, outside the rules that every broker and insurer follows. AIP proposes one set
+            AI agents already help people get quotes and shop for insurance, outside the rules that every broker and insurer follows. AIP proposes one set
             of rules for the US, the UK and France, for the market to agree on and for the regulators to take over. Launch partners test <a href={SPEC_HREF}>draft 0.1</a> before the launch, and we meet on a schedule we set together to agree on each change.
           </p>
           <ul className="my-4 border-b">

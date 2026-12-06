@@ -60,6 +60,8 @@ Don't name a real company anywhere in the specification, the code or the example
 
 The README and the doc comments of `spec/schema.ts` use short sentences and plain words. Use the RFC 2119 keywords in capitals only for rules.
 
+Never write that an AI agent buys, sells or advises. The customer buys, the seller sells, and only a licensed seller advises. Write that the AI agent helps the customer shop, gets quotes or assists a sale. A rule that forbids the act stays as it is, for example "The AI agent must not advise". A legal team of the launch partners asked for this, and the press release follows it.
+
 ## Comments
 
 Write no comments in code: no `//`, no `/* */`, no JSDoc, no `{/* */}` in JSX, and none in CSS. A generator writes none in the files it generates. Name things so that the code says what it does, and put an explanation that a person needs in the README or the docs. Two files keep comments, because the scripts read them: `spec/schema.ts` keeps its JSDoc, which `scripts/generate.ts` turns into the descriptions and the rules of `schema.json`, and `registry/src/schema.ts` keeps its numbered section lines, such as `/* 2. Licence check */`, which `scripts/docs.ts` uses to group the schema reference.
