@@ -507,8 +507,9 @@ export interface Offer {
    * bits of randomness that is not the `offer_id`. The page MUST take the
    * customer's decision only from a form that the person submits on it, never
    * from a GET request, so that a link preview cannot act. Only the customer
-   * acts on it: an AI agent MUST NOT open it, fill it in or submit it, also when
-   * it can drive a browser.
+   * acts on it: an AI agent MUST NOT fill it in or submit it, also when it can
+   * drive a browser. It MUST NOT open it either, unless it hands its browser to
+   * the customer with the PAP `browser-control` extension.
    */
   continue_url: Url;
   /**

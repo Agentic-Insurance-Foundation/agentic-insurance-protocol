@@ -891,7 +891,7 @@
         },
         "continue_url": {
           "$ref": "#/definitions/Url",
-          "description": "Page where the customer continues with this exact offer on the seller's site: they read the documents, see the firm price, give the values that AIP keeps off the chat, then sign and pay. It MUST be on the domain of the seller or of the provider, and MUST NOT contain personal data. The page shows the customer's answers, so its URL MUST hold a token of at least 128 bits of randomness that is not the `offer_id`. The page MUST take the customer's decision only from a form that the person submits on it, never from a GET request, so that a link preview cannot act. Only the customer acts on it: an AI agent MUST NOT open it, fill it in or submit it, also when it can drive a browser."
+          "description": "Page where the customer continues with this exact offer on the seller's site: they read the documents, see the firm price, give the values that AIP keeps off the chat, then sign and pay. It MUST be on the domain of the seller or of the provider, and MUST NOT contain personal data. The page shows the customer's answers, so its URL MUST hold a token of at least 128 bits of randomness that is not the `offer_id`. The page MUST take the customer's decision only from a form that the person submits on it, never from a GET request, so that a link preview cannot act. Only the customer acts on it: an AI agent MUST NOT fill it in or submit it, also when it can drive a browser. It MUST NOT open it either, unless it hands its browser to the customer with the PAP `browser-control` extension."
         },
         "documents": {
           "type": "array",
