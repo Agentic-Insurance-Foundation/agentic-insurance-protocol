@@ -20,7 +20,7 @@ export const SUBMIT_HREF = "/submit";
 
 export const INSTALL_HREF = `${DOCS_URL}/install`;
 
-export const TAGLINE = "An open protocol to give insurers and regulators control of how AI agents buy insurance.";
+export const TAGLINE = "An open protocol to give insurers and regulators control when AI agents shop for insurance.";
 
 export const OG_IMAGE = {
   url: "/og.png",
@@ -31,7 +31,7 @@ export const OG_IMAGE = {
 };
 
 export const DESCRIPTION =
-  "People already ask AI agents to buy insurance. AIP gives the AI agent the rules of the customer's country: it checks the seller's licence, takes the price from the seller's quote, has the customer confirm each answer before the price, and leaves the purchase to the seller's site. Draft 0.1 covers the US, UK and France.";
+  "People already ask AI agents to help them shop for insurance. AIP gives the AI agent the rules of the customer's country: it checks the seller's licence, takes the price from the seller's quote, has the customer confirm each answer before the price, and leaves the purchase to the seller's site. Draft 0.1 covers the US, UK and France.";
 
 export function repoFileUrl(path: string): string {
   return `${REPO_URL}/blob/main/${path}`;
