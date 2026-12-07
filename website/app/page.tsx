@@ -52,11 +52,6 @@ const QUESTIONS = [
       "The AIP maintainers today. A regulator does not have to run anything: it can review the file of its country and endorse it, and over time it could own the rules and the registry for its market.",
   },
   {
-    question: "Can the AI agent give advice?",
-    answer:
-      "No. It holds no licence. It shows the facts of each offer side by side, and sends questions on advice to the licensed seller.",
-  },
-  {
     question: "How does AIP relate to the FCA guidance on AI agents?",
     answer: (
       <>
