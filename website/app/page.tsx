@@ -29,7 +29,7 @@ const QUESTIONS = [
   {
     question: "Don't the existing rules already cover this?",
     answer:
-      "Yes. The rules of insurance already apply to the insurer and to its sellers. AIP adds no law. It writes those rules down for the AI agent, and gives the seller a record of each sale through an AI agent: the licence check, the answers that the customer confirmed, and the offer that the customer chose.",
+      "Yes. The rules of insurance already apply to the insurer and to its sellers. AIP needs no new law, and applies the law that exists today. It writes those rules down for the AI agent, and gives the seller a record of each sale through an AI agent: the licence check, the answers that the customer confirmed, and the offer that the customer chose.",
   },
   {
     question: "If we adopt AIP, can a regulator still fine us?",
@@ -42,11 +42,6 @@ const QUESTIONS = [
       "No. The customer signs and pays on the seller's site, and the AI agent must not act on that page, even when it can drive a browser.",
   },
   {
-    question: "What if the customer's AI app cannot show the form?",
-    answer:
-      "Then the seller gives no price through AIP, and the AI agent sends the customer to the seller's site. Support for these forms differs between AI apps today.",
-  },
-  {
     question: "The US has 51 regulators. How can one protocol work?",
     answer:
       "The tools are the same everywhere. The rules sit in files: one for a country, one for a state, one for a line of insurance. A state that wants another rule gets its own file, and every AI agent loads it on its next call.",
@@ -55,15 +50,6 @@ const QUESTIONS = [
     question: "Who keeps the rules?",
     answer:
       "The AIP maintainers today. A regulator does not have to run anything: it can review the file of its country and endorse it, and over time it could own the rules and the registry for its market.",
-  },
-  {
-    question: "Does this need a new law?",
-    answer: "No. AIP applies the law that exists today.",
-  },
-  {
-    question: "Can the AI agent give advice?",
-    answer:
-      "No. It holds no licence. It shows the facts of each offer side by side, and sends questions on advice to the licensed seller.",
   },
   {
     question: "How does AIP relate to the FCA guidance on AI agents?",
@@ -80,8 +66,18 @@ const QUESTIONS = [
     answer: (
       <>
         AIP adds the rules of insurance on top of them. It uses the Model Context Protocol (MCP) for the seller&apos;s tools and for the form that only
-        the customer can confirm, and the <a href={PAP_HREF}>Personal Agent Protocol (PAP)</a> tells a seller which AI agent calls. General protocols
-        for agentic commerce cover every product, and AIP is specific to insurance.
+        the customer can confirm. General protocols for agentic commerce cover every product, and AIP is specific to insurance.
+      </>
+    ),
+  },
+  {
+    question: "How does AIP work with Poppy?",
+    answer: (
+      <>
+        AIP is the insurance extension of the <a href={PAP_HREF}>Personal Agent Protocol (PAP)</a>. PAP gives the controls, such as which AI
+        agent calls and how the AI agent hands the browser to the customer, and leaves the policy to each industry. AIP is that policy for
+        insurance, and uses the mechanisms of PAP where they exist. Without PAP, AIP runs on MCP alone, and a later draft makes PAP required once
+        the main AI apps support it. <a href={`${SPEC_HREF}#10-1-principles`}>Section 10 of the specification</a> gives the principles.
       </>
     ),
   },
