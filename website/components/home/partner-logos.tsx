@@ -16,7 +16,7 @@ const PARTNERS = [
 ].sort((a, b) => a.name.localeCompare(b.name, "en"));
 
 const SIZES = {
-  full: { scale: 40, list: "gap-x-8 gap-y-8 py-4 max-sm:gap-x-4 max-sm:gap-y-6", item: "h-12 max-sm:h-10" },
+  full: { scale: 56, list: "gap-x-10 gap-y-12 py-6 max-sm:gap-x-4 max-sm:gap-y-6", item: "h-20 max-sm:h-12" },
   compact: { scale: 28, list: "gap-x-5 gap-y-4", item: "h-10" },
 };
 
