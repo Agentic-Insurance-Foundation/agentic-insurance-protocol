@@ -4,7 +4,7 @@ const PARTNERS = [
   { id: "aviva", name: "Aviva", url: "https://www.aviva.co.uk", weight: 4.4 },
   { id: "cap-insurance", name: "Cap Insurance", url: "https://www.capinsurancegroup.com", weight: 2.5 },
   { id: "doubtless", name: "Doubtless", url: "https://doubtlesspet.com", weight: 4.81 },
-  { id: "ecomp", name: "E-Comp Now", url: "https://www.ecompnow.com", weight: 5.2 },
+  { id: "ecomp", name: "E-Comp Now", url: "https://www.ecompnow.com", weight: 6 },
   { id: "ergo-next", name: "Ergo Next", url: "https://www.nextinsurance.com", weight: 7.11 },
   { id: "europea", name: "Europea", url: "https://europeaseguros.es", weight: 4.5 },
   { id: "everquote", name: "EverQuote", url: "https://www.everquote.com", weight: 7.63 },
