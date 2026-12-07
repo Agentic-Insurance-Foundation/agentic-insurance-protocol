@@ -42,11 +42,6 @@ const QUESTIONS = [
       "No. The customer signs and pays on the seller's site, and the AI agent must not act on that page, even when it can drive a browser.",
   },
   {
-    question: "What if the customer's AI app cannot show the form?",
-    answer:
-      "Then the seller gives no price through AIP, and the AI agent sends the customer to the seller's site. Support for these forms differs between AI apps today.",
-  },
-  {
     question: "The US has 51 regulators. How can one protocol work?",
     answer:
       "The tools are the same everywhere. The rules sit in files: one for a country, one for a state, one for a line of insurance. A state that wants another rule gets its own file, and every AI agent loads it on its next call.",
