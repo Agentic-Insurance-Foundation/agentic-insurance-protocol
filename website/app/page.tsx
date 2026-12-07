@@ -80,8 +80,7 @@ const QUESTIONS = [
     answer: (
       <>
         AIP adds the rules of insurance on top of them. It uses the Model Context Protocol (MCP) for the seller&apos;s tools and for the form that only
-        the customer can confirm, and the <a href={PAP_HREF}>Personal Agent Protocol (PAP)</a> tells a seller which AI agent calls. General protocols
-        for agentic commerce cover every product, and AIP is specific to insurance.
+        the customer can confirm. General protocols for agentic commerce cover every product, and AIP is specific to insurance.
       </>
     ),
   },
