@@ -86,6 +86,17 @@ const QUESTIONS = [
     ),
   },
   {
+    question: "Does AIP compete with the Personal Agent Protocol?",
+    answer: (
+      <>
+        No. AIP is the insurance extension of the <a href={PAP_HREF}>Personal Agent Protocol (PAP)</a>. PAP gives the controls, such as which AI
+        agent calls and how the AI agent hands the browser to the customer, and leaves the policy to each industry. AIP is that policy for
+        insurance, and uses the mechanisms of PAP where they exist. Without PAP, AIP runs on MCP alone, and a later draft makes PAP required once
+        the main AI apps support it. <a href={`${SPEC_HREF}#10-1-principles`}>Section 10 of the specification</a> gives the principles.
+      </>
+    ),
+  },
+  {
     question: "What if an AI agent ignores AIP?",
     answer:
       "Then no rule of AIP binds it. With PAP, a seller can see which AI agent calls, and we propose that a seller can refuse an AI agent that did not pass the evaluation.",
