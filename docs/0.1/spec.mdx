@@ -556,9 +556,6 @@ Example Pets, the fictional seller of the [worked example](/0.1/example), sells 
 {
   "protocol_version": "1.0",
   "organization": { "name": "Example Pets", "domain": "pets.example.com" },
-  "web": {
-    "browser_session_endpoint": "https://pets.example.com/poppy/browser-session"
-  },
   "apis": [
     {
       "type": "mcp",
@@ -567,17 +564,15 @@ Example Pets, the fictional seller of the [worked example](/0.1/example), sells 
     }
   ],
   "extensions": {
-    "agenticinsuranceprotocol.org/aip": [{ "version": "0.1" }],
-    "browser-control": [{ "version": "1" }]
+    "agenticinsuranceprotocol.org/aip": [{ "version": "0.1" }]
   }
 }
 ```
 
 - `auth` is left out. `get_quote` works signed out, so Example Pets needs no OAuth server for PAP.
 - The MCP server in `apis` is the `mcp_url` of its AIP document ([3.1](#3-1-aip-document)).
-- `web.browser_session_endpoint` and the `browser-control` entry let the AI agent hand its browser to the customer on the page of an offer. PAP asks for both before a seller can use the extension.
 - `extensions` lists AIP with its version ([10.5](#10-5-names-in-pap)).
 
-**An AI agent that uses PAP.** Alice asks her AI agent to insure her cat, Miso. The AI agent reads the `poppy.json`, checks that `organization.domain` is the host that served it, and finds AIP in `extensions`. It checks Example Pets with `verify_licence`, as without PAP ([3.4](#3-4-licence-verification)), and the result gives the AIP document. It calls `get_quote` on the MCP server with a `Poppy-Session` header. Example Pets verifies the header and keeps the `client_id` of the AI agent with the offers. Before it prices, Example Pets sends the form of [4.2](#4-2-confirmation), and Alice confirms her answers in it. Alice chooses an offer. The AI agent opens its `continue_url` in its browser joined to the Session. The form where Alice commits has the mark `interaction`, so the AI agent tells Alice that this step is hers and hands her the browser. Alice signs and pays, and Example Pets keeps the `client_id` with the record of the purchase.
+**An AI agent that uses PAP.** Alice asks her AI agent to insure her cat, Miso. The AI agent reads the `poppy.json`, checks that `organization.domain` is the host that served it, and finds AIP in `extensions`. It checks Example Pets with `verify_licence`, as without PAP ([3.4](#3-4-licence-verification)), and the result gives the AIP document. It calls `get_quote` on the MCP server with a `Poppy-Session` header. Example Pets verifies the header and keeps the `client_id` of the AI agent with the offers. Before it prices, Example Pets sends the form of [4.2](#4-2-confirmation), and Alice confirms her answers in it. Alice chooses an offer, and the AI agent gives her its `continue_url`. Alice opens the page in her own browser, then signs and pays. Example Pets keeps the `client_id` with the record of the purchase.
 
-**An AI agent without PAP.** It does not read the `poppy.json`. It checks Example Pets with `verify_licence`, gets the quote with `get_quote` over plain MCP, and Alice confirms her answers in the same form. Alice chooses an offer, and the AI agent gives her the `continue_url`. Alice opens the page in her own browser, then signs and pays. The record of Example Pets holds the same sale, without the `client_id`.
+**An AI agent without PAP.** It does not read the `poppy.json`. It checks Example Pets with `verify_licence`, gets the quote with `get_quote` over plain MCP, and Alice confirms her answers in the same form. The page of the offer is the same. The record of Example Pets holds the same sale, without the `client_id`.
