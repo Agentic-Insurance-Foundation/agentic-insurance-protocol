@@ -23,6 +23,8 @@ function call(
   return { kind: "call", from, to, label, code: true, result, ...json };
 }
 
+export const ALICE_ASK = "Hi! I'd like to insure my cat Miso, a female European shorthair. She's spayed and stays indoors. We live in Leeds, LS6 3AA.";
+
 const CONFIRMATION_KEY = "confirm_answers";
 const confirmationRequest = {
   resultType: "input_required",
@@ -62,7 +64,7 @@ const ALICE: SaleStep[] = [
   {
     title: "Alice's request",
     text: "Alice wants to insure her cat. She tells her AI agent what she wants to insure and where she lives.",
-    chat: [say("Hi! I'd like to insure my cat Miso, a female European shorthair. She's spayed and stays indoors. We live in Leeds, LS6 3AA.")],
+    chat: [say(ALICE_ASK)],
   },
   {
     section: PART.rules,
