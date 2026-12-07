@@ -2,6 +2,7 @@ import Link from "next/link";
 import { CountryGlobe } from "@/components/design/country-globe";
 import { IllustrationSurface } from "@/components/design/illustration-surface";
 import { ExplainerVideo } from "@/components/home/explainer-video";
+import { PartnerLogos } from "@/components/home/partner-logos";
 import { Safeguards, type Safeguard } from "@/components/home/safeguards";
 import {
   SaleStepper,
@@ -572,7 +573,17 @@ function Points({ items, aligned = false }: { items: { lead: string; text: strin
 export default function Home() {
   return (
     <div data-flush>
-      <Hero aside={<ExplainerVideo />}>
+      <Hero
+        aside={
+          <div className="grid gap-6">
+            <ExplainerVideo />
+            <div className="grid gap-3">
+              <p className={label}>Launch partners</p>
+              <PartnerLogos size="compact" />
+            </div>
+          </div>
+        }
+      >
         <p className={label}>Draft 0.1 · US, UK, France</p>
         <h1 className={heroTitle}>{TAGLINE}</h1>
         <p className={lede}>
@@ -706,6 +717,11 @@ export default function Home() {
             AIP is open source, and a draft built in the open. Every participant can shape it, and the goal is that regulators take ownership of it.
           </p>
         </SectionHead>
+        <PartnerLogos />
+        <p className={`${note} mb-16`}>
+          Launch partners support the discussion on common rules for AI agents in insurance. Being listed does not mean an endorsement of the
+          protocol or of any product, a commercial relationship, or a joint launch between the listed organisations.
+        </p>
         <ul className={columns(3)}>
           <li className={column}>
             <h3 className="text-title-3">Launch partners</h3>
