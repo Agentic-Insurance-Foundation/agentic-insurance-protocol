@@ -1,7 +1,7 @@
 const PARTNERS = [
   { id: "armadillo", name: "Armadillo", url: "https://www.armadillo.one", weight: 5.05 },
   { id: "assurland", name: "Assurland", url: "https://www.assurland.com", weight: 8.08 },
-  { id: "aviva", name: "Aviva", url: "https://www.aviva.com", weight: 4.4 },
+  { id: "aviva", name: "Aviva", url: "https://www.aviva.co.uk", weight: 4.4 },
   { id: "cap-insurance", name: "Cap Insurance", url: "https://www.capinsurancegroup.com", weight: 2.5 },
   { id: "doubtless", name: "Doubtless", url: "https://doubtlesspet.com", weight: 4.81 },
   { id: "ecomp", name: "E-Comp Now", url: "https://www.ecompnow.com", weight: 5.2 },
