@@ -2,7 +2,7 @@ import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { AGE_NO_OFFER, AIP_DOCUMENT, ANSWERS_SCHEMA, EXAMPLE_ORIGIN, INSTRUCTIONS, OFFERS } from "../generated/example.js";
 
 const OFFER_HOURS = 24;
-const PRODUCT_NAME = OFFERS[0]?.product_name ?? "Essentiel";
+const PRODUCT_NAME = OFFERS[0]?.product_name ?? "Example Pets Cover";
 const DOG_MAX_YEARS = 9;
 
 export interface FieldIssue {
@@ -141,8 +141,8 @@ export class Sale {
 
 function demandsAndNeeds(answers: Answers): string {
   return (
-    `You want your ${display(answers.species)} ${display(answers.pet_name)}, who lives with you in France, covered for vet costs after an accident or an illness. ` +
-    "Both offers pay back vet costs after an accident or an illness, with no excess. Essentiel 70 pays back 70% up to 1,500 EUR a year, and Essentiel 90 pays back 90% up to 2,500 EUR a year."
+    `You want your ${display(answers.species)} ${display(answers.pet_name)}, who lives with you in the United Kingdom, covered for vet fees after an accident or an illness. ` +
+    "Both offers pay vet fees after an accident or an illness, with an excess of 99 GBP for each condition. Essential pays up to 2,000 GBP a year for 12 months for each condition, and Complete pays up to 5,000 GBP a year for life."
   );
 }
 
@@ -164,7 +164,7 @@ const ANSWER_LABELS: [key: string, label: string][] = [
   ["date_of_birth", "Date of birth"],
   ["is_neutered", "Neutered or spayed"],
   ["lifestyle", "Indoor or outdoor"],
-  ["postal_code", "Postal code"],
+  ["postal_code", "Postcode"],
   ["country", "Country"],
   ["currently_insured", "Insured with another company today"],
 ];
@@ -191,7 +191,7 @@ function answerLines(answers: Answers): string {
 function confirmationMessage(seller: string, product: string, answers: Answers): string {
   const line = typeof answers.line === "string" ? `${answers.line} insurance` : "insurance";
   return [
-    `${seller} asks you to check your answers for ${product} ${line} before it gives you a price.`,
+    `${seller} asks you to check your answers for ${product}, its ${line}, before it gives you a price.`,
     answerLines(answers),
     "Your answers are part of the contract: if one is false, the insurer can refuse to pay a claim or cancel the cover. Confirm only if each answer is true and complete.",
   ].join("\n\n");
@@ -215,7 +215,7 @@ function linesNotSold(answers: Answers, lines: { line: string; countries: string
     return [{ field: "line", issue: "not_accepted", message: `Example Pets sells ${lines.map((item) => item.line).join(", ")} insurance only.` }];
   }
   if (line && answers.country !== undefined && !line.countries.includes(String(answers.country))) {
-    return [{ field: "country", issue: "not_accepted", message: "Example Pets sells pet insurance in France only." }];
+    return [{ field: "country", issue: "not_accepted", message: "Example Pets sells pet insurance in the United Kingdom only." }];
   }
   return [];
 }

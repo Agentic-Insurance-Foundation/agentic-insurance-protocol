@@ -13,13 +13,13 @@
       "country": {
         "type": "string",
         "enum": [
-          "FR"
+          "GB"
         ],
         "description": "Country where the pet lives."
       },
       "postal_code": {
         "type": "string",
-        "description": "Postal code where the pet lives."
+        "description": "Postcode where the pet lives."
       },
       "species": {
         "type": "string",
@@ -84,7 +84,7 @@
     {
       "field": "country",
       "issue": "not_accepted",
-      "message": "Example Pets sells pet insurance in France only."
+      "message": "Example Pets sells pet insurance in the United Kingdom only."
     }
   ]
 }

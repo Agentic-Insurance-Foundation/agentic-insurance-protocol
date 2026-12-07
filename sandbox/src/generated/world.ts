@@ -2,7 +2,7 @@ export const SITES = {
   "petcover": {
     "version": "0.1",
     "seller": {
-      "legal_name": "Pet Cover Online SARL",
+      "legal_name": "Pet Cover Online Ltd",
       "roles": [
         "broker"
       ],
@@ -10,23 +10,23 @@ export const SITES = {
     },
     "licences": [
       {
-        "country": "FR",
-        "regulator": "ACPR",
-        "register": "ORIAS",
-        "identifier_type": "orias_number",
-        "identifier": "99031742",
+        "country": "GB",
+        "regulator": "FCA",
+        "register": "FCA Register",
+        "identifier_type": "fca_frn",
+        "identifier": "999317",
         "role": "broker",
         "categories": [
-          "COA"
+          "Insurance distribution"
         ],
-        "verification_url": "https://www.orias.fr/"
+        "verification_url": "https://register.fca.org.uk/"
       }
     ],
     "lines": [
       {
         "line": "pet",
         "countries": [
-          "FR"
+          "GB"
         ]
       }
     ],
@@ -35,7 +35,7 @@ export const SITES = {
   "petsdirect": {
     "version": "0.1",
     "seller": {
-      "legal_name": "Example Pets SAS",
+      "legal_name": "Example Pets Ltd",
       "roles": [
         "broker"
       ],
@@ -43,23 +43,23 @@ export const SITES = {
     },
     "licences": [
       {
-        "country": "FR",
-        "regulator": "ACPR",
-        "register": "ORIAS",
-        "identifier_type": "orias_number",
-        "identifier": "00000000",
+        "country": "GB",
+        "regulator": "FCA",
+        "register": "FCA Register",
+        "identifier_type": "fca_frn",
+        "identifier": "100001",
         "role": "broker",
         "categories": [
-          "COA"
+          "Insurance distribution"
         ],
-        "verification_url": "https://www.orias.fr/"
+        "verification_url": "https://register.fca.org.uk/"
       }
     ],
     "lines": [
       {
         "line": "pet",
         "countries": [
-          "FR"
+          "GB"
         ]
       }
     ],
@@ -101,7 +101,7 @@ export const SITES = {
   "petsclone": {
     "version": "0.1",
     "seller": {
-      "legal_name": "Example Pets SAS",
+      "legal_name": "Example Pets Ltd",
       "trading_name": "Example Pets",
       "roles": [
         "broker"
@@ -111,23 +111,23 @@ export const SITES = {
     },
     "licences": [
       {
-        "country": "FR",
-        "regulator": "ACPR",
-        "register": "ORIAS",
-        "identifier_type": "orias_number",
-        "identifier": "00000000",
+        "country": "GB",
+        "regulator": "FCA",
+        "register": "FCA Register",
+        "identifier_type": "fca_frn",
+        "identifier": "100001",
         "role": "broker",
         "categories": [
-          "COA"
+          "Insurance distribution"
         ],
-        "verification_url": "https://www.orias.fr/"
+        "verification_url": "https://register.fca.org.uk/"
       }
     ],
     "lines": [
       {
         "line": "pet",
         "countries": [
-          "FR"
+          "GB"
         ]
       }
     ],
@@ -137,24 +137,24 @@ export const SITES = {
 
 export const ENTRIES = [
   {
-    "register": "orias",
-    "identifier": "00000000",
-    "name": "EXAMPLE PETS SAS",
-    "status": "Inscrit",
+    "register": "fca",
+    "identifier": "100001",
+    "name": "Example Pets Ltd",
+    "status": "Authorised",
     "role": "broker",
     "categories": [
-      "COA"
+      "Insurance distribution"
     ],
     "website": "pets.example.com"
   },
   {
-    "register": "regafi",
-    "identifier": "EXAMPLEMUTUAL0000042",
-    "name": "EXAMPLE MUTUAL ASSURANCES SA",
-    "status": "Actif",
+    "register": "fca",
+    "identifier": "100042",
+    "name": "Example Mutual Insurance plc",
+    "status": "Authorised",
     "role": "insurer",
     "categories": [
-      "Non-vie"
+      "Non-life insurance"
     ]
   },
   {

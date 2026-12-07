@@ -6,16 +6,16 @@ import { label } from "@/lib/ui";
 
 export const metadata: Metadata = {
   title: "Sandbox",
-  description: "Run a whole AIP sale in your browser: the registry checks the seller's licence, the seller asks its questions, you confirm your answers, and you get the offers.",
+  description: "Run the AIP sale of the home page in your browser, with live calls: the registry checks the seller's licence, the seller asks its questions, you confirm the answers, and you get the offers.",
   alternates: { canonical: SANDBOX_HREF },
   robots: { index: false },
 };
 
 const PARTIES = [
   { who: "AIP registry", what: "The code of the registry, run as the sandbox registry. It reads each aip.json and the fictional registers over the network.", where: SANDBOX_REGISTRY_URL },
-  { who: "Example Pets", what: "A fictional pet insurance broker in France, with the questions, the confirmation form and the offers of the worked example.", where: `${sandboxOrigin("pets")}/mcp` },
-  { who: "Public registers", what: "Fictional copies of ORIAS, REGAFI and NIPR. Each register entry that the registry reads has its own page.", where: sandboxOrigin("orias") },
-  { who: "Other websites", what: "Four websites that sell pet cover too, each with a fraud that the registry must catch.", where: sandboxOrigin("petsclone") },
+  { who: "Example Pets", what: "A fictional pet insurance broker in the United Kingdom, with the questions, the confirmation form and the offers of the worked example.", where: `${sandboxOrigin("pets")}/mcp` },
+  { who: "Public registers", what: "Fictional copies of the FCA Register and of NIPR. Each register entry that the registry reads has its own page.", where: sandboxOrigin("fca") },
+  { who: "Other websites", what: "Pets Direct, Pet Cover Online and two more websites that sell pet cover, each with a fraud that the registry must catch.", where: sandboxOrigin("petsdirect") },
 ];
 
 export default function Sandbox() {
@@ -25,9 +25,10 @@ export default function Sandbox() {
         <p className={label}>Draft 0.1 · Sandbox</p>
         <h1 className="text-title-1 max-sm:text-title-2">Run a sale in the sandbox</h1>
         <p className="text-17 text-ink-muted">
-          Name an insurance website, and a scripted AI agent helps you get a quote for pet cover, the way the <a href={SPEC_HREF}>specification</a> says. It loads the
-          rules of your country, checks the seller with the <a href={REGISTRY_HREF}>registry</a>, and asks only the open questions. Then the seller asks
-          you to confirm your answers in a form, and gives the offers. Your browser makes every call, and the right column shows each one.
+          This is the sale of the home page, with live calls. Alice insures her cat Miso in Leeds, and a scripted AI agent follows the{" "}
+          <a href={SPEC_HREF}>specification</a>: it loads the rules of the United Kingdom, checks Example Pets with the <a href={REGISTRY_HREF}>registry</a>, and
+          asks only the open questions. You play Alice, so you confirm the answers in the form yourself. Your browser makes every call, and Show the calls gives
+          the JSON of each one.
         </p>
         <p className="text-14 text-ink-subtle">Every company, register entry, price and document in the sandbox is fictional. Nothing you type leaves the sandbox, and a restart forgets it.</p>
       </div>

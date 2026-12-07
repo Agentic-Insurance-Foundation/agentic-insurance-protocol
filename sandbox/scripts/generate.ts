@@ -44,7 +44,7 @@ delete process.env.TEST_DATA;
 const test = await import("../../registry/src/data/test-data.js");
 
 const labelOf = (domain: string) => domain.replace(/\.example\.com$/, "");
-const registerLabel: Record<string, string> = { ORIAS: "orias", REGAFI: "regafi", "NIPR Producer Database": "nipr" };
+const registerLabel: Record<string, string> = { "FCA Register": "fca", "NIPR Producer Database": "nipr" };
 
 const sites = Object.fromEntries(Object.entries(test.AIP_JSON).filter(([domain]) => domain !== "pets.example.com").map(([domain, document]) => [labelOf(domain), document]));
 

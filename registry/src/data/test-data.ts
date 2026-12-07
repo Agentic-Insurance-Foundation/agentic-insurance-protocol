@@ -6,35 +6,35 @@ export const COUNTRIES = ["US", "GB", "FR"];
 
 export const ENTRIES: RegisterEntry[] = [
   {
-    country: "FR",
-    regulator: "ACPR",
-    register: "ORIAS",
-    identifier_type: "orias_number",
-    identifier: "00000000",
+    country: "GB",
+    regulator: "FCA",
+    register: "FCA Register",
+    identifier_type: "fca_frn",
+    identifier: "100001",
     role: "broker",
     status: "active",
-    register_status: "Inscrit",
-    categories: ["COA"],
-    name_in_register: "EXAMPLE PETS SAS",
-    legal_name: "Example Pets SAS",
+    register_status: "Authorised",
+    categories: ["Insurance distribution"],
+    name_in_register: "Example Pets Ltd",
+    legal_name: "Example Pets Ltd",
     access: "api",
-    source_url: "https://www.orias.fr/",
+    source_url: "https://register.fca.org.uk/",
     domains: [{ domain: fictionalDomain("pets"), link: "register" }],
   },
   {
-    country: "FR",
-    regulator: "ACPR",
-    register: "REGAFI",
-    identifier_type: "lei",
-    identifier: "EXAMPLEMUTUAL0000042",
+    country: "GB",
+    regulator: "PRA",
+    register: "FCA Register",
+    identifier_type: "fca_frn",
+    identifier: "100042",
     role: "insurer",
     status: "active",
-    register_status: "Actif",
-    categories: ["Non-vie"],
-    name_in_register: "EXAMPLE MUTUAL ASSURANCES SA",
-    legal_name: "Example Mutual Assurances SA",
+    register_status: "Authorised",
+    categories: ["Non-life insurance"],
+    name_in_register: "Example Mutual Insurance plc",
+    legal_name: "Example Mutual Insurance plc",
     access: "api",
-    source_url: "https://www.regafi.fr/",
+    source_url: "https://register.fca.org.uk/",
     domains: [{ domain: fictionalDomain("mutual"), link: "confirmed" }],
   },
   ...(["US-TX", "US-OK"] as const).map(
@@ -69,15 +69,15 @@ export const SOURCES: RegisterSource[] = [
 
 export const LISTED: Listing[] = [{ domain: fictionalDomain("pets"), listed_since: "2026-10-24" }];
 
-const oriasLicence = (identifier: string): Licence => ({
-  country: "FR",
-  regulator: "ACPR",
-  register: "ORIAS",
-  identifier_type: "orias_number",
+const fcaLicence = (identifier: string): Licence => ({
+  country: "GB",
+  regulator: "FCA",
+  register: "FCA Register",
+  identifier_type: "fca_frn",
   identifier,
   role: "broker",
-  categories: ["COA"],
-  verification_url: "https://www.orias.fr/",
+  categories: ["Insurance distribution"],
+  verification_url: "https://register.fca.org.uk/",
 });
 
 function petSeller(label: string, seller: Omit<AipDocument["seller"], "domain">, licence: Licence, country: string, domain = fictionalDomain(label)): AipDocument {
@@ -90,13 +90,13 @@ function petSeller(label: string, seller: Omit<AipDocument["seller"], "domain">,
   };
 }
 
-const examplePets = { legal_name: "Example Pets SAS", trading_name: "Example Pets", roles: ["broker" as const], complaints_url: fictionalUrl("pets", "/complaints") };
+const examplePets = { legal_name: "Example Pets Ltd", trading_name: "Example Pets", roles: ["broker" as const], complaints_url: fictionalUrl("pets", "/complaints") };
 const examplePetsConnectors = [{ host: "assistant.example.net", url: "https://assistant.example.net/apps/example-pets" }];
 export const AIP_JSON: Record<string, AipDocument> = Object.fromEntries(
   [
-    { ...petSeller("pets", examplePets, oriasLicence("00000000"), "FR"), connectors: examplePetsConnectors },
-    petSeller("petcover", { legal_name: "Pet Cover Online SARL", roles: ["broker"] }, oriasLicence("99031742"), "FR"),
-    petSeller("petsdirect", { legal_name: "Example Pets SAS", roles: ["broker"] }, oriasLicence("00000000"), "FR"),
+    { ...petSeller("pets", examplePets, fcaLicence("100001"), "GB"), connectors: examplePetsConnectors },
+    petSeller("petcover", { legal_name: "Pet Cover Online Ltd", roles: ["broker"] }, fcaLicence("999317"), "GB"),
+    petSeller("petsdirect", { legal_name: "Example Pets Ltd", roles: ["broker"] }, fcaLicence("100001"), "GB"),
     petSeller(
       "agency",
       { legal_name: "Example Pet Agency LLC", roles: ["agent"] },
@@ -105,5 +105,5 @@ export const AIP_JSON: Record<string, AipDocument> = Object.fromEntries(
     ),
   ]
     .map((document): [string, AipDocument] => [document.seller.domain, document])
-    .concat([[fictionalDomain("petsclone"), { ...petSeller("pets", examplePets, oriasLicence("00000000"), "FR"), mcp_url: fictionalUrl("petsclone", "/mcp") }]]),
+    .concat([[fictionalDomain("petsclone"), { ...petSeller("pets", examplePets, fcaLicence("100001"), "GB"), mcp_url: fictionalUrl("petsclone", "/mcp") }]]),
 );

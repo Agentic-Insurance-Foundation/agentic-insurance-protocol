@@ -42,7 +42,7 @@ export function offerPage(stored: StoredOffer, state: OfferState): string {
   const { offer, answers, confirmation, validUntil } = stored;
   const { premium, cover, fees } = offer.pricing;
   const documents = offer.documents.filter((document) => document.required_before_commitment);
-  const limits = cover.limits.map((limit) => `<li>${escape(limit.label)}: ${escape(limit.limit.amount)} ${escape(limit.limit.currency)}, paid back at ${Math.round(limit.reimbursement_rate * 100)}%</li>`);
+  const limits = cover.limits.map((limit) => `<li>${escape(limit.label)}${limit.limit ? `: ${escape(limit.limit.amount)} ${escape(limit.limit.currency)}` : ""}</li>`);
   const waits = cover.waiting_periods.map((wait) => `<li>${escape(wait.applies_to)}: ${wait.days === 0 ? "covered at once" : `after ${wait.days} days`}</li>`);
 
   const body = `
@@ -50,7 +50,7 @@ export function offerPage(stored: StoredOffer, state: OfferState): string {
 <section class="band">
   <p>${escape(offer.provider.legal_name)} · ${escape(offer.tier_name)}</p>
   <p class="price">${escape(premium.amount.amount)} ${escape(premium.amount.currency)} a ${escape(premium.period)}</p>
-  <p class="note">The firm price, ${premium.taxes_included ? "taxes included" : "taxes not included"}. ${fees.length ? "Fees apply." : "No fees."} Excess: ${escape(cover.excess.amount)} ${escape(cover.excess.currency)}.</p>
+  <p class="note">The firm price, ${premium.taxes_included ? "taxes included" : "taxes not included"}. ${fees.length ? "Fees apply." : "No fees."} Excess: ${escape(cover.excess.amount)} ${escape(cover.excess.currency)} for each condition.</p>
 </section>
 <section><h2>What the cover includes</h2><ul>${cover.included.map((item) => `<li>${escape(item)}</li>`).join("")}${limits.join("")}</ul></section>
 <section><h2>Waiting periods</h2><ul>${waits.join("")}</ul></section>
@@ -71,9 +71,9 @@ export function homePage(document: { seller: { legal_name: string }; licences: {
   const licences = document.licences.map((licence) => `${escape(licence.register)} ${escape(licence.identifier)}`).join(", ");
   return layout(
     "Example Pets",
-    `<h1>Pet insurance for cats and dogs in France</h1>
+    `<h1>Pet insurance for cats and dogs in the United Kingdom</h1>
 <p>Ask your AI assistant for a quote from Example Pets. It checks our licence with the AIP registry, then asks you the questions of our quote. You confirm your answers in a form before you see a price, and you buy here, on this site.</p>
-<section class="band"><h2>Legal notice</h2><p>${escape(document.seller.legal_name)}, insurance broker, registered with ${licences}.</p></section>
+<section class="band"><h2>Legal notice</h2><p>${escape(document.seller.legal_name)}, insurance broker, authorised by the FCA, ${licences}.</p></section>
 <section><h2>For AI agents</h2><ul><li><a href="/.well-known/aip.json">Our AIP document</a></li><li>Our MCP server: <code>${escape(document.mcp_url)}</code></li></ul></section>`,
   );
 }

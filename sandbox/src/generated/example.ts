@@ -10,7 +10,7 @@ export const TOOLS = {
 export const AIP_DOCUMENT = {
   "version": "0.1",
   "seller": {
-    "legal_name": "Example Pets SAS",
+    "legal_name": "Example Pets Ltd",
     "trading_name": "Example Pets",
     "domain": "pets.example.com",
     "roles": [
@@ -20,23 +20,23 @@ export const AIP_DOCUMENT = {
   },
   "licences": [
     {
-      "country": "FR",
-      "regulator": "ACPR",
-      "register": "ORIAS",
-      "identifier_type": "orias_number",
-      "identifier": "00000000",
+      "country": "GB",
+      "regulator": "FCA",
+      "register": "FCA Register",
+      "identifier_type": "fca_frn",
+      "identifier": "100001",
       "role": "broker",
       "categories": [
-        "COA"
+        "Insurance distribution"
       ],
-      "verification_url": "https://www.orias.fr/"
+      "verification_url": "https://register.fca.org.uk/"
     }
   ],
   "lines": [
     {
       "line": "pet",
       "countries": [
-        "FR"
+        "GB"
       ]
     }
   ],
@@ -62,13 +62,13 @@ export const ANSWERS_SCHEMA = {
     "country": {
       "type": "string",
       "enum": [
-        "FR"
+        "GB"
       ],
       "description": "Country where the pet lives."
     },
     "postal_code": {
       "type": "string",
-      "description": "Postal code where the pet lives."
+      "description": "Postcode where the pet lives."
     },
     "species": {
       "type": "string",
@@ -135,31 +135,31 @@ export const INSTRUCTIONS = "Ask about the pet first, then whether it is insured
 export const OFFERS = [
   {
     "offer_id": "of-3c81",
-    "product_name": "Essentiel",
-    "tier_name": "Essentiel 70",
+    "product_name": "Example Pets Cover",
+    "tier_name": "Essential",
     "provider": {
       "name": "Example Mutual",
-      "legal_name": "Example Mutual Assurances SA",
+      "legal_name": "Example Mutual Insurance plc",
       "role": "insurer",
       "domain": "mutual.example.com",
       "lei": "EXAMPLEMUTUAL0000042",
       "licences": [
         {
-          "country": "FR",
-          "regulator": "ACPR",
-          "register": "REGAFI",
-          "identifier_type": "lei",
-          "identifier": "EXAMPLEMUTUAL0000042",
+          "country": "GB",
+          "regulator": "PRA",
+          "register": "FCA Register",
+          "identifier_type": "fca_frn",
+          "identifier": "100042",
           "role": "insurer",
-          "verification_url": "https://www.regafi.fr/"
+          "verification_url": "https://register.fca.org.uk/"
         }
       ]
     },
     "pricing": {
       "premium": {
         "amount": {
-          "amount": "14.90",
-          "currency": "EUR"
+          "amount": "11.90",
+          "currency": "GBP"
         },
         "period": "month",
         "taxes_included": true
@@ -173,19 +173,23 @@ export const OFFERS = [
         ],
         "limits": [
           {
-            "key": "vet_costs_per_year",
-            "label": "Vet costs per year",
+            "key": "vet_fees_per_year",
+            "label": "Vet fees per year",
             "limit": {
-              "amount": "1500.00",
-              "currency": "EUR"
-            },
-            "reimbursement_rate": 0.7
+              "amount": "2000.00",
+              "currency": "GBP"
+            }
+          },
+          {
+            "key": "time_limit",
+            "label": "12 months of cover for each condition"
           }
         ],
         "excess": {
-          "amount": "0.00",
-          "currency": "EUR"
+          "amount": "99.00",
+          "currency": "GBP"
         },
+        "excess_basis": "per_condition",
         "main_exclusions": [
           "Pre-existing conditions"
         ],
@@ -196,59 +200,59 @@ export const OFFERS = [
           },
           {
             "applies_to": "Illness",
-            "days": 45
+            "days": 14
           },
           {
             "applies_to": "Surgery",
-            "days": 45
+            "days": 14
           }
         ]
       }
     },
-    "valid_until": "2026-11-19T23:59:59+01:00",
+    "valid_until": "2026-11-19T23:59:59+00:00",
     "continue_url": "https://pets.example.com/continue/Hq2xK9mVb3RtL0wPz4N8aJ",
     "documents": [
       {
         "type": "ipid",
-        "title": "IPID Example Pets Essentiel",
-        "url": "https://pets.example.com/docs/ipid-essentiel-2026-09.pdf",
+        "title": "IPID Example Pets Cover",
+        "url": "https://pets.example.com/docs/ipid-2026-09.pdf",
         "required_before_commitment": true
       },
       {
         "type": "general_conditions",
-        "title": "Conditions générales",
-        "url": "https://pets.example.com/docs/cg-2026-09.pdf",
+        "title": "Policy wording",
+        "url": "https://pets.example.com/docs/policy-wording-2026-09.pdf",
         "required_before_commitment": true
       }
     ]
   },
   {
     "offer_id": "of-3c82",
-    "product_name": "Essentiel",
-    "tier_name": "Essentiel 90",
+    "product_name": "Example Pets Cover",
+    "tier_name": "Complete",
     "provider": {
       "name": "Example Mutual",
-      "legal_name": "Example Mutual Assurances SA",
+      "legal_name": "Example Mutual Insurance plc",
       "role": "insurer",
       "domain": "mutual.example.com",
       "lei": "EXAMPLEMUTUAL0000042",
       "licences": [
         {
-          "country": "FR",
-          "regulator": "ACPR",
-          "register": "REGAFI",
-          "identifier_type": "lei",
-          "identifier": "EXAMPLEMUTUAL0000042",
+          "country": "GB",
+          "regulator": "PRA",
+          "register": "FCA Register",
+          "identifier_type": "fca_frn",
+          "identifier": "100042",
           "role": "insurer",
-          "verification_url": "https://www.regafi.fr/"
+          "verification_url": "https://register.fca.org.uk/"
         }
       ]
     },
     "pricing": {
       "premium": {
         "amount": {
-          "amount": "21.40",
-          "currency": "EUR"
+          "amount": "18.40",
+          "currency": "GBP"
         },
         "period": "month",
         "taxes_included": true
@@ -262,19 +266,23 @@ export const OFFERS = [
         ],
         "limits": [
           {
-            "key": "vet_costs_per_year",
-            "label": "Vet costs per year",
+            "key": "vet_fees_per_year",
+            "label": "Vet fees per year",
             "limit": {
-              "amount": "2500.00",
-              "currency": "EUR"
-            },
-            "reimbursement_rate": 0.9
+              "amount": "5000.00",
+              "currency": "GBP"
+            }
+          },
+          {
+            "key": "time_limit",
+            "label": "Lifetime cover for each condition"
           }
         ],
         "excess": {
-          "amount": "0.00",
-          "currency": "EUR"
+          "amount": "99.00",
+          "currency": "GBP"
         },
+        "excess_basis": "per_condition",
         "main_exclusions": [
           "Pre-existing conditions"
         ],
@@ -285,28 +293,28 @@ export const OFFERS = [
           },
           {
             "applies_to": "Illness",
-            "days": 45
+            "days": 14
           },
           {
             "applies_to": "Surgery",
-            "days": 45
+            "days": 14
           }
         ]
       }
     },
-    "valid_until": "2026-11-19T23:59:59+01:00",
+    "valid_until": "2026-11-19T23:59:59+00:00",
     "continue_url": "https://pets.example.com/continue/Vb7nQ1sLx4KpZ9cWm2RtYe",
     "documents": [
       {
         "type": "ipid",
-        "title": "IPID Example Pets Essentiel",
-        "url": "https://pets.example.com/docs/ipid-essentiel-2026-09.pdf",
+        "title": "IPID Example Pets Cover",
+        "url": "https://pets.example.com/docs/ipid-2026-09.pdf",
         "required_before_commitment": true
       },
       {
         "type": "general_conditions",
-        "title": "Conditions générales",
-        "url": "https://pets.example.com/docs/cg-2026-09.pdf",
+        "title": "Policy wording",
+        "url": "https://pets.example.com/docs/policy-wording-2026-09.pdf",
         "required_before_commitment": true
       }
     ]

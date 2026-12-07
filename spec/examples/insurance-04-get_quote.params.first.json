@@ -1,11 +1,14 @@
 {
   "answers": {
     "line": "pet",
-    "country": "FR",
-    "postal_code": "69003",
+    "country": "GB",
+    "postal_code": "LS6 3AA",
     "species": "cat",
     "pet_name": "Miso",
-    "breed": "European shorthair"
+    "breed": "European shorthair",
+    "sex": "female",
+    "is_neutered": true,
+    "lifestyle": "indoor"
   },
   "language": "en"
 }

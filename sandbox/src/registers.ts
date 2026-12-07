@@ -11,8 +11,7 @@ interface Register {
 }
 
 export const REGISTERS: Record<string, Register> = {
-  orias: { name: "ORIAS", country: "France", regulator: "ACPR", identifier: "ORIAS number", real: "https://www.orias.fr/" },
-  regafi: { name: "REGAFI", country: "France", regulator: "ACPR", identifier: "LEI", real: "https://www.regafi.fr/" },
+  fca: { name: "FCA Register", country: "United Kingdom", regulator: "FCA and PRA", identifier: "Firm reference number", real: "https://register.fca.org.uk/" },
   nipr: { name: "NIPR Producer Database", country: "United States", regulator: "State insurance departments", identifier: "NPN", real: "https://nipr.com/" },
 };
 

@@ -42,7 +42,7 @@ app.get("/", (_req, res) => {
 });
 
 if (!process.env.VERCEL) {
-  app.listen(PORT, () => console.log(`AIP sandbox: Example Pets on ${origin(LABEL)}/mcp, registers at ${origin("orias")} and others`));
+  app.listen(PORT, () => console.log(`AIP sandbox: Example Pets on ${origin(LABEL)}/mcp, registers at ${origin("fca")} and ${origin("nipr")}`));
 }
 
 export default app;

@@ -146,11 +146,11 @@ try {
     JSON.stringify(skillEntry),
   );
 
-  const rules = await registry.call("get_country_rules", { country: "FR", line: "pet" });
-  check("get_country_rules gives the rules of France", !rules.isError && matches("GetCountryRulesResult", rules.data));
+  const rules = await registry.call("get_country_rules", { country: "GB", line: "pet" });
+  check("get_country_rules gives the rules of the United Kingdom", !rules.isError && matches("GetCountryRulesResult", rules.data));
 
   const domain = `pets.example.localhost`;
-  const sellerCheck = await registry.call("verify_licence", { domain, country: "FR", line: "pet" });
+  const sellerCheck = await registry.call("verify_licence", { domain, country: "GB", line: "pet" });
   const result = sellerCheck.data as {
     outcome?: { verdict?: string; reason?: string };
     subject?: { listed?: boolean; domain_link?: string };
@@ -167,16 +167,16 @@ try {
     "the result gives the aip.json that the seller's website serves, about that domain",
     matches("AipDocument", result.aip) && result.aip?.seller.domain === domain && isDeepStrictEqual(result.aip, served),
   );
-  const entry = result.licences?.find((item) => item.register === "ORIAS");
-  check("the registry read the entry in ORIAS, which gives the domain", entry?.status === "active" && result.subject?.domain_link === "register", JSON.stringify(result.subject));
+  const entry = result.licences?.find((item) => item.register === "FCA Register");
+  check("the registry read the entry in the FCA Register, which gives the domain", entry?.status === "active" && result.subject?.domain_link === "register", JSON.stringify(result.subject));
   const entryPage = entry ? await fetch(entry.source_url) : undefined;
   const entryHtml = entryPage?.ok ? await entryPage.text() : "";
-  check("the source_url of the entry is a public page of the register, with the website", entryHtml.includes("EXAMPLE PETS SAS") && entryHtml.includes(domain), entry?.source_url);
+  check("the source_url of the entry is a public page of the register, with the website", entryHtml.includes("Example Pets Ltd") && entryHtml.includes(domain), entry?.source_url);
   const document = result.aip ?? { seller: { domain }, lines: [], mcp_url: "" };
   const seller = new Mcp(document.mcp_url, "2026", { elicitation: { form: {} } });
   await seller.open();
 
-  const copyCheck = await registry.call("verify_licence", { domain: "petsclone.example.localhost", country: "FR", line: "pet" });
+  const copyCheck = await registry.call("verify_licence", { domain: "petsclone.example.localhost", country: "GB", line: "pet" });
   const copyResult = copyCheck.data as { outcome?: { verdict?: string; reason?: string }; aip?: unknown };
   check(
     "verify_licence of a site that copies the aip.json of another seller is unknown, aip_json_invalid, with no document",
@@ -185,8 +185,8 @@ try {
   );
 
   const cases: [string, Record<string, string>, string, string][] = [
-    ["a site that gives an ORIAS number that ORIAS does not have", { domain: "petcover.example.localhost", country: "FR", line: "pet" }, "not_licensed", "no_entry"],
-    ["a site that copies the name and the ORIAS number of Example Pets", { domain: "petsdirect.example.localhost", country: "FR", line: "pet" }, "unknown", "domain_not_linked"],
+    ["a site that gives a firm reference number that the FCA Register does not have", { domain: "petcover.example.localhost", country: "GB", line: "pet" }, "not_licensed", "no_entry"],
+    ["a site that copies the name and the firm reference number of Example Pets", { domain: "petsdirect.example.localhost", country: "GB", line: "pet" }, "unknown", "domain_not_linked"],
     ["an agency whose Texas licence lapsed, for a customer in Texas", { domain: "agency.example.localhost", country: "US", subdivision: "US-TX", line: "pet" }, "not_licensed", "licence_not_active"],
   ];
   for (const [what, params, verdict, reason] of cases) {
@@ -197,9 +197,9 @@ try {
   const oklahoma = await registry.call("verify_licence", { domain: "agency.example.localhost", country: "US", subdivision: "US-OK", line: "pet" });
   check("the same agency is licensed for a customer in Oklahoma", (oklahoma.data as { outcome?: { verdict?: string } }).outcome?.verdict === "licensed");
 
-  check("the aip.json lists pet insurance in France", document.lines.some((item) => item.line === "pet" && item.countries.includes("FR")));
+  check("the aip.json lists pet insurance in the United Kingdom", document.lines.some((item) => item.line === "pet" && item.countries.includes("GB")));
 
-  const elsewhere = await seller.call("get_quote", { answers: { line: "pet", country: "GB" } });
+  const elsewhere = await seller.call("get_quote", { answers: { line: "pet", country: "FR" } });
   const refused = (elsewhere.data.missing_fields as { field: string; issue: string }[] | undefined) ?? [];
   check(
     "a country that the aip.json does not list gets needs_input, with country not_accepted",
@@ -230,7 +230,7 @@ try {
   const message = String(form.message ?? "");
   check(
     "the form names each answer, and asks to confirm only true and complete answers",
-    message.includes("true and complete") && ["69003", "miso", "european shorthair", "female", "pet insurance"].every((value) => message.toLowerCase().includes(value)),
+    message.includes("true and complete") && ["ls6 3aa", "miso", "european shorthair", "female", "pet insurance"].every((value) => message.toLowerCase().includes(value)),
     message,
   );
 
@@ -249,8 +249,8 @@ try {
   const offers = (quote.data.offers as { offer_id: string; tier_name: string; continue_url: string }[] | undefined) ?? [];
   check("after the customer confirms, the quote gives one offer for each tier", matches("GetQuoteResult", quote.data) && offers.length === 2);
   check("the quote gives the seller's statement of demands and needs", String(quote.data.demands_and_needs ?? "").includes("Miso"));
-  const offer = offers.find((item) => item.tier_name === "Essentiel 70");
-  if (!offer) throw new Error("No offer for Essentiel 70, so the sale stops here");
+  const offer = offers.find((item) => item.tier_name === "Essential");
+  if (!offer) throw new Error("No offer for Essential, so the sale stops here");
 
   const page = new URL(offer.continue_url);
   check("the continue_url is on the seller's domain", page.hostname === domain, page.hostname);
@@ -263,7 +263,7 @@ try {
   const shown = await fetch(offer.continue_url);
   const html = await shown.text();
   check("a GET shows the page of the offer", shown.ok && html.includes("Your offer") && html.includes("Buy this offer"));
-  check("the page shows the firm price and the documents", html.includes("14.90 EUR a month") && html.includes("IPID"));
+  check("the page shows the firm price and the documents", html.includes("11.90 GBP a month") && html.includes("IPID"));
   check("the page shows the confirmed answers", html.includes("You confirmed these answers") && html.includes("European shorthair"));
   const again = await (await fetch(offer.continue_url)).text();
   check("a GET buys nothing", again.includes("Buy this offer"));
