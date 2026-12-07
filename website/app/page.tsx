@@ -700,20 +700,6 @@ export default function Home() {
         </ul>
       </Section>
 
-      <Section id="questions">
-        <SectionHead title="Questions we hear">
-          <p>What insurers, brokers and their compliance teams ask first, with the answer of draft 0.1.</p>
-        </SectionHead>
-        <dl className="grid grid-cols-2 gap-x-8 border-t max-sm:grid-cols-1">
-          {QUESTIONS.map((item) => (
-            <div key={item.question} className="grid content-start gap-1 border-b py-5">
-              <dt className="font-medium">{item.question}</dt>
-              <dd className="m-0 text-ink-muted">{item.answer}</dd>
-            </div>
-          ))}
-        </dl>
-      </Section>
-
       <Section id="join">
         <SectionHead title="Get involved">
           <p>
@@ -762,6 +748,20 @@ export default function Home() {
             </p>
           </li>
         </ul>
+      </Section>
+
+      <Section id="questions">
+        <SectionHead title="Questions we hear">
+          <p>What insurers, brokers and their compliance teams ask first, with the answer of draft 0.1.</p>
+        </SectionHead>
+        <dl className="grid grid-cols-2 gap-x-8 border-t max-sm:grid-cols-1">
+          {QUESTIONS.map((item) => (
+            <div key={item.question} className="grid content-start gap-1 border-b py-5">
+              <dt className="font-medium">{item.question}</dt>
+              <dd className="m-0 text-ink-muted">{item.answer}</dd>
+            </div>
+          ))}
+        </dl>
       </Section>
     </div>
   );
