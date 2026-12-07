@@ -44,14 +44,20 @@ export interface SaleOffers {
   offers: SaleOffer[];
 }
 
+export interface SaleOptions {
+  kind: "options";
+  text: string;
+  options: { name: string; domain: string; text: string }[];
+}
+
 export interface SaleStep {
   title: string;
   section?: { label: string; href: string };
   text: string;
   checks?: string[];
-  chat: (SaleMessage | SaleCall | SaleOffers | SaleForm)[];
-  owner: string;
-  proof: string;
+  chat: (SaleMessage | SaleCall | SaleOffers | SaleForm | SaleOptions)[];
+  owner?: string;
+  proof?: string;
   seller?: string;
 }
 
@@ -150,6 +156,8 @@ export function SaleStepper({ sales }: { sales: Sale[] }) {
 
   const last = stepIndex === sale.steps.length - 1;
   const lastSale = saleIndex === sales.length - 1;
+  const single = sales.length === 1;
+  const nextLabel = !last ? "Next" : single ? "Start again" : lastSale ? "First sale" : "Next sale";
   function next() {
     if (!last) setStepIndex(stepIndex + 1);
     else open(lastSale ? 0 : saleIndex + 1);
@@ -176,6 +184,7 @@ export function SaleStepper({ sales }: { sales: Sale[] }) {
 
   return (
     <div>
+      {!single && (
       <div className="mb-6 grid grid-cols-3 gap-8 max-lg:grid-cols-1 max-lg:gap-0" role="tablist" aria-label="Sales">
         {sales.map((item, index) => (
           <button
@@ -198,13 +207,14 @@ export function SaleStepper({ sales }: { sales: Sale[] }) {
           </button>
         ))}
       </div>
-      <p className="mb-8 max-w-measure text-ink-muted">{sale.summary}</p>
+      )}
+      {!single && <p className="mb-8 max-w-measure text-ink-muted">{sale.summary}</p>}
 
       <div
         className="grid grid-cols-[minmax(0,7fr)_minmax(0,5fr)] items-start gap-8 max-lg:grid-cols-1"
         id={`${id}-panel`}
-        role="tabpanel"
-        aria-labelledby={`${id}-tab-${sale.id}`}
+        role={single ? undefined : "tabpanel"}
+        aria-labelledby={single ? undefined : `${id}-tab-${sale.id}`}
       >
         <div className="flex h-[560px] flex-col overflow-hidden rounded-md border max-lg:h-[440px]">
           <div className="flex items-center gap-3 border-b bg-surface px-4 py-3">
@@ -309,6 +319,29 @@ export function SaleStepper({ sales }: { sales: Sale[] }) {
                   </li>
                 );
               }
+              if (entry.kind === "options") {
+                return (
+                  <li
+                    key={key}
+                    data-new={isNew || undefined}
+                    data-delay={delay}
+                    className={`grid max-w-[85%] gap-2 self-start rounded-md border px-3 py-2 text-15/5.5 ${isNew ? NEW : ""}`}
+                    style={style}
+                  >
+                    <span className="sr-only">AI agent: </span>
+                    <p>{entry.text}</p>
+                    <ul className="grid">
+                      {entry.options.map((option) => (
+                        <li key={option.domain} className="grid gap-0.5 border-t py-2 last:pb-0">
+                          <p className="font-semibold">{option.name}</p>
+                          <p className="text-13 text-ink-muted">{option.text}</p>
+                          <p className="font-mono text-12 text-ink-subtle">{option.domain}</p>
+                        </li>
+                      ))}
+                    </ul>
+                  </li>
+                );
+              }
               if (entry.kind === "offers") {
                 return (
                   <li key={key} data-new={isNew || undefined}
@@ -371,7 +404,7 @@ export function SaleStepper({ sales }: { sales: Sale[] }) {
               Back
             </button>
             <button type="button" className={button({ small: true, primary: true })} onClick={next}>
-              {!last ? "Next" : lastSale ? "First sale" : "Next sale"}
+              {nextLabel}
             </button>
           </div>
 
@@ -427,16 +460,22 @@ export function SaleStepper({ sales }: { sales: Sale[] }) {
                 </ol>
               </div>
             )}
-            <div className={`mt-4 grid grid-cols-2 gap-x-8 gap-y-4 max-sm:grid-cols-1 ${callsOpen ? "" : "border-t pt-4"}`}>
-              <div>
-                <p className={`${label} mb-1`}>Owner</p>
-                <p className="text-ink-muted">{step.owner}</p>
+            {(step.owner || step.proof) && (
+              <div className={`mt-4 grid grid-cols-2 gap-x-8 gap-y-4 max-sm:grid-cols-1 ${callsOpen ? "" : "border-t pt-4"}`}>
+                {step.owner && (
+                  <div>
+                    <p className={`${label} mb-1`}>Owner</p>
+                    <p className="text-ink-muted">{step.owner}</p>
+                  </div>
+                )}
+                {step.proof && (
+                  <div>
+                    <p className={`${label} mb-1`}>Proof</p>
+                    <p className="text-ink-muted">{step.proof}</p>
+                  </div>
+                )}
               </div>
-              <div>
-                <p className={`${label} mb-1`}>Proof</p>
-                <p className="text-ink-muted">{step.proof}</p>
-              </div>
-            </div>
+            )}
           </div>
         </div>
       </div>
