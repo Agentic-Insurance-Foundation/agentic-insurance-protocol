@@ -27,7 +27,7 @@ export const OG_IMAGE = {
   width: 1200,
   height: 630,
   type: "image/png",
-  alt: `The AIP chestnut on green, the name ${SITE_NAME} and the line "An open protocol for AI agents and insurance."`,
+  alt: `The AIP chestnut on green, the name ${SITE_NAME} and the line "${TAGLINE}"`,
 };
 
 export const DESCRIPTION =
