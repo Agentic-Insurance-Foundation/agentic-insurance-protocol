@@ -33,11 +33,29 @@ export function Section({ id, band = false, split = false, children }: { id: str
   );
 }
 
-export function SectionHead({ title, split = false, children }: { title: ReactNode; split?: boolean; children?: ReactNode }) {
-  return (
-    <header className={`grid max-w-measure gap-3 text-17 text-ink-muted ${split ? "" : "mb-12"}`}>
+export function SectionHead({
+  title,
+  split = false,
+  action,
+  children,
+}: {
+  title: ReactNode;
+  split?: boolean;
+  action?: ReactNode;
+  children?: ReactNode;
+}) {
+  const space = split ? "" : "mb-12";
+  const head = (
+    <header className={`grid max-w-measure gap-3 text-17 text-ink-muted ${action ? "" : space}`}>
       <h2 className="text-title-2 text-ink">{title}</h2>
       {children}
     </header>
+  );
+  if (!action) return head;
+  return (
+    <div className={`flex items-start justify-between gap-6 max-sm:flex-col ${space}`}>
+      {head}
+      <div className="flex-none">{action}</div>
+    </div>
   );
 }

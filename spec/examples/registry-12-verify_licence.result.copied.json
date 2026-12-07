@@ -2,7 +2,7 @@
   "check_id": "chk-4d3c",
   "params": {
     "domain": "petsdirect.example.com",
-    "country": "FR",
+    "country": "GB",
     "line": "pet"
   },
   "subject": {
@@ -12,32 +12,32 @@
   },
   "licences": [
     {
-      "country": "FR",
-      "regulator": "ACPR",
-      "register": "ORIAS",
-      "identifier_type": "orias_number",
-      "identifier": "00000000",
+      "country": "GB",
+      "regulator": "FCA",
+      "register": "FCA Register",
+      "identifier_type": "fca_frn",
+      "identifier": "100001",
       "role": "broker",
       "status": "active",
-      "register_status": "Inscrit",
+      "register_status": "Authorised",
       "categories": [
-        "COA"
+        "Insurance distribution"
       ],
-      "name_in_register": "EXAMPLE PETS SAS",
+      "name_in_register": "Example Pets Ltd",
       "access": "api",
-      "checked_at": "2026-10-20T10:02:00+02:00",
-      "source_url": "https://www.orias.fr/"
+      "checked_at": "2026-10-20T10:02:00+01:00",
+      "source_url": "https://register.fca.org.uk/"
     }
   ],
   "outcome": {
     "verdict": "unknown",
     "reason": "domain_not_linked",
-    "message": "ORIAS has an active entry 00000000, but only petsdirect.example.com says that it is its own. The registry cannot say that this website belongs to the holder of the entry."
+    "message": "FCA Register has an active entry 100001, but only petsdirect.example.com says that it is its own. The registry cannot say that this website belongs to the holder of the entry."
   },
   "aip": {
     "version": "0.1",
     "seller": {
-      "legal_name": "Example Pets SAS",
+      "legal_name": "Example Pets Ltd",
       "roles": [
         "broker"
       ],
@@ -45,27 +45,27 @@
     },
     "licences": [
       {
-        "country": "FR",
-        "regulator": "ACPR",
-        "register": "ORIAS",
-        "identifier_type": "orias_number",
-        "identifier": "00000000",
+        "country": "GB",
+        "regulator": "FCA",
+        "register": "FCA Register",
+        "identifier_type": "fca_frn",
+        "identifier": "100001",
         "role": "broker",
         "categories": [
-          "COA"
+          "Insurance distribution"
         ],
-        "verification_url": "https://www.orias.fr/"
+        "verification_url": "https://register.fca.org.uk/"
       }
     ],
     "lines": [
       {
         "line": "pet",
         "countries": [
-          "FR"
+          "GB"
         ]
       }
     ],
     "mcp_url": "https://petsdirect.example.com/mcp"
   },
-  "checked_at": "2026-10-20T10:02:01+02:00"
+  "checked_at": "2026-10-20T10:02:01+01:00"
 }

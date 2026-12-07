@@ -27,13 +27,13 @@ import Registry12 from "/snippets/examples/registry-12-verify_licence.result.cop
 import Registry15 from "/snippets/examples/registry-15-verify_licence.params.whole_copy.mdx";
 import Registry16 from "/snippets/examples/registry-16-verify_licence.result.whole_copy.mdx";
 
-A broker, Example Pets, sells the pet insurance of an insurer, Example Mutual, in France. An AI agent finds the seller and quotes a cat called Miso for Alice. Alice confirms her answers in a form that her AI app shows, before any price. Then she opens the first offer on Example Pets' site, at its `continue_url`, where she signs and pays. All companies, people and prices are fictional. The repository writes these files with [`scripts/examples.ts`](https://github.com/Agentic-Insurance-Foundation/agentic-insurance-protocol/blob/main/scripts/examples.ts) and checks them against the [schema](/0.1/reference) and the rules on every push.
+A broker, Example Pets, sells the pet insurance of an insurer, Example Mutual, in the United Kingdom. Alice lives in Leeds, and her AI agent finds the seller with a web search and quotes her cat Miso. Alice confirms her answers in a form that her AI app shows, before any price. Then she opens the offer she chose on Example Pets' site, at its `continue_url`, where she signs and pays. All companies, people and prices are fictional. The repository writes these files with [`scripts/examples.ts`](https://github.com/Agentic-Insurance-Foundation/agentic-insurance-protocol/blob/main/scripts/examples.ts) and checks them against the [schema](/0.1/reference) and the rules on every push.
 
 ## 1. Find the seller
 
 *aip.json, at `https://pets.example.com/.well-known/aip.json`*
 
-The AI agent checks Example Pets with `verify_licence`, and the result gives the AIP document of its website, in `aip`: who sells, under which licence, and the address of its MCP server. Example Pets is a broker in the ORIAS register. Its `lines` say that it quotes pet insurance in France, so the AI agent can quote Alice's cat there. The insurer, Example Mutual, comes with each offer. The AI agent does not check it: Example Pets, the licensed broker, answers for the insurers it places cover with.
+The AI agent checks Example Pets with `verify_licence`, and the result gives the AIP document of its website, in `aip`: who sells, under which licence, and the address of its MCP server. Example Pets is a broker in the FCA Register. Its `lines` say that it quotes pet insurance in the United Kingdom, so the AI agent can quote Alice's cat there. The insurer, Example Mutual, comes with each offer. The AI agent does not check it: Example Pets, the licensed broker, answers for the insurers it places cover with.
 
 <Insurance00 />
 
@@ -41,7 +41,7 @@ The AI agent checks Example Pets with `verify_licence`, and the result gives the
 
 *quote, params*
 
-The AI agent quotes with the line, the country and the five answers it already has. Alice gave four of them. The AI agent read the breed from her photo, and told her so.
+The AI agent quotes with the line, the country and the answers that Alice already gave in her first message: her postcode, and Miso's species, name, breed and sex, that she is spayed, and that she stays indoors.
 
 <Insurance04 />
 
@@ -49,7 +49,7 @@ The AI agent quotes with the line, the country and the five answers it already h
 
 *quote, result*
 
-The server returns its questions as a JSON Schema, and lists the required answers that are missing. The AI agent asks Alice only those, in the chat. No question asks for a bank account or an identity number: Example Pets asks for them on its own page.
+The server returns its questions as a JSON Schema, and lists the required answers that are missing: Miso's date of birth, and whether she is insured today. The AI agent asks Alice only those, in the chat. No question asks for a bank account or an identity number: Example Pets asks for them on its own page.
 
 <Insurance05 />
 
@@ -73,7 +73,7 @@ Every answer is in, so Example Pets does not price yet. On MCP 2026-07-28, its r
 
 *quote, result*
 
-Two offers, one for each tier of Essentiel, in the same shape, each with its excess, its limits, its fees and its documents. Their price can change after the insurer's checks, and the seller's page at the `continue_url` shows the firm price. Each `continue_url` holds a random token, so that no one can guess the page of another customer.
+Two offers, Essential and Complete, in the same shape, each with its excess, its limits, its fees and its documents. Their price can change after the insurer's checks, and the seller's page at the `continue_url` shows the firm price. Each `continue_url` holds a random token, so that no one can guess the page of another customer.
 
 <Insurance07 />
 
@@ -89,13 +89,13 @@ For a dog born in 2015, the insurer makes no offer and gives a stable reason cod
 
 *quote, result*
 
-A cat that lives in the United Kingdom is outside the lines of Example Pets, which quotes pet insurance in France only. An AI agent that follows the rules does not send this quote. The server refuses it anyway, before any other question: the field `country` is `not_accepted`.
+A cat that lives in France is outside the lines of Example Pets, which quotes pet insurance in the United Kingdom only. An AI agent that follows the rules does not send this quote. The server refuses it anyway, before any other question: the field `country` is `not_accepted`.
 
 <Insurance09 />
 
 ## 9. Continue on the seller's site
 
-Alice chooses Essentiel 70. The AI agent gives her the `continue_url` of that offer, and stops there. On Example Pets' page, Alice reads the documents, sees the firm price and the answers she confirmed, then signs and pays. Example Pets keeps what she bought, with the answers she confirmed and the time of her confirmation, for the period that the law requires.
+Alice chooses Complete. The AI agent gives her the `continue_url` of that offer, and stops there. On Example Pets' page, Alice reads the documents, sees the firm price and the answers she confirmed, then signs and pays. Example Pets keeps what she bought, with the answers she confirmed and the time of her confirmation, for the period that the law requires.
 
 ## 10. Branching questions
 
@@ -157,21 +157,21 @@ When the customer does not know the plate, `plate_known` is false, and the open 
 
 These calls of the [registry](/0.1/registry) come before step 1 of the flow: the rules of the country, then the check of each seller. All companies are fictional.
 
-### Country rules of France
+### Country rules of the United Kingdom
 
 *get_country_rules*
 
-Alice lives in France and wants to insure her cat. The AI agent first loads the rules of France. The file is the one of the AIP skill, unchanged, with its version, its owner, its status and its hash.
+Alice lives in the United Kingdom and wants to insure her cat. The AI agent first loads the rules of the United Kingdom. The file is the one of the AIP skill, unchanged, with its version, its owner, its status and its hash.
 
 <Registry01 />
 
 <Registry02 />
 
-### Seller named by the customer
+### Seller that the customer picks
 
 *verify_licence*
 
-Alice names Example Pets. The AI agent checks it with `verify_licence` before it sends any answer, with the domain of its website. The registry reads the `aip.json` of `pets.example.com`, then the ORIAS entry that it claims. The entry gives the website of Example Pets, so the link is `register`. The verdict is `licensed`. The result gives the `aip.json`, so the AI agent knows that Example Pets sells pet insurance in France, and sends the answers to its `mcp_url`. It keeps the result with the record of the sale.
+Alice picks Example Pets from the results of the web search. The AI agent checks it with `verify_licence` before it sends any answer, with the domain of its website. The registry reads the `aip.json` of `pets.example.com`, then the entry in the FCA Register that it claims. The entry gives the website of Example Pets, so the link is `register`. The verdict is `licensed`. The result gives the `aip.json`, so the AI agent knows that Example Pets sells pet insurance in the United Kingdom, and sends the answers to its `mcp_url`. It keeps the result with the record of the sale.
 
 <Registry05 />
 
@@ -181,7 +181,7 @@ Alice names Example Pets. The AI agent checks it with `verify_licence` before it
 
 *verify_licence*
 
-Another site sells pet cover and gives an ORIAS number in its legal notice. ORIAS has no such entry. The verdict is `not_licensed`, so the AI agent sends nothing to that site and tells Alice why.
+Another site, Pet Cover Online, sells pet cover and gives a firm reference number in its legal notice. The FCA Register has no such entry. The verdict is `not_licensed`, so the AI agent sends nothing to that site and tells Alice why.
 
 <Registry07 />
 
@@ -191,7 +191,7 @@ Another site sells pet cover and gives an ORIAS number in its legal notice. ORIA
 
 *verify_licence*
 
-Another site, Pets Direct, puts the name and the ORIAS number of Example Pets in its `aip.json`. ORIAS has that entry, and it is active, but ORIAS gives the website of Example Pets. Only Pets Direct says that the entry is its own, so the link is `claimed`, and the verdict is `unknown`. The result gives no legal name for the site, because the entry is not tied to it. The AI agent sends nothing to that site, and tells Alice that it could not tie the licence to the site.
+Another site, Pets Direct, puts the name and the firm reference number of Example Pets in its `aip.json`. The FCA Register has that entry, and it is active, but the register gives the website of Example Pets. Only Pets Direct says that the entry is its own, so the link is `claimed`, and the verdict is `unknown`. The result gives no legal name for the site, because the entry is not tied to it. The AI agent sends nothing to that site, and tells Alice that it could not tie the licence to the site.
 
 <Registry11 />
 

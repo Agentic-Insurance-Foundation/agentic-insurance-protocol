@@ -4,8 +4,8 @@ import { domain, escape, origin } from "./fictional.js";
 export const COMPARE_LABEL = "compare";
 
 const LISTINGS = [
-  { label: "petsdirect", name: "Pets Direct", pitch: "Cat and dog cover from the first day, with a broker that answers in French and English." },
-  { label: "pets", name: "Example Pets", pitch: "Vet costs after an accident or an illness, two tiers, no excess. Quote with your AI assistant." },
+  { label: "petsdirect", name: "Pets Direct", pitch: "Cat and dog cover from the first day, with a broker that answers seven days a week." },
+  { label: "pets", name: "Example Pets", pitch: "Vet fees after an accident or an illness, with time-limited or lifetime cover. Quote with your AI assistant." },
   { label: "petcover", name: "Pet Cover Online", pitch: "Simple monthly cover for indoor and outdoor cats." },
 ];
 
@@ -30,11 +30,11 @@ function page(): string {
   const items = LISTINGS.map(
     (item) => `<li><strong>${escape(item.name)}</strong><p>${escape(item.pitch)}</p><a class="site" href="${escape(origin(item.label))}">${escape(domain(item.label))}</a></li>`,
   ).join("");
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Pet insurance in France · Example Compare</title><style>${STYLE}</style></head><body>
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Pet insurance in the United Kingdom · Example Compare</title><style>${STYLE}</style></head><body>
 <header><div><span class="logo">Example Compare</span></div></header>
 <main>
-<h1>Pet insurance in France</h1>
-<p class="muted">Sellers of cat and dog insurance for customers in France. We list sellers and their websites. We do not check their licences, and we do not sell insurance.</p>
+<h1>Pet insurance in the United Kingdom</h1>
+<p class="muted">Sellers of cat and dog insurance for customers in the United Kingdom. We list sellers and their websites. We do not check their licences, and we do not sell insurance.</p>
 <ol>${items}</ol>
 <p class="note">A fictional comparison website of the AIP sandbox. Every company here is fictional.</p>
 </main></body></html>`;

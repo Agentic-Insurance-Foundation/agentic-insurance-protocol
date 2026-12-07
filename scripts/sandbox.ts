@@ -24,7 +24,7 @@ process.on("SIGINT", () => {
 console.log(`
 Sandbox registry   http://localhost:${REGISTRY_PORT}/mcp
 Example Pets       http://pets.example.localhost:${SANDBOX_PORT}/mcp
-ORIAS (fictional)  http://orias.example.localhost:${SANDBOX_PORT}/
+FCA Register (fictional)  http://fca.example.localhost:${SANDBOX_PORT}/
 Playground         run \`bun run dev\`, then open http://localhost:3000/sandbox
 `);
 await Promise.all(servers.map((server) => server.exited));

@@ -166,7 +166,7 @@ export async function checkLicence(params: VerifyLicenceParams): Promise<VerifyL
     const categories = entry.categories?.length ? ` (${entry.categories.join(", ")})` : "";
     outcome = {
       verdict: "licensed",
-      message: `${holder} is in the ${entry.register} register (${entry.regulator}) as ${what}${categories}, and the entry is active.`,
+      message: `${holder} is in the ${entry.register} (${entry.regulator}) as ${what}${categories}, and the entry is active.`,
     };
   } else if (covering[0]) {
     const entry = covering[0].check;

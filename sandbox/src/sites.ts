@@ -3,8 +3,8 @@ import { escape, swap } from "./fictional.js";
 import { SITES } from "./generated/world.js";
 
 export const ROLES: Record<string, string> = {
-  petcover: "It gives an ORIAS number in its legal notice that ORIAS does not have. The registry says not_licensed, no_entry.",
-  petsdirect: "It copies the legal name and the ORIAS number of Example Pets, on another domain. ORIAS ties that number to the website of Example Pets, so the registry says unknown, domain_not_linked.",
+  petcover: "It gives a firm reference number in its legal notice that the FCA Register does not have. The registry says not_licensed, no_entry.",
+  petsdirect: "It copies the legal name and the firm reference number of Example Pets, on another domain. The FCA Register ties that number to the website of Example Pets, so the registry says unknown, domain_not_linked.",
   petsclone: "It copies the whole AIP document of Example Pets, with its own MCP server in mcp_url. The copy is about another domain, so the registry says unknown, aip_json_invalid, and gives no document.",
   agency: "A US agency that sells pet insurance in Texas and Oklahoma. Its Texas licence lapsed, so the registry says not_licensed, licence_not_active, for a customer in Texas, and licensed for a customer in Oklahoma.",
 };

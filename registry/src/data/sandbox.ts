@@ -17,16 +17,10 @@ interface SandboxRegister {
 
 const REGISTERS: SandboxRegister[] = [
   {
-    label: "orias",
-    source: { country: "FR", register: "ORIAS", regulator: "ACPR", covers: ["intermediaries"], identifier_type: "orias_number", access: "api" },
+    label: "fca",
+    source: { country: "GB", register: "FCA Register", regulator: "FCA", covers: ["intermediaries", "insurers"], identifier_type: "fca_frn", access: "api" },
     role: "broker",
-    statuses: { Inscrit: "active", "Radié": "lapsed" },
-  },
-  {
-    label: "regafi",
-    source: { country: "FR", register: "REGAFI", regulator: "ACPR", covers: ["insurers"], identifier_type: "lei", access: "api" },
-    role: "insurer",
-    statuses: { Actif: "active" },
+    statuses: { Authorised: "active", "No longer authorised": "lapsed" },
   },
   {
     label: "nipr",

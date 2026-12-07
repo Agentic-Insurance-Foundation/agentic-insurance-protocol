@@ -5,42 +5,42 @@
   "check_id": "chk-4d1e",
   "params": {
     "domain": "pets.example.com",
-    "country": "FR",
+    "country": "GB",
     "line": "pet"
   },
   "subject": {
-    "legal_name": "Example Pets SAS",
+    "legal_name": "Example Pets Ltd",
     "domain": "pets.example.com",
     "domain_link": "register",
     "listed": true
   },
   "licences": [
     {
-      "country": "FR",
-      "regulator": "ACPR",
-      "register": "ORIAS",
-      "identifier_type": "orias_number",
-      "identifier": "00000000",
+      "country": "GB",
+      "regulator": "FCA",
+      "register": "FCA Register",
+      "identifier_type": "fca_frn",
+      "identifier": "100001",
       "role": "broker",
       "status": "active",
-      "register_status": "Inscrit",
+      "register_status": "Authorised",
       "categories": [
-        "COA"
+        "Insurance distribution"
       ],
-      "name_in_register": "EXAMPLE PETS SAS",
+      "name_in_register": "Example Pets Ltd",
       "access": "api",
-      "checked_at": "2026-10-20T09:58:00+02:00",
-      "source_url": "https://www.orias.fr/"
+      "checked_at": "2026-10-20T09:58:00+01:00",
+      "source_url": "https://register.fca.org.uk/"
     }
   ],
   "outcome": {
     "verdict": "licensed",
-    "message": "Example Pets SAS is in the ORIAS register (ACPR) as an insurance broker (COA), and the entry is active."
+    "message": "Example Pets Ltd is in the FCA Register (FCA) as an insurance broker (Insurance distribution), and the entry is active."
   },
   "aip": {
     "version": "0.1",
     "seller": {
-      "legal_name": "Example Pets SAS",
+      "legal_name": "Example Pets Ltd",
       "trading_name": "Example Pets",
       "domain": "pets.example.com",
       "roles": [
@@ -50,23 +50,23 @@
     },
     "licences": [
       {
-        "country": "FR",
-        "regulator": "ACPR",
-        "register": "ORIAS",
-        "identifier_type": "orias_number",
-        "identifier": "00000000",
+        "country": "GB",
+        "regulator": "FCA",
+        "register": "FCA Register",
+        "identifier_type": "fca_frn",
+        "identifier": "100001",
         "role": "broker",
         "categories": [
-          "COA"
+          "Insurance distribution"
         ],
-        "verification_url": "https://www.orias.fr/"
+        "verification_url": "https://register.fca.org.uk/"
       }
     ],
     "lines": [
       {
         "line": "pet",
         "countries": [
-          "FR"
+          "GB"
         ]
       }
     ],
@@ -78,6 +78,6 @@
       }
     ]
   },
-  "checked_at": "2026-10-20T09:58:01+02:00"
+  "checked_at": "2026-10-20T09:58:01+01:00"
 }
 ```
