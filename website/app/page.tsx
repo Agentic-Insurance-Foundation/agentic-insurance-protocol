@@ -86,7 +86,7 @@ const QUESTIONS = [
     ),
   },
   {
-    question: "How does AIP work with PAP?",
+    question: "How does AIP work with Poppy?",
     answer: (
       <>
         AIP is the insurance extension of the <a href={PAP_HREF}>Personal Agent Protocol (PAP)</a>. PAP gives the controls, such as which AI
