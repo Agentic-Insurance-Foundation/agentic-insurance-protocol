@@ -514,8 +514,12 @@ A seller SHOULD publish a `poppy.json`, the discovery file of PAP, and list AIP 
 
 A seller lists its MCP server under `apis` in its `poppy.json`, and AIP under `extensions`, with the AIP version:
 
+*Excerpt from poppy.json*
+
 ```json
-{ "agenticinsuranceprotocol.org/aip": [{ "version": "0.1" }] }
+"extensions": {
+  "agenticinsuranceprotocol.org/aip": [{ "version": "0.1" }]
+}
 ```
 
 An AI agent that reads this entry then reads the AIP document of the seller, which stays the discovery file of AIP. AIP has one name in each protocol, because PAP asks for a name that starts with a domain, and MCP asks for the reverse domain:
