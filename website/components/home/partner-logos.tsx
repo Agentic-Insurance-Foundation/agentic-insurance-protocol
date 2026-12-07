@@ -8,6 +8,7 @@ const PARTNERS = [
   { id: "ergo-next", name: "Ergo Next", url: "https://www.nextinsurance.com", weight: 7.11 },
   { id: "europea", name: "Europea", url: "https://europeaseguros.es", weight: 4.5 },
   { id: "everquote", name: "EverQuote", url: "https://www.everquote.com", weight: 7.63 },
+  { id: "jerry", name: "Jerry", url: "https://jerry.ai", weight: 3.87 },
   { id: "kinro", name: "Kinro", url: "https://kinro.com", weight: 3.53 },
   { id: "simplis", name: "Simplis", url: "https://www.simplis.fr", weight: 3.88 },
   { id: "stripe", name: "Stripe", url: "https://stripe.com", weight: 2.41 },
