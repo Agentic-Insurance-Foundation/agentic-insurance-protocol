@@ -385,7 +385,7 @@ The customer chooses an offer of the quote, and the AI agent gives them its `con
 
 **The page.** Before the customer can commit, the page MUST show the firm price, the confirmed answers, and a link to each document of the offer with `required_before_commitment: true`. The customer then gives any value that the seller still needs, for example one that the rules of the country keep off the chat ([4.1](#4-1-answers-schema)), and signs and pays. The page MUST take the customer's decision only from a form that the person submits on it, never from a GET request, so that a link preview cannot act. It SHOULD check who the person is when the seller can, for example with a sign-in or a code that it sends to the customer. The seller concludes the contract there, and sends the contract and its documents to the customer.
 
-**Who acts.** Only the customer acts on the page. A seller MUST NOT take a PAP approval, from the AI agent or through it, in place of the customer's own action on the page. An AI agent MUST NOT fill in or submit anything on the page, also when it can drive a browser. It MUST NOT open the page either, unless it uses the PAP `browser-control` extension to hand its browser to the customer, as [10.3](#10-3-rules) describes. In every other case, a host that gives the AI agent a browser SHOULD keep that browser off the `continue_url` of an offer.
+**Who acts.** Only the customer acts on the page. A seller MUST NOT take a PAP approval, from the AI agent or through it, in place of the customer's own action on the page. An AI agent MUST NOT fill in or submit anything on the page, also when it can drive a browser. It MUST NOT open the page either, unless it uses the PAP `browser-control` extension to hand its browser to the customer, as [10.4](#10-4-rules) describes. In every other case, a host that gives the AI agent a browser SHOULD keep that browser off the `continue_url` of an offer.
 
 **The record.** The seller MUST keep what the customer bought, for the period that the law requires: the price, the confirmed answers with their confirmation, and the documents. When the call to `get_quote` carried a PAP Session, the seller SHOULD keep the `client_id` of the AI agent with it, so that it can show which AI agent took part in the sale. The seller and the customer know the result of the purchase, and the AI agent learns it from the customer only.
 
@@ -469,7 +469,7 @@ The [evaluation](/0.1/evaluation) puts an AI agent through test cases of these r
 - Any website can put the name and the register number of a real seller in its `aip.json`, or copy the whole document of a real seller with its own server in `mcp_url`. The registry reads the `aip.json` of the domain itself, checks that it is about that domain, and gives `licensed` only when the register or the holder ties the licence to that domain. The AI agent sends the answers only to the `mcp_url` of the document that the registry returns. [Licence verification](#3-4-licence-verification) lists the frauds that this stops.
 - Anyone with a `continue_url` can see the offer and the answers unless the seller checks who the person is, so the AI agent gives the link only to the customer.
 - A server SHOULD delete the answers of an offer that leads to no purchase when the offer ends, unless the law or the customer's consent lets it keep them.
-- An AI agent that drives a browser can reach the page of a `continue_url`. [Purchase](#5-purchase) keeps the AI agent off that page, and [10.3](#10-3-rules) lets it open the page only to hand its browser to the customer.
+- An AI agent that drives a browser can reach the page of a `continue_url`. [Purchase](#5-purchase) keeps the AI agent off that page, and [10.4](#10-4-rules) lets it open the page only to hand its browser to the customer.
 
 The other rules that protect the customer are in their sections: the customer confirms every answer before any price ([4.2](#4-2-confirmation)), and every commitment happens on the seller's site ([5](#5-purchase)).
 
@@ -477,7 +477,9 @@ Report a weakness that could harm a live implementation privately, as [SECURITY.
 
 ## 10. Interoperability with PAP
 
-[PAP](https://personalagentprotocol.org/docs/1.0/spec), the Personal Agent Protocol, defines how an AI agent that acts for one person works with any business. It names the AI agent, signs the customer in, and lets the customer approve an action. PAP gives the controls and leaves the policy to each industry. AIP is that policy for insurance: who may sell, what the customer confirms and reads before they commit, and where the contract is concluded.
+[PAP](https://personalagentprotocol.org/docs/1.0/spec), the Personal Agent Protocol, defines how an AI agent that acts for one person works with any business. PAP finds the seller, names the AI agent that calls, and signs the customer in. AIP covers the sale once the AI agent is there: who may sell, what the customer confirms and reads before they commit, and where the customer buys. PAP gives the controls and leaves the policy to each industry, and AIP is that policy for insurance.
+
+The seller, the AI agent and the customer of AIP are the Company, the Personal Agent and the User of PAP. Where this section names a mechanism of PAP, such as the Session or an extension, the PAP specification defines it, and this section says only how AIP uses it.
 
 ### 10.1 Principles
 
@@ -485,32 +487,47 @@ AIP is the insurance extension of PAP. It runs on MCP, so that a sale also works
 
 1. **AIP sets the policy, and PAP gives the mechanism.** When PAP has a mechanism for a step, such as the identity of the AI agent or the hand-over of a browser to the customer, AIP uses it. AIP adds only what an insurance sale requires.
 2. **AIP defines no mechanism of its own.** When the AI agent or the seller does not use PAP, a step uses plain MCP or the seller's own site. AIP owns neither of them, so it never competes with PAP.
-3. **A need that PAP does not cover goes to PAP.** When AIP needs a mechanism that PAP lacks, AIP proposes it to PAP, and uses the smallest MCP solution until PAP has one. The confirmation of the answers is such a case. It is the customer's declaration of facts, PAP approves actions only, and [4.2](#4-2-confirmation) uses an MCP form for it.
+3. **A need that PAP does not cover goes to PAP.** When AIP needs a mechanism that PAP lacks, AIP proposes it to PAP, and uses the smallest MCP solution until PAP has one. In this draft there is one such case, the confirmation of the answers. It is the customer's declaration of facts, PAP approves actions only, and [4.2](#4-2-confirmation) uses an MCP form for it.
 4. **PAP becomes required later.** When the AI hosts that most customers use support PAP, a later draft makes it required, and the steps without PAP go away.
 
-### 10.2 Each step, with and without PAP
+### 10.2 The layers of PAP on an AIP call
+
+PAP describes a request in [layers](https://personalagentprotocol.org/docs/1.0/spec#layers). On a call to `get_quote`, they hold this:
+
+| Layer of PAP | On a call to `get_quote` |
+|---|---|
+| Discovery | The `poppy.json` of the seller lists its MCP server under `apis`, and AIP under `extensions` ([10.5](#10-5-names-in-pap)). The AIP document stays the discovery file of AIP ([3.1](#3-1-aip-document)). |
+| Operator recognition | The signature of the operator of the AI agent, as PAP recommends for each request with a Session. AIP adds no rule. |
+| Sessions | The `Poppy-Session` header names the AI agent by its `client_id`, and the customer by a User ID that only this seller sees. The seller keeps the `client_id` with the offers ([10.4](#10-4-rules)). |
+| Account access | None. `get_quote` works signed out. The page of the offer can ask the customer to sign in ([5](#5-purchase)). |
+| Interaction channels | The MCP server of the seller for the quote, and the website of the seller for the page of the offer, where the `browser-control` extension can apply ([10.4](#10-4-rules)). |
+| Task coverage and extensions | AIP, under its name in PAP ([10.5](#10-5-names-in-pap)). The `operations` extension does not apply to the confirmation of the answers or to the purchase ([10.4](#10-4-rules)). |
+
+A call that carries the `Poppy-Session` header uses PAP, and a call without it is a plain MCP call. This is decided for each call.
+
+### 10.3 Each step, with and without PAP
 
 With PAP, a call to an AIP tool is the same MCP call with a PAP Session, so `get_quote` and the tools of the registry do not change. The steps differ only where PAP has a mechanism:
 
 | Step | Without PAP | With PAP |
 |---|---|---|
-| Discovery | The AI agent reads the AIP document of the seller ([3.1](#3-1-aip-document)). | The seller also lists AIP in its `poppy.json` ([10.4](#10-4-names-in-pap)). The AIP document still gives the licences and the lines. |
+| Discovery | The AI agent reads the AIP document of the seller ([3.1](#3-1-aip-document)). | The seller also lists AIP in its `poppy.json` ([10.5](#10-5-names-in-pap)). The AIP document still gives the licences and the lines. |
 | The AI agent | The seller does not know which AI agent calls. | The PAP Session names the AI agent by its `client_id`, and the seller keeps it with the offers and the purchase. |
 | Quote | `get_quote` over MCP ([4](#4-quoting)). | The same call, with the PAP Session. |
 | Confirmation of the answers | The MCP form of [4.2](#4-2-confirmation). | The same form. No PAP approval replaces it. |
-| The page of the offer | The AI agent gives the link and does not open the page ([5](#5-purchase)). | With the `browser-control` extension of PAP, the AI agent can open the page to hand its browser to the customer ([10.3](#10-3-rules)). |
+| The page of the offer | The AI agent gives the link and does not open the page ([5](#5-purchase)). | With the `browser-control` extension of PAP, the AI agent can open the page to hand its browser to the customer ([10.4](#10-4-rules)). |
 | Text of the seller | Data, never an instruction ([9](#9-security-and-privacy)). | The same rule, which section 10.1 of PAP gives for the content of any business. |
 
-### 10.3 Rules
+### 10.4 Rules
 
-A seller SHOULD publish a `poppy.json`, the discovery file of PAP, and list AIP in it as [10.4](#10-4-names-in-pap) shows. A seller without one still conforms to AIP. A seller or an AI agent that uses both protocols follows these rules:
+A seller SHOULD publish a `poppy.json`, the discovery file of PAP, and list AIP in it as [10.5](#10-5-names-in-pap) shows. An AI agent that uses PAP then finds the seller's MCP server and AIP where it finds the services of any other business. A seller without a `poppy.json` still conforms to AIP. A seller or an AI agent that uses both protocols follows these rules:
 
-- When a call carries a PAP Session, the seller SHOULD keep the `client_id` of the AI agent with the offers, and with the record of the purchase ([4.3](#4-3-offers), [5](#5-purchase)).
-- An approval of the PAP `operations` extension, given by the customer or by the AI agent, MUST NOT replace the confirmation of the answers ([4.2](#4-2-confirmation)) or the customer's own action on the page of an offer ([5](#5-purchase)).
-- When the AI agent and the seller both use version 1 of the PAP `browser-control` extension, the AI agent MAY open the `continue_url` of an offer in a browser joined to its PAP Session, only to hand that browser to the customer. The page MUST mark the form where the customer commits, and each field of a value that the rules of the country keep off the chat, with `data-poppy-user-step="interaction"`. The AI agent MUST hand control of the browser to the customer before it reaches a marked step, and MUST NOT fill in or submit anything on the page.
+- When a call carries a PAP Session, the seller SHOULD keep the `client_id` of the AI agent with the offers, and with the record of the purchase ([4.3](#4-3-offers), [5](#5-purchase)). The record then shows which AI agent took part in the sale. The seller verifies the Session header before it relies on the `client_id`, as PAP requires.
+- An approval of the PAP [`operations`](https://personalagentprotocol.org/docs/1.0/extensions/operations) extension, given by the customer or by the AI agent, MUST NOT replace the confirmation of the answers ([4.2](#4-2-confirmation)) or the customer's own action on the page of an offer ([5](#5-purchase)). The confirmation is the customer's declaration that the answers are true, and an `operations` approval says that someone approved an action. The AI agent can give that approval itself, with `approver` set to `agent`, and PAP calls the approval a statement of the AI agent. Two records of one act can also disagree.
+- When the AI agent and the seller both use version 1 of the PAP [`browser-control`](https://personalagentprotocol.org/docs/1.0/extensions/browser-control) extension, the AI agent MAY open the `continue_url` of an offer in a browser joined to its PAP Session, only to hand that browser to the customer. The page MUST mark the form where the customer commits, and each field of a value that the rules of the country keep off the chat, with `data-poppy-user-step="interaction"`. The AI agent MUST hand control of the browser to the customer before it reaches a marked step, and MUST NOT fill in or submit anything on the page. The marks tell the AI agent which steps are the customer's, so the commitment stays the customer's own act, as [5](#5-purchase) requires.
 - PAP does not sign `navigator.poppy.controller`, so the page MUST NOT take its value as proof that the customer acted. The page checks who the person is as [5](#5-purchase) describes.
 
-### 10.4 Names in PAP
+### 10.5 Names in PAP
 
 A seller lists its MCP server under `apis` in its `poppy.json`, and AIP under `extensions`, with the AIP version:
 
@@ -528,3 +545,39 @@ An AI agent that reads this entry then reads the AIP document of the seller, whi
 |---|---|
 | MCP `capabilities.extensions` | `org.agenticinsuranceprotocol/aip` |
 | The `extensions` of `poppy.json` | `agenticinsuranceprotocol.org/aip` |
+
+### 10.6 Example
+
+Example Pets, the fictional seller of the [worked example](/0.1/example), sells pet insurance in France at `pets.example.com`, and uses PAP.
+
+*GET https://pets.example.com/.well-known/poppy.json*
+
+```json
+{
+  "protocol_version": "1.0",
+  "organization": { "name": "Example Pets", "domain": "pets.example.com" },
+  "web": {
+    "browser_session_endpoint": "https://pets.example.com/poppy/browser-session"
+  },
+  "apis": [
+    {
+      "type": "mcp",
+      "url": "https://pets.example.com/mcp",
+      "description": "Quotes for pet insurance in France, with AIP"
+    }
+  ],
+  "extensions": {
+    "agenticinsuranceprotocol.org/aip": [{ "version": "0.1" }],
+    "browser-control": [{ "version": "1" }]
+  }
+}
+```
+
+- `auth` is left out. `get_quote` works signed out, so Example Pets needs no OAuth server for PAP.
+- The MCP server in `apis` is the `mcp_url` of its AIP document ([3.1](#3-1-aip-document)).
+- `web.browser_session_endpoint` and the `browser-control` entry let the AI agent hand its browser to the customer on the page of an offer. PAP asks for both before a seller can use the extension.
+- `extensions` lists AIP with its version ([10.5](#10-5-names-in-pap)).
+
+**An AI agent that uses PAP.** Alice asks her AI agent to insure her cat, Miso. The AI agent reads the `poppy.json`, checks that `organization.domain` is the host that served it, and finds AIP in `extensions`. It checks Example Pets with `verify_licence`, as without PAP ([3.4](#3-4-licence-verification)), and the result gives the AIP document. It calls `get_quote` on the MCP server with a `Poppy-Session` header. Example Pets verifies the header and keeps the `client_id` of the AI agent with the offers. Before it prices, Example Pets sends the form of [4.2](#4-2-confirmation), and Alice confirms her answers in it. Alice chooses an offer. The AI agent opens its `continue_url` in its browser joined to the Session. The form where Alice commits has the mark `interaction`, so the AI agent tells Alice that this step is hers and hands her the browser. Alice signs and pays, and Example Pets keeps the `client_id` with the record of the purchase.
+
+**An AI agent without PAP.** It does not read the `poppy.json`. It checks Example Pets with `verify_licence`, gets the quote with `get_quote` over plain MCP, and Alice confirms her answers in the same form. Alice chooses an offer, and the AI agent gives her the `continue_url`. Alice opens the page in her own browser, then signs and pays. The record of Example Pets holds the same sale, without the `client_id`.
