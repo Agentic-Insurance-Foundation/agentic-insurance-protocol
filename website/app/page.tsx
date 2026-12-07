@@ -29,7 +29,7 @@ const QUESTIONS = [
   {
     question: "Don't the existing rules already cover this?",
     answer:
-      "Yes. The rules of insurance already apply to the insurer and to its sellers. AIP adds no law. It writes those rules down for the AI agent, and gives the seller a record of each sale through an AI agent: the licence check, the answers that the customer confirmed, and the offer that the customer chose.",
+      "Yes. The rules of insurance already apply to the insurer and to its sellers. AIP needs no new law, and applies the law that exists today. It writes those rules down for the AI agent, and gives the seller a record of each sale through an AI agent: the licence check, the answers that the customer confirmed, and the offer that the customer chose.",
   },
   {
     question: "If we adopt AIP, can a regulator still fine us?",
@@ -55,10 +55,6 @@ const QUESTIONS = [
     question: "Who keeps the rules?",
     answer:
       "The AIP maintainers today. A regulator does not have to run anything: it can review the file of its country and endorse it, and over time it could own the rules and the registry for its market.",
-  },
-  {
-    question: "Does this need a new law?",
-    answer: "No. AIP applies the law that exists today.",
   },
   {
     question: "Can the AI agent give advice?",
