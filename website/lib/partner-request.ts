@@ -3,6 +3,7 @@
 import { database, queryFailure } from "@/db";
 import { partnerRequests } from "@/db/schema";
 import { PARTNER_LIMITS, PARTNER_SIZES, PARTNER_TYPES, type PartnerState, type PartnerTextField, type PartnerValues } from "@/lib/partners";
+import { notifyTeam } from "@/lib/notify";
 import { CONTACT_EMAIL } from "@/lib/site";
 
 const TEXT_FIELDS = Object.keys(PARTNER_LIMITS) as PartnerTextField[];
@@ -40,5 +41,20 @@ export async function requestPartnership(_state: PartnerState, form: FormData): 
     console.error("A partner request was not saved.", queryFailure(error));
     return fail(`We could not save your request. Try again, or write to ${CONTACT_EMAIL}.`);
   }
+  await notifyTeam({
+    subject: `Launch partner request: ${values.company}`,
+    replyTo: values.email,
+    fields: [
+      ["Name", `${values.firstName} ${values.lastName}`],
+      ["Title", values.title],
+      ["Email", values.email],
+      ["Company", values.company],
+      ["Company size", values.size],
+      ["Type of company", values.type],
+      ["Technical contact", values.contactName],
+      ["Technical contact email", values.contactEmail],
+      ["Message", values.message],
+    ],
+  });
   return { status: "sent" };
 }
