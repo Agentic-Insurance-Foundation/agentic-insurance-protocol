@@ -3,6 +3,7 @@
 import { database, queryFailure } from "@/db";
 import { listingRequests } from "@/db/schema";
 import { LISTING_LIMITS, checkableLicences, type ListingState, type ListingTextField, type ListingValues, type ServerCheck } from "@/lib/listings";
+import { notifyTeam } from "@/lib/notify";
 import { checkServer } from "@/lib/server-check";
 import { CONTACT_EMAIL } from "@/lib/site";
 
@@ -56,5 +57,19 @@ export async function requestListing(_state: ListingState, form: FormData): Prom
     console.error("A listing request was not saved.", queryFailure(error));
     return fail(`We could not save your request. Try again, or write to ${CONTACT_EMAIL}.`);
   }
+  await notifyTeam({
+    subject: `Listing request: ${sellerInfo.legalName}`,
+    replyTo: values.email,
+    fields: [
+      ["Name", `${values.firstName} ${values.lastName}`],
+      ["Email", values.email],
+      ["Company", sellerInfo.legalName],
+      ["Website", `https://${domain}`],
+      ["Countries", sellerInfo.countries.join(", ")],
+      ["Roles", sellerInfo.roles.join(", ")],
+      ["Licences", sellerInfo.licences.map((licence) => `${licence.country} ${licence.register} ${licence.identifier}`).join("; ")],
+      ["Message", values.message],
+    ],
+  });
   return { status: "sent" };
 }
