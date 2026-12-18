@@ -4,7 +4,7 @@ Started on 5 December 2026. This file tracks the work until a developer can land
 
 ## Why
 
-Developers were skeptical of PAP because it was hard to try. AIP has to prove it works before anyone reads the spec: the example sale must run in front of them, and every claim must be one they can check themselves.
+Developers were skeptical of Poppy because it was hard to try. AIP has to prove it works before anyone reads the spec: the example sale must run in front of them, and every claim must be one they can check themselves.
 
 ## What already works
 

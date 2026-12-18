@@ -11,7 +11,7 @@ import { EVALUATION_HREF, BUILDING_BLOCKS_HREF, JOIN_HREF, CONTACT_EMAIL, REGIST
 import { button, label } from "@/lib/ui";
 
 const FCA_AGENTS_HREF = "https://www.fca.org.uk/consumers/using-personal-ai-agents";
-const PAP_HREF = "https://personalagentprotocol.org/docs/1.0/spec";
+const POPPY_HREF = "https://personalagentprotocol.org/docs/1.0/spec";
 const MUSE_UK_HREF = "https://www.finextra.com/newsarticle/48807/as-metas-muse-arrives-in-the-uk-fca-issues-agentic-ai-warning-to-tech-firms";
 
 const QUESTIONS = [
@@ -63,9 +63,9 @@ const QUESTIONS = [
     question: "How does AIP work with Poppy?",
     answer: (
       <>
-        AIP is the insurance extension of the <a href={PAP_HREF}>Personal Agent Protocol (PAP)</a>. PAP gives the controls, such as which AI
+        AIP is the insurance extension of the <a href={POPPY_HREF}>Personal Agent Protocol (Poppy)</a>. Poppy gives the controls, such as which AI
         agent calls and how the AI agent hands the browser to the customer, and leaves the policy to each industry. AIP is that policy for
-        insurance, and uses the mechanisms of PAP where they exist. Without PAP, AIP runs on MCP alone, and a later draft makes PAP required once
+        insurance, and uses the mechanisms of Poppy where they exist. Without Poppy, AIP runs on MCP alone, and a later draft makes Poppy required once
         the main AI apps support it. <a href={`${SPEC_HREF}#10-1-principles`}>Section 10 of the specification</a> gives the principles.
       </>
     ),
@@ -73,7 +73,7 @@ const QUESTIONS = [
   {
     question: "What if an AI agent ignores AIP?",
     answer:
-      "Then no rule of AIP binds it. With PAP, a seller can see which AI agent calls, and we propose that a seller can refuse an AI agent that did not pass the evaluation.",
+      "Then no rule of AIP binds it. With Poppy, a seller can see which AI agent calls, and we propose that a seller can refuse an AI agent that did not pass the evaluation.",
   },
 ];
 
