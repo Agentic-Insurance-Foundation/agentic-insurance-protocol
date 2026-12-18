@@ -136,7 +136,7 @@ The evaluation tests that an AI agent with the skill follows the rules of each c
 ## Related work
 
 - [MCP](https://modelcontextprotocol.io/specification/latest) and its [extensions](https://modelcontextprotocol.io/extensions/overview)
-- [PAP 1.0](https://personalagentprotocol.org/docs/1.0/spec), the Personal Agent Protocol. It tells a business which AI agent calls it and signs the customer in, and it sets no policy. AIP builds on it for insurance and also works without it, as [section 10 of the specification](https://docs.agenticinsuranceprotocol.org/0.1/spec#10-interoperability-with-pap) describes.
+- [Poppy 1.0](https://personalagentprotocol.org/docs/1.0/spec), the Personal Agent Protocol. It tells a business which AI agent calls it and signs the customer in, and it sets no policy. AIP builds on it for insurance and also works without it, as [section 10 of the specification](https://docs.agenticinsuranceprotocol.org/0.1/spec#10-interoperability-with-poppy) describes.
 - [AFSP](https://agenticfinanceprotocol.org/), which covers trust before a bank account opening. AIP covers the product, the offer and the evidence, so the two can work together.
 
 ## Feedback and contributions

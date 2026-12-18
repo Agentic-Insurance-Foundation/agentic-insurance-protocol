@@ -39,10 +39,10 @@
 export const EXTENSION_ID = "org.agenticinsuranceprotocol/aip";
 
 /**
- * Name of AIP as an extension of PAP, the Personal Agent Protocol, in the
- * `extensions` of a seller's `poppy.json`. PAP asks a third party to start the
+ * Name of AIP as an extension of Poppy, the Personal Agent Protocol, in the
+ * `extensions` of a seller's `poppy.json`. Poppy asks a third party to start the
  * name of an extension with a domain that it controls, and MCP asks for the
- * reverse domain, so AIP has one name for each. AIP works without PAP.
+ * reverse domain, so AIP has one name for each. AIP works without Poppy.
  */
 export const PAP_EXTENSION_NAME = "agenticinsuranceprotocol.org/aip";
 
@@ -509,7 +509,7 @@ export interface Offer {
    * from a GET request, so that a link preview cannot act. Only the customer
    * acts on it: an AI agent MUST NOT fill it in or submit it, also when it can
    * drive a browser. It MUST NOT open it either, unless it hands its browser to
-   * the customer with the PAP `browser-control` extension.
+   * the customer with the Poppy `browser-control` extension.
    */
   continue_url: Url;
   /**

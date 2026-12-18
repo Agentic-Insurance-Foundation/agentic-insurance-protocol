@@ -38,7 +38,7 @@ export const NEWS = [
   {
     date: "6 Oct 2026",
     iso: "2026-10-06",
-    text: "PAP is announced. It lets a business identify an AI agent and limit it to what the customer allows. Insurers are among its design partners, and so is the marketplace that blocked the agent.",
+    text: "Poppy is announced. It lets a business identify an AI agent and limit it to what the customer allows. Insurers are among its design partners, and so is the marketplace that blocked the agent.",
     source: "Announcement",
     href: "https://sierra.ai/blog/introducing-personal-agent-protocol",
   },
